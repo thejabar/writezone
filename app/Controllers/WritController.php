@@ -50,9 +50,13 @@ class WritController
         Request $request
     ): void {
 
-        $content = trim(
-            $request->input('content')
-        );
+        $content = trim((string) $request->input('content', ''));
+
+        if ($content === '') {
+            flash('error', 'Writ cannot be empty.');
+            Response::redirect('/writs/create');
+            return;
+        }
 
         $result = $this->publisher->publish(
             (int) Auth::id(),
@@ -151,12 +155,18 @@ class WritController
             return;
         }
 
+        $content = trim((string) $request->input('content', ''));
+
+        if ($content === '') {
+            flash('error', 'Writ cannot be empty.');
+            Response::redirect("/writs/{$writ->public_id}/edit");
+            return;
+        }
+
         Writ::updateById(
             (int) $writ->id,
             [
-                'content' => trim(
-                    $request->input('content')
-                ),
+                'content' => $content,
             ]
         );
 

@@ -170,12 +170,19 @@ MentionService::notifyMentions(
             Response::redirect('/writs');
             return;
         }
+        $content = trim((string) $request->input('content', ''));
+
+        if ($content === '') {
+            flash('error', 'Comment cannot be empty.');
+            $writ = Writ::findWithAuthor((int) $comment->writ_id);
+            Response::redirect("/writs/{$writ->public_id}");
+            return;
+        }
+
         Comment::updateById(
             (int) $id,
             [
-                'content' => trim(
-                    $request->input('content')
-                ),
+                'content' => $content,
             ]
         );
         $writ = Writ::findWithAuthor(

@@ -14,8 +14,35 @@ final class Migrator
     private const BASELINE = '2026_09_22_000000_writezone_baseline.php';
     private const BASELINE_NAME = '2026_09_22_000000_writezone_baseline';
 
+    private const LOCK_NAME = 'writezone_migration_lock';
+    private const LOCK_TIMEOUT_SECONDS = 0;
+
     public function __construct(private PDO $pdo)
     {
+    }
+
+    private function acquireLock(): void
+    {
+        $stmt = $this->pdo->prepare('SELECT GET_LOCK(:name, :timeout) AS acquired');
+        $stmt->execute([
+            'name' => self::LOCK_NAME,
+            'timeout' => self::LOCK_TIMEOUT_SECONDS,
+        ]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        $acquired = $row['acquired'] ?? null;
+        if ((int) $acquired !== 1) {
+            throw new RuntimeException('Unable to acquire migration lock.');
+        }
+    }
+
+    private function releaseLock(): void
+    {
+        try {
+            $stmt = $this->pdo->prepare('SELECT RELEASE_LOCK(:name) AS released');
+            $stmt->execute(['name' => self::LOCK_NAME]);
+        } catch (\Throwable $e) {
+            // Best effort release; connection close also releases MySQL named locks.
+        }
     }
 
     public function status(): void
@@ -77,82 +104,92 @@ final class Migrator
 
     public function migrate(): void
     {
-        $tables = $this->tables();
-        $hasMigrations = in_array('migrations', $tables, true);
+        $this->acquireLock();
+        try {
+            $tables = $this->tables();
+            $hasMigrations = in_array('migrations', $tables, true);
 
-        if (!$hasMigrations) {
-            if ($tables !== []) {
+            if (!$hasMigrations) {
+                if ($tables !== []) {
+                    throw new RuntimeException(
+                        'Refusing migration: database contains tables but has no migration history. Run "php migrate.php baseline" after schema verification.'
+                    );
+                }
+
+                $this->runFreshBaseline();
+                return;
+            }
+
+            $applied = $this->applied();
+            $this->validateAppliedMigrations($applied);
+
+            if ($applied === [] && count($tables) > 1) {
                 throw new RuntimeException(
-                    'Refusing migration: database contains tables but has no migration history. Run "php migrate.php baseline" after schema verification.'
+                    'Refusing migration: existing database is not baselined. Run "php migrate.php baseline" after schema verification.'
                 );
             }
 
-            $this->runFreshBaseline();
-            return;
-        }
+            $this->ensureMigrationTable();
 
-        $applied = $this->applied();
-        $this->validateAppliedMigrations($applied);
+            foreach ($this->migrationFiles() as $file) {
+                $name = pathinfo($file, PATHINFO_FILENAME);
 
-        if ($applied === [] && count($tables) > 1) {
-            throw new RuntimeException(
-                'Refusing migration: existing database is not baselined. Run "php migrate.php baseline" after schema verification.'
-            );
-        }
+                if (in_array($name, $applied, true)) {
+                    continue;
+                }
 
-        $this->ensureMigrationTable();
+                $migration = $this->loadMigration($file);
 
-        foreach ($this->migrationFiles() as $file) {
-            $name = pathinfo($file, PATHINFO_FILENAME);
+                $migration->up($this->pdo);
 
-            if (in_array($name, $applied, true)) {
-                continue;
+                $stmt = $this->pdo->prepare(
+                    'INSERT INTO migrations (migration) VALUES (:migration)'
+                );
+
+                $stmt->execute(['migration' => $name]);
+
+                echo "Applied: $name\n";
             }
 
-            $migration = $this->loadMigration($file);
+            echo "Migration run completed.\n";
+        } finally {
+            $this->releaseLock();
+        }
+    }
 
-            $migration->up($this->pdo);
+    public function baseline(): void
+    {
+        $this->acquireLock();
+        try {
+            $tables = $this->tables();
+
+            if (!in_array('migrations', $tables, true)) {
+                throw new RuntimeException(
+                    'Baseline adoption requires the existing migrations table.'
+                );
+            }
+
+            $applied = $this->applied();
+
+            if ($applied !== []) {
+                throw new RuntimeException(
+                    'Baseline adoption is blocked because migration history already contains records.'
+                );
+            }
+
+            $this->verifyLiveSchema();
 
             $stmt = $this->pdo->prepare(
                 'INSERT INTO migrations (migration) VALUES (:migration)'
             );
 
-            $stmt->execute(['migration' => $name]);
+            $stmt->execute(['migration' => self::BASELINE_NAME]);
 
-            echo "Applied: $name\n";
+            echo "Baseline adoption recorded: " . self::BASELINE_NAME . "\n";
+            echo "No application tables or application data were modified.\n";
+        } finally {
+            $this->releaseLock();
         }
-
-        echo "Migration run completed.\n";
-    }
-
-    public function baseline(): void
-    {
-        $tables = $this->tables();
-
-        if (!in_array('migrations', $tables, true)) {
-            throw new RuntimeException(
-                'Baseline adoption requires the existing migrations table.'
-            );
-        }
-
-        $applied = $this->applied();
-
-        if ($applied !== []) {
-            throw new RuntimeException(
-                'Baseline adoption is blocked because migration history already contains records.'
-            );
-        }
-
-        $this->verifyLiveSchema();
-
-        $stmt = $this->pdo->prepare(
-            'INSERT INTO migrations (migration) VALUES (:migration)'
-        );
-
-        $stmt->execute(['migration' => self::BASELINE_NAME]);
-
-        echo "Baseline adoption recorded: " . self::BASELINE_NAME . "\n";
-        echo "No application tables or application data were modified.\n";
     }
 
     private function runFreshBaseline(): void

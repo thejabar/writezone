@@ -15,29 +15,25 @@ class AuthController
     public function login(
         Request $request
     ): string {
-        $user = User::where(
-            'email',
-            $request->input('email')
-        );
-        if (! $user) {
-            return 'User not found.';
+        $email = trim((string) $request->input('email', ''));
+        $password = (string) $request->input('password', '');
+
+        if ($email === '' || $password === '') {
+            flash('error', 'Invalid credentials.');
+            return view('auth.login');
         }
-        if (! password_verify(
-            $request->input('password'),
-            $user->password
-        )) {
-            return 'Invalid credentials.';
+
+        $user = User::where('email', $email);
+
+        if (! $user || ! password_verify($password, $user->password)) {
+            flash('error', 'Invalid credentials.');
+            return view('auth.login');
         }
-        Auth::login(
-            (int) $user->id
-        );
-        flash(
-            'success',
-            'Welcome back!'
-        );
-        Response::redirect(
-            '/dashboard'
-        );
+
+        Auth::login((int) $user->id);
+        flash('success', 'Welcome back!');
+        Response::redirect('/dashboard');
+
         return '';
     }
     public function showRegister(
@@ -50,37 +46,52 @@ class AuthController
     public function register(
         Request $request
     ): string {
-        $username = trim(
-            $request->input('username')
-        );
-        $handle = strtolower(
-            preg_replace(
-                '/[^a-zA-Z0-9_]/',
-                '',
-                $username
-            )
-        );
-        $id = User::create([
-            'username' => $username,
-            'handle'   => $handle,
-            'email'    => trim(
-                $request->input('email')
-            ),
-            'password' => password_hash(
-                $request->input('password'),
-                PASSWORD_DEFAULT
-            ),
-        ]);
-        Auth::login(
-            (int) $id
-        );
-        flash(
-            'success',
-            'Account created successfully.'
-        );
-        Response::redirect(
-            '/dashboard'
-        );
+        $username = trim((string) $request->input('username', ''));
+        $email = trim((string) $request->input('email', ''));
+        $password = (string) $request->input('password', '');
+        $handle = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '', $username) ?? '');
+
+        if ($username === '' || strlen($username) > 50) {
+            flash('error', 'Invalid username.');
+            return view('auth.register');
+        }
+
+        if ($handle === '' || strlen($handle) > 50) {
+            flash('error', 'Invalid handle.');
+            return view('auth.register');
+        }
+
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
+            flash('error', 'Invalid email.');
+            return view('auth.register');
+        }
+
+        if (strlen($password) < 8) {
+            flash('error', 'Password must be at least 8 characters.');
+            return view('auth.register');
+        }
+
+        if (User::where('email', $email) || User::where('handle', $handle) || User::where('username', $username)) {
+            flash('error', 'Account could not be created.');
+            return view('auth.register');
+        }
+
+        try {
+            $id = User::create([
+                'username' => $username,
+                'handle' => $handle,
+                'email' => $email,
+                'password' => password_hash($password, PASSWORD_DEFAULT),
+            ]);
+        } catch (\Throwable $e) {
+            flash('error', 'Account could not be created.');
+            return view('auth.register');
+        }
+
+        Auth::login((int) $id);
+        flash('success', 'Account created successfully.');
+        Response::redirect('/dashboard');
+
         return '';
     }
     public function logout(

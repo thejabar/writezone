@@ -31,5 +31,6 @@ run_test "Security Composition" tests/SecurityCompositionRegression.php
 run_test "A2.5 Language Foundation" tests/Intelligence/A25LanguageFoundationRegression.php
 run_test "A2.6 Language Text" tests/Intelligence/A26LanguageTextRegression.php
 run_test "A2.7 Language Sentence" tests/Intelligence/A27LanguageSentenceRegression.php
+run_test "QueryBuilder Identifier Security" tests/QueryBuilderIdentifierRegression.php
 
 echo "=== Regression Test Suite: PASS ==="

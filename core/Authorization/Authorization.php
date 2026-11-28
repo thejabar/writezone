@@ -24,4 +24,16 @@ final class Authorization
 
         return (bool) $policy->{$ability}($userId, $subject);
     }
+
+    public static function hasPermission(int $userId, string $permissionSlug, string $scopeType = 'platform', ?int $scopeId = null): bool
+    {
+        $allowed = RbacService::userHasPermission($userId, $permissionSlug, $scopeType, $scopeId);
+        RbacService::audit($userId, 'rbac.permission.check', null, null, $scopeType, $scopeId, $allowed ? 'allow' : 'deny', ['permission' => $permissionSlug]);
+        return $allowed;
+    }
+
+    public static function hasRole(int $userId, string $roleSlug, string $scopeType = 'platform', ?int $scopeId = null): bool
+    {
+        return RbacService::userHasRole($userId, $roleSlug, $scopeType, $scopeId);
+    }
 }

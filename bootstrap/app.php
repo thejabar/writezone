@@ -34,6 +34,14 @@ return new class {
             'ratelimit',
             RateLimitMiddleware::class
         );
+        $router->alias(
+            'admin',
+            \App\Middleware\PlatformAdminMiddleware::class
+        );
+        $router->alias(
+            'moderate',
+            \App\Middleware\ContentModerationMiddleware::class
+        );
 
         $routes = require BASE_PATH . '/routes/web.php';
         $routes($router);

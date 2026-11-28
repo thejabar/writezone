@@ -117,7 +117,8 @@ final class Migrator
                 }
 
                 $this->runFreshBaseline();
-                return;
+                $tables = $this->tables();
+                $hasMigrations = in_array('migrations', $tables, true);
             }
 
             $applied = $this->applied();

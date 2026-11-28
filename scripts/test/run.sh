@@ -37,5 +37,6 @@ run_test "Python Classification Client" tests/Intelligence/Remote/PythonClassifi
 run_test "Migrator Retry Recovery" tests/MigratorRetryRegression.php
 run_test "Notification HTTP Semantics" tests/NotificationHttpSemanticsRegression.php
 run_test "Controller Integration" tests/ControllerIntegrationRegression.php
+run_test "RBAC Foundation" tests/RbacFoundationRegression.php
 
 echo "=== Regression Test Suite: PASS ==="

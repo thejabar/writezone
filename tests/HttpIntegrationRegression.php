@@ -9,7 +9,7 @@ $dotenv = Dotenv\Dotenv::createImmutable($root); $dotenv->safeLoad();
 $pass=0;$fail=0;
 function ok(bool $c,string $m): void { global $pass,$fail; if($c){$pass++;echo "[PASS] $m\n";} else {$fail++;echo "[FAIL] $m\n";} }
 
-$port = 18089;
+$port = 18090;
 $host = '127.0.0.1';
 $base = "http://{$host}:{$port}";
 $php = PHP_BINARY;
@@ -41,29 +41,51 @@ for($i=0;$i<40;$i++){
     usleep(250000);
 }
 ok($ready,'HTTP server started');
+if (!$ready) {
+    echo "HttpIntegrationRegression: $pass passed, $fail failed\n";
+    echo "ABORT: server not ready\n";
+    exit(1);
+}
 
 function http_req(string $method, string $url, array $data=[], ?string $cookieFile=null, array $headers=[]): array {
-    $ch=curl_init($url);
-    $opts=[CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_TIMEOUT=>15,CURLOPT_HEADER=>true,CURLOPT_CUSTOMREQUEST=>$method];
-    if($cookieFile){ $opts[CURLOPT_COOKIEJAR]=$cookieFile; $opts[CURLOPT_COOKIEFILE]=$cookieFile; }
-    if(!empty($headers)) $opts[CURLOPT_HTTPHEADER]=$headers;
-    if(in_array($method,['POST','PUT','PATCH','DELETE'],true)){
-        $opts[CURLOPT_POSTFIELDS]=http_build_query($data);
-        $opts[CURLOPT_HTTPHEADER]=array_merge($headers,['Content-Type: application/x-www-form-urlencoded']);
+    $last = ['code'=>0,'body'=>'','headers'=>'','err'=>'','raw'=>false];
+    for ($attempt = 0; $attempt < 2; $attempt++) {
+        $ch=curl_init($url);
+        $opts=[CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_TIMEOUT=>20,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_HEADER=>true,CURLOPT_CUSTOMREQUEST=>$method];
+        if($cookieFile){ $opts[CURLOPT_COOKIEJAR]=$cookieFile; $opts[CURLOPT_COOKIEFILE]=$cookieFile; }
+        if(!empty($headers)) $opts[CURLOPT_HTTPHEADER]=$headers;
+        if(in_array($method,['POST','PUT','PATCH','DELETE'],true)){
+            $opts[CURLOPT_POSTFIELDS]=http_build_query($data);
+            $opts[CURLOPT_HTTPHEADER]=array_merge($headers,['Content-Type: application/x-www-form-urlencoded']);
+        }
+        curl_setopt_array($ch,$opts);
+        $raw=curl_exec($ch);
+        $err=curl_error($ch);
+        $code=curl_getinfo($ch,CURLINFO_HTTP_CODE);
+        $hsize=curl_getinfo($ch,CURLINFO_HEADER_SIZE);
+        curl_close($ch);
+        $headersRaw=$raw!==false?substr($raw,0,$hsize):'';
+        $body=$raw!==false?substr($raw,$hsize):'';
+        $last = ['code'=>$code,'body'=>$body,'headers'=>$headersRaw,'err'=>$err,'raw'=>$raw];
+        if ($code !== 0) break;
+        usleep(250000);
     }
-    curl_setopt_array($ch,$opts);
-    $raw=curl_exec($ch);
-    $err=curl_error($ch);
-    $code=curl_getinfo($ch,CURLINFO_HTTP_CODE);
-    $hsize=curl_getinfo($ch,CURLINFO_HEADER_SIZE);
-    curl_close($ch);
-    $headersRaw=$raw!==false?substr($raw,0,$hsize):'';
-    $body=$raw!==false?substr($raw,$hsize):'';
-    return ['code'=>$code,'body'=>$body,'headers'=>$headersRaw,'err'=>$err,'raw'=>$raw];
+    return $last;
 }
 function extract_csrf(string $html): ?string {
     if(preg_match('/name="_token"\s+value="([^"]+)"/',$html,$m)) return $m[1];
     if(preg_match('/name=\'_token\'\s+value=\'([^\']+)\'/',$html,$m)) return $m[1];
+    return null;
+}
+function session_cookie_value(string $cookieFile, string $name='writezone_session'): ?string {
+    if(!is_file($cookieFile)) return null;
+    $lines = file($cookieFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+    foreach ($lines as $line) {
+        if ($line === '' || str_starts_with($line, '# ')) continue;
+        $line = preg_replace('/^#HttpOnly_/', '', $line);
+        $parts = explode("\t", $line);
+        if (count($parts) >= 7 && trim($parts[5]) === $name) return trim($parts[6]);
+    }
     return null;
 }
 
@@ -186,8 +208,82 @@ try {
         ok(false,'XSS writ stored'); ok(false,'skip'); ok(false,'skip'); ok(false,'skip');
     }
 
-    // Logout
-    $logout = http_req('POST', $base.'/logout', ['_token'=>$csrfA2 ?: $csrfDash], $cookie2);
+    // Session security: rotation on login and invalidation on logout
+    $cookieS = tempnam(sys_get_temp_dir(),'wzcs_');
+    $preLoginPage = http_req('GET', $base.'/login', [], $cookieS);
+    $sidBefore = session_cookie_value($cookieS);
+    $csrfS = extract_csrf($preLoginPage['body']);
+    $loginS = http_req('POST', $base.'/login', ['_token'=>$csrfS,'email'=>$email,'password'=>'Password123!'], $cookieS);
+    $sidAfter = session_cookie_value($cookieS);
+    ok(in_array($loginS['code'],[302,303,200],true), 'session test login succeeded');
+    ok(is_string($sidBefore) && $sidBefore !== '', 'session cookie present before login');
+    ok(is_string($sidAfter) && $sidAfter !== '', 'session cookie present after login');
+    ok($sidBefore !== $sidAfter, 'session ID rotated on login');
+    $csrfS2 = extract_csrf(http_req('GET', $base.'/dashboard', [], $cookieS)['body']);
+    $logoutS = http_req('POST', $base.'/logout', ['_token'=>$csrfS2], $cookieS);
+    ok(in_array($logoutS['code'],[302,303,200],true), 'session test logout returns expected');
+    $afterLogout = http_req('GET', $base.'/notifications', [], $cookieS);
+    ok(in_array($afterLogout['code'],[401,302,303],true), 'old session invalid after logout');
+    @unlink($cookieS);
+
+    // Comment ownership HTTP tests
+    $writA = $writPub ?? null;
+    if ($writA) {
+        $dashA3 = http_req('GET', $base.'/dashboard', [], $cookie2);
+        $csrfA3 = extract_csrf($dashA3['body']); if(!$csrfA3){ $csrfA3=extract_csrf(http_req('GET',$base.'/',$cookie2)['body']); }
+        $commentCreate = http_req('POST', $base."/writs/{$writA}/comments", ['_token'=>$csrfA3,'content'=>'owner comment'], $cookie2);
+        ok(in_array($commentCreate['code'],[302,303,200],true), 'owner can create comment (code='.$commentCreate['code'].')');
+        $stmtC = $pdo->prepare("SELECT c.id FROM comments c JOIN users u ON u.id=c.user_id WHERE u.email=:e ORDER BY c.id DESC LIMIT 1");
+        $stmtC->execute(['e'=>$email]); $commentId = $stmtC->fetchColumn();
+        if ($commentId) {
+            $updB = http_req('POST', $base."/comments/{$commentId}/update", ['_token'=>$csrfB,'content'=>'hacked by B'], $cookieB);
+            ok(in_array($updB['code'],[302,303,401,403],true), 'User B cannot update User A comment (code='.$updB['code'].')');
+            $stmtCk = $pdo->prepare("SELECT content FROM comments WHERE id=:id"); $stmtCk->execute(['id'=>$commentId]);
+            ok($stmtCk->fetchColumn() === 'owner comment', 'comment content unchanged after B update');
+            $delB2 = http_req('POST', $base."/comments/{$commentId}/delete", ['_token'=>$csrfB], $cookieB);
+            ok(in_array($delB2['code'],[302,303,401,403],true), 'User B cannot delete User A comment (code='.$delB2['code'].')');
+            $stmtCk2 = $pdo->prepare("SELECT COUNT(*) FROM comments WHERE id=:id"); $stmtCk2->execute(['id'=>$commentId]);
+            ok(((int)$stmtCk2->fetchColumn())===1, 'comment still exists after B delete');
+            $forgedC = http_req('POST', $base."/comments/999999999/update", ['_token'=>$csrfB,'content'=>'x'], $cookieB);
+            ok(in_array($forgedC['code'],[302,303,404,400],true), 'forged comment update handled (code='.$forgedC['code'].')');
+        } else {
+            ok(false,'comment created for ownership test'); ok(false,'skip'); ok(false,'skip'); ok(false,'skip'); ok(false,'skip');
+        }
+    }
+
+    // Follow/bookmark IDOR checks
+    $userBIdStmt = $pdo->prepare("SELECT id FROM users WHERE email=:e"); $userBIdStmt->execute(['e'=>$emailB]); $userBId = (int)$userBIdStmt->fetchColumn();
+    $userAIdStmt = $pdo->prepare("SELECT id FROM users WHERE email=:e"); $userAIdStmt->execute(['e'=>$email]); $userAId = (int)$userAIdStmt->fetchColumn();
+    // Follow: actor is always Auth::id(); cannot follow on behalf of another
+    $followSelf = http_req('POST', $base."/follow/{$userAId}", ['_token'=>$csrfA3 ?? $csrfA2], $cookie2); // A follows A (self) - should be harmless redirect
+    ok(in_array($followSelf['code'],[302,303,200],true), 'self-follow handled (code='.$followSelf['code'].')');
+    $selfFollowCount = $pdo->prepare("SELECT COUNT(*) FROM follows WHERE follower_id=:a AND following_id=:a2"); $selfFollowCount->execute(['a'=>$userAId,'a2'=>$userAId]);
+    ok(((int)$selfFollowCount->fetchColumn())===0, 'self-follow not persisted');
+    $followB = http_req('POST', $base."/follow/{$userBId}", ['_token'=>$csrfA3 ?? $csrfA2], $cookie2);
+    ok(in_array($followB['code'],[302,303,200],true), 'A can follow B (code='.$followB['code'].')');
+    $abFollow = $pdo->prepare("SELECT COUNT(*) FROM follows WHERE follower_id=:a AND following_id=:b"); $abFollow->execute(['a'=>$userAId,'b'=>$userBId]);
+    ok(((int)$abFollow->fetchColumn())===1, 'follow persisted as A->B only');
+    // Bookmark: actor is always Auth::id()
+    if ($writA) {
+        $bm = http_req('POST', $base."/bookmarks/{$writA}", ['_token'=>$csrfA3 ?? $csrfA2], $cookie2);
+        ok(in_array($bm['code'],[302,303,200],true), 'bookmark request handled (code='.$bm['code'].')');
+        $bmCount = $pdo->prepare("SELECT COUNT(*) FROM bookmarks WHERE user_id=:a AND writ_id=(SELECT id FROM writs WHERE public_id=:p)"); $bmCount->execute(['a'=>$userAId,'p'=>$writA]);
+        ok(((int)$bmCount->fetchColumn())===1, 'bookmark persisted for authenticated actor only');
+        $bmAsB = $pdo->prepare("SELECT COUNT(*) FROM bookmarks WHERE user_id=:b AND writ_id=(SELECT id FROM writs WHERE public_id=:p)"); $bmAsB->execute(['b'=>$userBId,'p'=>$writA]);
+        ok(((int)$bmAsB->fetchColumn())===0, 'bookmark not created for other user');
+    }
+    $forgedFollow = http_req('POST', $base."/follow/999999999", ['_token'=>$csrfA3 ?? $csrfA2], $cookie2);
+    ok(in_array($forgedFollow['code'],[302,303,404,400],true), 'forged follow target handled (code='.$forgedFollow['code'].')');
+
+    // Logout (re-login to get clean session state for deterministic logout test)
+    $loginPageA = http_req('GET', $base.'/login', [], $cookie2);
+    $csrfAL = extract_csrf($loginPageA['body']);
+    $reloginA = http_req('POST', $base.'/login', ['_token'=>$csrfAL,'email'=>$email,'password'=>$password], $cookie2);
+    ok(in_array($reloginA['code'],[302,303,200],true), 're-login before final logout (code='.$reloginA['code'].')');
+    $pageA = http_req('GET', $base.'/dashboard', [], $cookie2);
+    $csrfLogout = extract_csrf($pageA['body']);
+    if(!$csrfLogout){ $csrfLogout = extract_csrf(http_req('GET',$base.'/',$cookie2)['body']); }
+    $logout = http_req('POST', $base.'/logout', ['_token'=>$csrfLogout], $cookie2);
     ok(in_array($logout['code'],[302,303,200],true), 'POST /logout returns expected (code='.$logout['code'].')');
     $notifAfterLogout = http_req('GET', $base.'/notifications', [], $cookie2);
     ok(in_array($notifAfterLogout['code'],[401,302,303],true), 'GET /notifications after logout protected (code='.$notifAfterLogout['code'].')');
@@ -206,9 +302,12 @@ try {
 } catch (Throwable $e) {
     ok(false, 'unexpected: '.$e->getMessage());
 } finally {
+    $stderr = '';
+    if (isset($pipes[2]) && is_resource($pipes[2])) { $stderr = (string)stream_get_contents($pipes[2]); }
     foreach ($pipes as $p) { if (is_resource($p)) @fclose($p); }
     if (is_resource($proc)) { @proc_terminate($proc); @proc_close($proc); }
     @unlink($cookieFile);
+    if ($stderr !== '') { echo "===SERVER_STDERR_TAIL===\n" . substr($stderr, -3000) . "\n"; }
 }
 
 echo "HttpIntegrationRegression: $pass passed, $fail failed\n";

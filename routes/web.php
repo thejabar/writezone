@@ -251,7 +251,7 @@ return static function (Router $router): void {
 
     $router
         ->middleware(['auth','ratelimit','csrf'])
-        ->post('/bookmarks/{id:[1-9][0-9]*}', [
+        ->post('/bookmarks/{id}', [
             BookmarkController::class,
             'store',
         ]);

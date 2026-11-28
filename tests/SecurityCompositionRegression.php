@@ -39,7 +39,7 @@ $expectedPostRoutes = [
     '/comments/{id:[1-9][0-9]*}/upvote',
     '/comments/{id:[1-9][0-9]*}/downvote',
     '/follow/{id:[1-9][0-9]*}',
-    '/bookmarks/{id:[1-9][0-9]*}',
+    '/bookmarks/{id}',
     '/notifications/read',
     '/lab',
     '/lab/analyze',
@@ -115,7 +115,7 @@ $authRequired = [
     '/comments/{id:[1-9][0-9]*}/upvote',
     '/comments/{id:[1-9][0-9]*}/downvote',
     '/follow/{id:[1-9][0-9]*}',
-    '/bookmarks/{id:[1-9][0-9]*}',
+    '/bookmarks/{id}',
 ];
 
 foreach ($authRequired as $expectedRoute) {

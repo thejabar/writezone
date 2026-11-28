@@ -36,5 +36,6 @@ run_test "Rate Limit Router" tests/RateLimitRouterRegression.php
 run_test "Python Classification Client" tests/Intelligence/Remote/PythonClassificationClientRegression.php
 run_test "Migrator Retry Recovery" tests/MigratorRetryRegression.php
 run_test "Notification HTTP Semantics" tests/NotificationHttpSemanticsRegression.php
+run_test "Controller Integration" tests/ControllerIntegrationRegression.php
 
 echo "=== Regression Test Suite: PASS ==="

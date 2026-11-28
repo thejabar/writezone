@@ -269,6 +269,13 @@ return static function (Router $router): void {
             'index',
         ]);
 
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/notifications/read', [
+            NotificationController::class,
+            'markRead',
+        ]);
+
     /*
     |--------------------------------------------------------------------------
     | Intelligence Studio

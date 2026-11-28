@@ -16,6 +16,8 @@ final class Migrator
 
     private const LOCK_NAME = 'writezone_migration_lock';
     private const LOCK_TIMEOUT_SECONDS = 0;
+    /** @var array<string,bool> */
+    private static array $attemptedWithoutRecord = [];
 
     public function __construct(private PDO $pdo)
     {
@@ -149,14 +151,15 @@ final class Migrator
 
                 $migration = $this->loadMigration($file);
 
-                if ($alreadyRequired) {
+                if ($alreadyRequired && isset(self::$attemptedWithoutRecord[$name])) {
                     throw new RuntimeException(
-                        'Migration "' . $name . '" was previously loaded in this process but is not recorded as applied. '
+                        'Migration "' . $name . '" was previously attempted in this process but not recorded as applied. '
                         . 'This may indicate a prior partial execution. Verify database schema manually, reconcile migration history if safe, '
                         . 'and retry in a fresh process. Automatic re-execution was refused to avoid repeating non-idempotent DDL.'
                     );
                 }
 
+                self::$attemptedWithoutRecord[$name] = true;
                 try {
                     $migration->up($this->pdo);
                 } catch (\Throwable $e) {
@@ -182,6 +185,7 @@ final class Migrator
                         $e
                     );
                 }
+                unset(self::$attemptedWithoutRecord[$name]);
 
                 echo "Applied: $name\n";
             }

@@ -58,7 +58,7 @@ try {
     // Need fresh migrator/process-like behavior? same process but file is different name? no, same file name different class - but file name same. We used same $tmp path; we unlinked and recreated. require_once means old one is included; new content won't be required. This is the same-process limitation - our guard should catch it.
     try { $m2->migrate(); ok(false, 'after-ddl throws'); } catch (Throwable $e) {
         $msg = $e->getMessage();
-        ok(str_contains($msg, 'boom-after-ddl') || str_contains($msg, 'previously loaded in this process'), 'after-ddl detected (error or refusal): ' . substr($msg,0,60));
+        ok(str_contains($msg, 'boom-after-ddl') || str_contains($msg, 'previously attempted in this process') || str_contains($msg, 'previously loaded in this process') || str_contains($msg, 'Automatic re-execution was refused'), 'after-ddl detected (error or refusal): ' . substr($msg,0,60));
     }
     $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
     $migs = $pdo->query('SELECT migration FROM migrations')->fetchAll(PDO::FETCH_COLUMN);

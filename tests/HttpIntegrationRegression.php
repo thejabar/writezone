@@ -166,8 +166,28 @@ try {
     $forgedEdit = http_req('POST', $base.'/writs/ZZZZZZZ/update', ['_token'=>$csrfB,'content'=>'x'], $cookieB);
     ok(in_array($forgedEdit['code'],[302,303,404,400],true), 'Forged writ update handled (code='.$forgedEdit['code'].')');
 
+    // XSS runtime: stored payload should be escaped in rendered output
+    $xssPayload = '<script>alert(1)</script><img src=x onerror=alert(2)>';
+    $dashA2 = http_req('GET', $base.'/dashboard', [], $cookie2);
+    $csrfA2 = extract_csrf($dashA2['body']); if(!$csrfA2){ $h=http_req('GET',$base.'/',$cookie2); $csrfA2=extract_csrf($h['body']); }
+    $createXss = http_req('POST', $base.'/writs', ['_token'=>$csrfA2,'content'=>$xssPayload], $cookie2);
+    ok(in_array($createXss['code'],[200,302,303],true), 'XSS payload writ create accepted/stored (code='.$createXss['code'].')');
+    $pdoX = $pdo;
+    $stmtX = $pdoX->prepare("SELECT w.public_id FROM writs w JOIN users u ON u.id=w.user_id WHERE u.email=:e AND w.content=:c ORDER BY w.id DESC LIMIT 1");
+    $stmtX->execute(['e'=>$email,'c'=>$xssPayload]);
+    $xssPub = $stmtX->fetchColumn();
+    if ($xssPub) {
+        $showX = http_req('GET', $base."/writs/{$xssPub}", [], $cookie2);
+        ok($showX['code']===200, 'XSS writ show returns 200');
+        ok(strpos($showX['body'], '<script>alert(1)</script>') === false, 'stored XSS script tag not rendered raw');
+        ok(strpos($showX['body'], '<img src=x onerror=alert(2)>') === false, 'stored XSS img tag not rendered raw');
+        ok(strpos($showX['body'], '&lt;script&gt;alert(1)&lt;/script&gt;') !== false || strpos($showX['body'], '&lt;script&gt;') !== false, 'stored XSS payload escaped in HTML');
+    } else {
+        ok(false,'XSS writ stored'); ok(false,'skip'); ok(false,'skip'); ok(false,'skip');
+    }
+
     // Logout
-    $logout = http_req('POST', $base.'/logout', ['_token'=>$csrfDash], $cookie2);
+    $logout = http_req('POST', $base.'/logout', ['_token'=>$csrfA2 ?: $csrfDash], $cookie2);
     ok(in_array($logout['code'],[302,303,200],true), 'POST /logout returns expected (code='.$logout['code'].')');
     $notifAfterLogout = http_req('GET', $base.'/notifications', [], $cookie2);
     ok(in_array($notifAfterLogout['code'],[401,302,303],true), 'GET /notifications after logout protected (code='.$notifAfterLogout['code'].')');

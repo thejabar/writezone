@@ -38,5 +38,6 @@ run_test "Migrator Retry Recovery" tests/MigratorRetryRegression.php
 run_test "Notification HTTP Semantics" tests/NotificationHttpSemanticsRegression.php
 run_test "Controller Integration" tests/ControllerIntegrationRegression.php
 run_test "RBAC Foundation" tests/RbacFoundationRegression.php
+run_test "HTTP Integration" tests/HttpIntegrationRegression.php
 
 echo "=== Regression Test Suite: PASS ==="

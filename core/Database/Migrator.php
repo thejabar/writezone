@@ -131,6 +131,11 @@ final class Migrator
 
             $this->ensureMigrationTable();
 
+            $includedFiles = array_map(
+                static fn (string $f): string => realpath($f) ?: $f,
+                get_included_files()
+            );
+
             foreach ($this->migrationFiles() as $file) {
                 $name = pathinfo($file, PATHINFO_FILENAME);
 
@@ -138,15 +143,44 @@ final class Migrator
                     continue;
                 }
 
+                $resolvedFile = realpath($file) ?: $file;
+                $alreadyRequired = in_array($resolvedFile, $includedFiles, true);
+
                 $migration = $this->loadMigration($file);
 
-                $migration->up($this->pdo);
+                if ($alreadyRequired) {
+                    throw new RuntimeException(
+                        'Migration "' . $name . '" was previously loaded in this process but is not recorded as applied. '
+                        . 'This may indicate a prior partial execution. Verify database schema manually, reconcile migration history if safe, '
+                        . 'and retry in a fresh process. Automatic re-execution was refused to avoid repeating non-idempotent DDL.'
+                    );
+                }
 
-                $stmt = $this->pdo->prepare(
-                    'INSERT INTO migrations (migration) VALUES (:migration)'
-                );
+                try {
+                    $migration->up($this->pdo);
+                } catch (\Throwable $e) {
+                    throw new RuntimeException(
+                        'Migration failed: ' . $name . '. Database may be partially changed because MariaDB DDL can auto-commit. '
+                        . 'Inspect schema and migration history before retrying. Original error: ' . $e->getMessage(),
+                        0,
+                        $e
+                    );
+                }
 
-                $stmt->execute(['migration' => $name]);
+                try {
+                    $stmt = $this->pdo->prepare(
+                        'INSERT INTO migrations (migration) VALUES (:migration)'
+                    );
+                    $stmt->execute(['migration' => $name]);
+                } catch (\Throwable $e) {
+                    throw new RuntimeException(
+                        'Migration "' . $name . '" executed but migration history record could not be written. '
+                        . 'Schema may be partially applied. Do not blindly re-run. Inspect schema and migrations table, then reconcile manually. '
+                        . 'Original error: ' . $e->getMessage(),
+                        0,
+                        $e
+                    );
+                }
 
                 echo "Applied: $name\n";
             }

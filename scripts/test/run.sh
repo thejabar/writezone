@@ -32,5 +32,7 @@ run_test "A2.5 Language Foundation" tests/Intelligence/A25LanguageFoundationRegr
 run_test "A2.6 Language Text" tests/Intelligence/A26LanguageTextRegression.php
 run_test "A2.7 Language Sentence" tests/Intelligence/A27LanguageSentenceRegression.php
 run_test "QueryBuilder Identifier Security" tests/QueryBuilderIdentifierRegression.php
+run_test "Rate Limit Router" tests/RateLimitRouterRegression.php
+run_test "Python Classification Client" tests/Intelligence/Remote/PythonClassificationClientRegression.php
 
 echo "=== Regression Test Suite: PASS ==="

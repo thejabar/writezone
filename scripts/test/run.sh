@@ -39,5 +39,6 @@ run_test "Notification HTTP Semantics" tests/NotificationHttpSemanticsRegression
 run_test "Controller Integration" tests/ControllerIntegrationRegression.php
 run_test "RBAC Foundation" tests/RbacFoundationRegression.php
 run_test "HTTP Integration" tests/HttpIntegrationRegression.php
+run_test "User Search Exposure" tests/UserSearchExposureRegression.php
 
 echo "=== Regression Test Suite: PASS ==="

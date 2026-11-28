@@ -23,7 +23,7 @@ class AuthController
             return view('auth.login');
         }
 
-        $user = User::where('email', $email);
+        $user = User::whereForAuth('email', $email);
 
         if (! $user || ! password_verify($password, $user->password)) {
             flash('error', 'Invalid credentials.');

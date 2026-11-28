@@ -34,7 +34,7 @@ $dupUser=false; try { \App\Models\User::create(['username'=>$uname,'handle'=>$ha
 ok($dupUser, 'auth: duplicate username rejected');
 $dupHandle=false; try { \App\Models\User::create(['username'=>$uname.'4','handle'=>$handle,'email'=>"other2_{$sfx}@example.invalid",'password'=>password_hash('Password123!',PASSWORD_DEFAULT)]); } catch(Throwable $e){ $dupHandle=true; }
 ok($dupHandle, 'auth: duplicate handle rejected');
-$found = \App\Models\User::where('email',$email);
+$found = \App\Models\User::whereForAuth('email',$email);
 ok($found && (int)$found->id === (int)$uid, 'auth: login lookup finds user');
 ok(password_verify('Password123!', $found->password), 'auth: password verify success');
 ok(!password_verify('wrong', $found->password), 'auth: password verify failure');

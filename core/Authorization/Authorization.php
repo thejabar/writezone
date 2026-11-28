@@ -34,6 +34,8 @@ final class Authorization
 
     public static function hasRole(int $userId, string $roleSlug, string $scopeType = 'platform', ?int $scopeId = null): bool
     {
-        return RbacService::userHasRole($userId, $roleSlug, $scopeType, $scopeId);
+        $allowed = RbacService::userHasRole($userId, $roleSlug, $scopeType, $scopeId);
+        RbacService::audit($userId, 'rbac.role.check', 'role', null, $scopeType, $scopeId, $allowed ? 'allow' : 'deny', ['role' => $roleSlug]);
+        return $allowed;
     }
 }

@@ -44,13 +44,26 @@ final class RbacService
     {
         $pdo = self::pdo();
         if ($pdo === null) return false;
+        $allowedScopes = ['platform','organization','department'];
+        if (!in_array($roleScope, ['platform','organization'], true) || !in_array($assignmentScopeType, $allowedScopes, true)) {
+            self::audit($grantedBy, 'rbac.role.assign', 'user', $userId, $assignmentScopeType, $scopeId, 'deny', ['role'=>$roleSlug,'role_scope'=>$roleScope,'reason'=>'invalid_scope']);
+            return false;
+        }
+        if ($assignmentScopeType === 'platform' && $scopeId !== null) {
+            self::audit($grantedBy, 'rbac.role.assign', 'user', $userId, $assignmentScopeType, $scopeId, 'deny', ['role'=>$roleSlug,'role_scope'=>$roleScope,'reason'=>'platform_scope_id_must_be_null']);
+            return false;
+        }
+        if (in_array($assignmentScopeType, ['organization','department'], true) && ($scopeId === null || $scopeId <= 0)) {
+            self::audit($grantedBy, 'rbac.role.assign', 'user', $userId, $assignmentScopeType, $scopeId, 'deny', ['role'=>$roleSlug,'role_scope'=>$roleScope,'reason'=>'scope_id_required']);
+            return false;
+        }
         $roleStmt = $pdo->prepare("SELECT id FROM roles WHERE slug = :slug AND scope = :scope LIMIT 1");
         $roleStmt->execute(['slug'=>$roleSlug,'scope'=>$roleScope]);
         $roleId = $roleStmt->fetchColumn();
         if (!$roleId) return false;
         $stmt = $pdo->prepare("INSERT IGNORE INTO user_roles (user_id, role_id, scope_type, scope_id, granted_by) VALUES (:uid,:rid,:stype,:sid,:gb)");
         $stmt->execute(['uid'=>$userId,'rid'=>(int)$roleId,'stype'=>$assignmentScopeType,'sid'=>$scopeId,'gb'=>$grantedBy]);
-        self::audit($grantedBy, 'rbac.role.assign', 'user', $userId, $assignmentScopeType, $scopeId, 'allow', ['role'=>$roleSlug,'role_scope'=>$roleScope]);
+        self::audit($grantedBy, 'rbac.role.assign', 'user', $userId, $assignmentScopeType, $scopeId, 'allow', ['role'=>$roleSlug,'role_scope'=>$roleScope,'affected'=>$stmt->rowCount()]);
         return true;
     }
 
@@ -60,14 +73,18 @@ final class RbacService
         if ($pdo === null) return false;
         $stmt = $pdo->prepare("DELETE ur FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=:uid AND r.slug=:slug AND r.scope=:scope AND ur.scope_type=:stype AND ((:sid IS NULL AND ur.scope_id IS NULL) OR ur.scope_id=:sid2)");
         $stmt->execute(['uid'=>$userId,'slug'=>$roleSlug,'scope'=>$roleScope,'stype'=>$assignmentScopeType,'sid'=>$scopeId,'sid2'=>$scopeId]);
-        self::audit($actorId, 'rbac.role.revoke', 'user', $userId, $assignmentScopeType, $scopeId, 'allow', ['role'=>$roleSlug,'role_scope'=>$roleScope]);
-        return $stmt->rowCount() > 0;
+        $affected = $stmt->rowCount() > 0;
+        self::audit($actorId, 'rbac.role.revoke', 'user', $userId, $assignmentScopeType, $scopeId, $affected ? 'allow' : 'deny', ['role'=>$roleSlug,'role_scope'=>$roleScope,'affected'=>$stmt->rowCount()]);
+        return $affected;
     }
 
     public static function audit(?int $userId, string $action, ?string $resourceType, ?int $resourceId, ?string $scopeType, ?int $scopeId, string $decision, array $metadata = []): void
     {
         $pdo = self::pdo();
-        if ($pdo === null) return;
+        if ($pdo === null) {
+            error_log('[RBAC][audit] skipped: no PDO connection');
+            return;
+        }
         try {
             $stmt = $pdo->prepare("INSERT INTO authorization_audit_log (user_id, action, resource_type, resource_id, scope_type, scope_id, decision, metadata_json, ip_address) VALUES (:uid,:action,:rtype,:rid,:stype,:sid,:decision,:meta,:ip)");
             $stmt->execute([
@@ -82,7 +99,7 @@ final class RbacService
                 'ip'=>$_SERVER['REMOTE_ADDR'] ?? null,
             ]);
         } catch (\Throwable $e) {
-            // Audit failure must not break user flow; should be monitored in production.
+            error_log('[RBAC][audit] failure: ' . $e->getMessage());
         }
     }
 

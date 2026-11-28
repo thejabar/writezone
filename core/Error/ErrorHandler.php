@@ -66,9 +66,9 @@ final class ErrorHandler
         http_response_code(500);
         header('Content-Type: text/plain; charset=utf-8');
 
+        $requestId = self::requestId();
         if ($debug) {
-            echo "Internal Server Error\n\n";
-            echo $exception->getMessage();
+            echo "Internal Server Error\nRequest-Id: {$requestId}\n";
             return;
         }
 

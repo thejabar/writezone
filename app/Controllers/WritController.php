@@ -111,6 +111,7 @@ class WritController
             (int) Auth::id(),
             $writ
         )) {
+            http_response_code(403);
             return 'Unauthorized';
         }
 
@@ -150,7 +151,7 @@ class WritController
                 'Unauthorized.'
             );
 
-            Response::redirect('/writs');
+            Response::redirect('/writs', 403);
 
             return;
         }
@@ -163,12 +164,15 @@ class WritController
             return;
         }
 
-        Writ::updateById(
-            (int) $writ->id,
-            [
-                'content' => $content,
-            ]
+        $affected = Writ::updateWhere(
+            ['content' => $content],
+            ['id' => (int) $writ->id, 'user_id' => (int) Auth::id()]
         );
+        if ($affected < 1) {
+            flash('error', 'Unauthorized.');
+            Response::redirect('/writs', 403);
+            return;
+        }
 
         flash(
             'success',
@@ -213,14 +217,20 @@ class WritController
                 'Unauthorized.'
             );
 
-            Response::redirect('/writs');
+            Response::redirect('/writs', 403);
 
             return;
         }
 
-        Writ::deleteById(
-            (int) $writ->id
-        );
+        $affected = Writ::deleteWhere([
+            'id' => (int) $writ->id,
+            'user_id' => (int) Auth::id(),
+        ]);
+        if ($affected < 1) {
+            flash('error', 'Unauthorized.');
+            Response::redirect('/writs', 403);
+            return;
+        }
 
         flash(
             'success',

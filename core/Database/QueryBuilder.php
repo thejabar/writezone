@@ -146,4 +146,53 @@ public function delete(int $id): bool
 
         return (int) $this->pdo->lastInsertId();
     }
+
+    /**
+     * @param array<string,mixed> $data
+     * @param array<string,mixed> $where
+     */
+    public function updateWhere(array $data, array $where): int
+    {
+        foreach (array_keys($data) as $key) {
+            $this->assertIdentifier((string) $key);
+        }
+        foreach (array_keys($where) as $key) {
+            $this->assertIdentifier((string) $key);
+        }
+        if ($data === [] || $where === []) {
+            throw new \InvalidArgumentException('updateWhere requires data and where.');
+        }
+
+        $set = implode(', ', array_map(fn ($k) => sprintf('%s = :set_%s', $k, $k), array_keys($data)));
+        $cond = implode(' AND ', array_map(fn ($k) => sprintf('%s = :where_%s', $k, $k), array_keys($where)));
+        $sql = sprintf('UPDATE %s SET %s WHERE %s', $this->table, $set, $cond);
+
+        $params = [];
+        foreach ($data as $k => $v) { $params['set_' . $k] = $v; }
+        foreach ($where as $k => $v) { $params['where_' . $k] = $v; }
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->rowCount();
+    }
+
+    /**
+     * @param array<string,mixed> $where
+     */
+    public function deleteWhere(array $where): int
+    {
+        foreach (array_keys($where) as $key) {
+            $this->assertIdentifier((string) $key);
+        }
+        if ($where === []) {
+            throw new \InvalidArgumentException('deleteWhere requires where.');
+        }
+        $cond = implode(' AND ', array_map(fn ($k) => sprintf('%s = :where_%s', $k, $k), array_keys($where)));
+        $sql = sprintf('DELETE FROM %s WHERE %s', $this->table, $cond);
+        $params = [];
+        foreach ($where as $k => $v) { $params['where_' . $k] = $v; }
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->rowCount();
+    }
 }

@@ -48,12 +48,12 @@ final class Response
      * Redirect to another URL.
      */
     public static function redirect(
-        string $url
+        string $url,
+        int $status = 302
     ): never {
 
-        header(
-            "Location: {$url}"
-        );
+        http_response_code($status);
+        header("Location: {$url}");
 
         exit;
     }

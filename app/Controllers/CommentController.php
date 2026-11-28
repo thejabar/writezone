@@ -133,6 +133,7 @@ MentionService::notifyMentions(
             (int) Auth::id(),
             $comment
         )) {
+            http_response_code(403);
             return 'Unauthorized';
         }
         return view(
@@ -167,7 +168,7 @@ MentionService::notifyMentions(
                 'error',
                 'Unauthorized.'
             );
-            Response::redirect('/writs');
+            Response::redirect('/writs', 403);
             return;
         }
         $content = trim((string) $request->input('content', ''));
@@ -179,12 +180,15 @@ MentionService::notifyMentions(
             return;
         }
 
-        Comment::updateById(
-            (int) $id,
-            [
-                'content' => $content,
-            ]
+        $affected = Comment::updateWhere(
+            ['content' => $content],
+            ['id' => (int) $id, 'user_id' => (int) Auth::id()]
         );
+        if ($affected < 1) {
+            flash('error', 'Unauthorized.');
+            Response::redirect('/writs', 403);
+            return;
+        }
         $writ = Writ::findWithAuthor(
             (int) $comment->writ_id
         );
@@ -221,15 +225,21 @@ MentionService::notifyMentions(
                 'error',
                 'Unauthorized.'
             );
-            Response::redirect('/writs');
+            Response::redirect('/writs', 403);
             return;
         }
         $writ = Writ::findWithAuthor(
             (int) $comment->writ_id
         );
-        Comment::deleteById(
-            (int) $id
-        );
+        $affected = Comment::deleteWhere([
+            'id' => (int) $id,
+            'user_id' => (int) Auth::id(),
+        ]);
+        if ($affected < 1) {
+            flash('error', 'Unauthorized.');
+            Response::redirect('/writs', 403);
+            return;
+        }
         flash(
             'success',
             'Comment deleted successfully.'

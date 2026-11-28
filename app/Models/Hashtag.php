@@ -5,6 +5,11 @@ use Core\Database\Connection;
 use PDO;
 class Hashtag
 {
+    private static function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+    }
+
     public static function findWrits(
         string $tag
     ): array {
@@ -19,12 +24,12 @@ class Hashtag
             INNER JOIN users u
                 ON u.id = w.user_id
             WHERE
-                w.content LIKE :tag
+                w.content LIKE :tag ESCAPE '\\\\'
             ORDER BY
                 w.created_at DESC
         ");
         $stmt->execute([
-            'tag' => '%#' . $tag . '%',
+            'tag' => '%#' . self::escapeLike($tag) . '%',
         ]);
         return $stmt->fetchAll(
             PDO::FETCH_OBJ
@@ -37,10 +42,10 @@ class Hashtag
         $stmt = $pdo->prepare("
             SELECT content
             FROM writs
-            WHERE content LIKE :query
+            WHERE content LIKE :query ESCAPE '\\\\'
         ");
         $stmt->execute([
-            'query' => '%' . $query . '%',
+            'query' => '%' . self::escapeLike($query) . '%',
         ]);
         $hashtags = [];
         foreach (

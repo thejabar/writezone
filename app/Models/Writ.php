@@ -150,6 +150,11 @@ class Writ extends Model
             && (int) $writ->user_id === $userId;
     }
 
+    private static function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+    }
+
     public static function search(
         string $query
     ): array {
@@ -158,14 +163,14 @@ class Writ extends Model
 
         $stmt = $pdo->prepare(
             self::authorSelect() . "
-            WHERE w.content LIKE :query
+            WHERE w.content LIKE :query ESCAPE '\\\\'
             ORDER BY w.created_at DESC
             LIMIT 20
         "
         );
 
         $stmt->execute([
-            'query' => '%' . $query . '%',
+            'query' => '%' . self::escapeLike($query) . '%',
         ]);
 
         return $stmt->fetchAll(

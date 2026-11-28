@@ -56,8 +56,12 @@ document.addEventListener(
                 return;
             }
 
-            status.innerHTML =
-    `<i class="fa-solid fa-circle"></i><span>${message}</span>`;
+            status.textContent = '';
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-circle';
+            const span = document.createElement('span');
+            span.textContent = String(message ?? '');
+            status.append(icon, span);
         }
         
         /*
@@ -640,96 +644,34 @@ function renderGrammarFeedback(
         return;
     }
 
-    let html = "";
+    container.textContent = '';
 
-    if (feedback.strengths.length > 0) {
+    const addSection = (iconClass, title, items) => {
+        if (!Array.isArray(items) || items.length === 0) return;
+        const h5 = document.createElement('h5');
+        const icon = document.createElement('i');
+        icon.className = iconClass;
+        h5.append(icon, document.createTextNode(' ' + title));
+        const ul = document.createElement('ul');
+        ul.className = 'studio-suggestions';
+        items.forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = String(item ?? '');
+            ul.appendChild(li);
+        });
+        container.append(h5, ul);
+    };
 
-        html += `
-            <h5>
-                <i class="fa-solid fa-circle-check"></i>
-                Strengths
-            </h5>
+    addSection('fa-solid fa-circle-check', 'Strengths', feedback.strengths);
+    addSection('fa-solid fa-triangle-exclamation', 'Warnings', feedback.warnings);
+    addSection('fa-solid fa-lightbulb', 'Suggestions', feedback.suggestions);
 
-            <ul class="studio-suggestions">
-        `;
-
-        feedback.strengths.forEach(
-            item => {
-
-                html += `
-                    <li>${item}</li>
-                `;
-
-            }
-        );
-
-        html += `
-            </ul>
-        `;
+    if (!container.hasChildNodes()) {
+        const p = document.createElement('p');
+        p.className = 'muted';
+        p.textContent = 'No grammar feedback available.';
+        container.appendChild(p);
     }
-
-    if (feedback.warnings.length > 0) {
-
-        html += `
-            <h5>
-                <i class="fa-solid fa-triangle-exclamation"></i>
-                Warnings
-            </h5>
-
-            <ul class="studio-suggestions">
-        `;
-
-        feedback.warnings.forEach(
-            item => {
-
-                html += `
-                    <li>${item}</li>
-                `;
-
-            }
-        );
-
-        html += `
-            </ul>
-        `;
-    }
-
-    if (feedback.suggestions.length > 0) {
-
-        html += `
-            <h5>
-                <i class="fa-solid fa-lightbulb"></i>
-                Suggestions
-            </h5>
-
-            <ul class="studio-suggestions">
-        `;
-
-        feedback.suggestions.forEach(
-            item => {
-
-                html += `
-                    <li>${item}</li>
-                `;
-
-            }
-        );
-
-        html += `
-            </ul>
-        `;
-    }
-
-    if (html === "") {
-
-        html = `
-            <p class="muted">
-                No grammar feedback available.
-            </p>
-        `;
-    }
-
-    container.innerHTML = html;
 }
 
 /*
@@ -757,62 +699,61 @@ function renderGrammarDiagnostics(
 
     messages.push(
         diagnostics.capitalizationConsistent
-            ? "✓ Sentence capitalization is consistent."
-            : "⚠ Sentence capitalization may be inconsistent."
+            ? "OK: Sentence capitalization is consistent."
+            : "Warning: Sentence capitalization may be inconsistent."
     );
 
     messages.push(
         diagnostics.sentenceEndingsConsistent
-            ? "✓ Sentence endings are properly detected."
-            : "⚠ Sentence endings require attention."
+            ? "OK: Sentence endings are properly detected."
+            : "Warning: Sentence endings require attention."
     );
 
     messages.push(
         diagnostics.balancedQuotationMarks
-            ? "✓ Quotation marks are balanced."
-            : "⚠ Unbalanced quotation marks detected."
+            ? "OK: Quotation marks are balanced."
+            : "Warning: Unbalanced quotation marks detected."
     );
 
     messages.push(
         diagnostics.balancedParentheses
-            ? "✓ Parentheses are balanced."
-            : "⚠ Unbalanced parentheses detected."
+            ? "OK: Parentheses are balanced."
+            : "Warning: Unbalanced parentheses detected."
     );
 
     messages.push(
         diagnostics.doubleSpacesDetected
-            ? "⚠ Double spaces detected."
-            : "✓ No unnecessary double spaces detected."
+            ? "Warning: Double spaces detected."
+            : "OK: No unnecessary double spaces detected."
     );
 
     messages.push(
         diagnostics.repeatedPunctuationDetected
-            ? "⚠ Repeated punctuation detected."
-            : "✓ No repeated punctuation detected."
+            ? "Warning: Repeated punctuation detected."
+            : "OK: No repeated punctuation detected."
     );
 
     messages.push(
         diagnostics.heavyCommaUsage
-            ? "⚠ Heavy comma usage detected."
-            : "✓ Comma usage appears balanced."
+            ? "Warning: Heavy comma usage detected."
+            : "OK: Comma usage appears balanced."
     );
 
     messages.push(
         diagnostics.longSentencesDetected
-            ? "⚠ Long sentences detected."
-            : "✓ Sentence length appears balanced."
+            ? "Warning: Long sentences detected."
+            : "OK: Sentence length appears balanced."
     );
 
-    container.innerHTML = `
-        <ul class="studio-suggestions">
-            ${messages
-                .map(
-                    message =>
-                        `<li>${message}</li>`
-                )
-                .join("")}
-        </ul>
-    `;
+    container.textContent = '';
+    const ul = document.createElement('ul');
+    ul.className = 'studio-suggestions';
+    messages.forEach(message => {
+        const li = document.createElement('li');
+        li.textContent = message;
+        ul.appendChild(li);
+    });
+    container.appendChild(ul);
 }
 
 /*
@@ -839,77 +780,36 @@ function renderSuggestions(
         return;
     }
 
-    let html = "";
+    container.textContent = '';
 
-    if (
-        quality.strengths.length > 0
-    ) {
+    const addSection = (iconClass, title, items, extraClass) => {
+        if (!Array.isArray(items) || items.length === 0) return;
+        const h4 = document.createElement('h4');
+        h4.className = 'studio-section-title' + (extraClass ? ' ' + extraClass : '');
+        const icon = document.createElement('i');
+        icon.className = iconClass;
+        const span = document.createElement('span');
+        span.textContent = title;
+        h4.append(icon, span);
+        const ul = document.createElement('ul');
+        ul.className = 'studio-suggestions';
+        items.forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = String(item ?? '');
+            ul.appendChild(li);
+        });
+        container.append(h4, ul);
+    };
 
-        html += `
-            <h4 class="studio-section-title">
-                <i class="fa-solid fa-circle-check"></i>
-<span>Strengths</span>
-            </h4>
+    addSection('fa-solid fa-circle-check', 'Strengths', quality.strengths, '');
+    addSection('fa-solid fa-lightbulb', 'Coach', quality.suggestions, 'studio-section-spacing');
 
-            <ul class="studio-suggestions">
-        `;
-
-        quality.strengths.forEach(
-            strength => {
-
-                html += `
-                    <li>${strength}</li>
-                `;
-
-            }
-        );
-
-        html += `
-            </ul>
-        `;
-
+    if (!container.hasChildNodes()) {
+        const p = document.createElement('p');
+        p.className = 'muted';
+        p.textContent = 'No coaching advice available.';
+        container.appendChild(p);
     }
-
-    if (
-        quality.suggestions.length > 0
-    ) {
-
-        html += `
-            <h4 class="studio-section-title studio-section-spacing">
-                <i class="fa-solid fa-lightbulb"></i>
-<span>Coach</span>
-            </h4>
-
-            <ul class="studio-suggestions">
-        `;
-
-        quality.suggestions.forEach(
-            suggestion => {
-
-                html += `
-                    <li>${suggestion}</li>
-                `;
-
-            }
-        );
-
-        html += `
-            </ul>
-        `;
-
-    }
-
-    if (html === "") {
-
-        html = `
-            <p class="muted">
-                No coaching advice available.
-            </p>
-        `;
-
-    }
-
-    container.innerHTML = html;
 
 }
 

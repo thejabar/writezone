@@ -7,6 +7,11 @@ use PDO;
 class User extends Model
 {
     protected static string $table = 'users';
+    private static function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+    }
+
     public static function search(
         string $query
     ): array {
@@ -15,14 +20,14 @@ class User extends Model
             SELECT *
             FROM users
             WHERE
-                username LIKE :query
-                OR handle LIKE :query
-                OR display_name LIKE :query
+                username LIKE :query ESCAPE '\\\\'
+                OR handle LIKE :query ESCAPE '\\\\'
+                OR display_name LIKE :query ESCAPE '\\\\'
             ORDER BY username ASC
             LIMIT 20
         ");
         $stmt->execute([
-            'query' => '%' . $query . '%',
+            'query' => '%' . self::escapeLike($query) . '%',
         ]);
         return $stmt->fetchAll(
             PDO::FETCH_OBJ

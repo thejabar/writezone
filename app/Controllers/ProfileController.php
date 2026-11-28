@@ -22,6 +22,7 @@ public function show(
         $handle
     );
     if (! $user) {
+        http_response_code(404);
         return 'User not found.';
     }
     return view('profile.show', [

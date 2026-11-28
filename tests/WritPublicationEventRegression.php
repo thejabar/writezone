@@ -79,7 +79,12 @@ $dotenv = Dotenv\Dotenv::createImmutable(BASE_PATH);
 $dotenv->load();
 
 $pdo = new PDO(
-    'mysql:host=localhost;port=3306;dbname=' . $_ENV['DB_DATABASE'] . ';charset=utf8mb4',
+    sprintf(
+        'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
+        $_ENV['DB_HOST'] ?? '127.0.0.1',
+        $_ENV['DB_PORT'] ?? '3306',
+        $_ENV['DB_DATABASE'] ?? ''
+    ),
     $_ENV['DB_USERNAME'],
     $_ENV['DB_PASSWORD'],
     [

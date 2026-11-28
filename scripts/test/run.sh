@@ -34,5 +34,6 @@ run_test "A2.7 Language Sentence" tests/Intelligence/A27LanguageSentenceRegressi
 run_test "QueryBuilder Identifier Security" tests/QueryBuilderIdentifierRegression.php
 run_test "Rate Limit Router" tests/RateLimitRouterRegression.php
 run_test "Python Classification Client" tests/Intelligence/Remote/PythonClassificationClientRegression.php
+run_test "Migrator Retry Recovery" tests/MigratorRetryRegression.php
 
 echo "=== Regression Test Suite: PASS ==="

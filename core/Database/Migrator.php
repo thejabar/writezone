@@ -286,19 +286,16 @@ final class Migrator
         require_once BASE_PATH . self::MIGRATIONS_PATH . '/MigrationInterface.php';
 
         $classesBefore = get_declared_classes();
+        $resolvedFile = realpath($file) ?: $file;
 
         require_once $file;
 
-        $candidate = null;
+        $candidate = $this->findMigrationClass($classesBefore, $resolvedFile);
 
-        foreach (get_declared_classes() as $declared) {
-            if (
-                !in_array($declared, $classesBefore, true) &&
-                is_subclass_of($declared, MigrationInterface::class)
-            ) {
-                $candidate = $declared;
-                break;
-            }
+        // Same-process retry: file was already required but migration was not recorded.
+        // Re-scan declared classes by source file instead of failing.
+        if ($candidate === null) {
+            $candidate = $this->findMigrationClass([], $resolvedFile);
         }
 
         if ($candidate === null) {
@@ -308,6 +305,31 @@ final class Migrator
         }
 
         return new $candidate();
+    }
+
+    private function findMigrationClass(array $exclude, string $resolvedFile): ?string
+    {
+        foreach (get_declared_classes() as $declared) {
+            if ($exclude !== [] && in_array($declared, $exclude, true)) {
+                continue;
+            }
+
+            if (!is_subclass_of($declared, MigrationInterface::class)) {
+                continue;
+            }
+
+            try {
+                $ref = new \ReflectionClass($declared);
+                $declaredFile = realpath($ref->getFileName() ?: '') ?: ($ref->getFileName() ?: '');
+                if ($declaredFile === $resolvedFile) {
+                    return $declared;
+                }
+            } catch (\ReflectionException $e) {
+                continue;
+            }
+        }
+
+        return null;
     }
 
     private function verifyLiveSchema(): void

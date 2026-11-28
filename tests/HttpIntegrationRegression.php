@@ -131,6 +131,41 @@ try {
     $badComment = http_req('POST', $base.'/writs/999999999/comments', ['_token'=>$csrfDash,'content'=>'bad'], $cookie2);
     ok(in_array($badComment['code'],[404,400,422,302,303],true), 'POST comment to invalid writ rejected/handled (code='.$badComment['code'].')');
 
+    // Ownership boundary: User B cannot edit/delete User A's writ
+    $cookieB = tempnam(sys_get_temp_dir(),'wzcb_');
+    $regPageB = http_req('GET', $base.'/register', [], $cookieB);
+    $regCsrfB = extract_csrf($regPageB['body']);
+    $sfxB = bin2hex(random_bytes(3));
+    $usernameB = 'httpb_'.$sfxB; $emailB = "httpb_{$sfxB}@example.invalid";
+    http_req('POST', $base.'/register', ['_token'=>$regCsrfB,'username'=>$usernameB,'email'=>$emailB,'password'=>'Password123!'], $cookieB);
+    $dashB = http_req('GET', $base.'/dashboard', [], $cookieB);
+    $csrfB = extract_csrf($dashB['body']);
+    if(!$csrfB){ $homeB=http_req('GET',$base.'/',$cookieB); $csrfB=extract_csrf($homeB['body']); }
+
+    // Find writ created by user A
+    $pdo = new PDO("mysql:host={$_ENV['DB_HOST']};port={$_ENV['DB_PORT']};dbname={$_ENV['DB_DATABASE']};charset=utf8mb4", $_ENV['DB_USERNAME'], $_ENV['DB_PASSWORD'], [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+    $stmtW = $pdo->prepare("SELECT w.public_id FROM writs w JOIN users u ON u.id=w.user_id WHERE u.email=:e ORDER BY w.id DESC LIMIT 1");
+    $stmtW->execute(['e'=>$email]); $writPub = $stmtW->fetchColumn();
+    if ($writPub) {
+        $editB = http_req('POST', $base."/writs/{$writPub}/update", ['_token'=>$csrfB,'content'=>'hacked'], $cookieB);
+        ok(in_array($editB['code'],[302,303,403,401],true), 'User B cannot update User A writ (code='.$editB['code'].')');
+        $stmtCheck = $pdo->prepare("SELECT content FROM writs WHERE public_id=:p");
+        $stmtCheck->execute(['p'=>$writPub]);
+        ok($stmtCheck->fetchColumn() !== 'hacked', 'User A writ content unchanged after B update attempt');
+        $delB = http_req('POST', $base."/writs/{$writPub}/delete", ['_token'=>$csrfB], $cookieB);
+        ok(in_array($delB['code'],[302,303,403,401],true), 'User B cannot delete User A writ (code='.$delB['code'].')');
+        $stmtCheck2 = $pdo->prepare("SELECT COUNT(*) FROM writs WHERE public_id=:p");
+        $stmtCheck2->execute(['p'=>$writPub]);
+        ok(((int)$stmtCheck2->fetchColumn())===1, 'User A writ still exists after B delete attempt');
+    } else {
+        ok(false,'could not find user A writ for ownership test');
+        ok(false,'skip'); ok(false,'skip'); ok(false,'skip');
+    }
+
+    // Forged/nonexistent resource IDs
+    $forgedEdit = http_req('POST', $base.'/writs/ZZZZZZZ/update', ['_token'=>$csrfB,'content'=>'x'], $cookieB);
+    ok(in_array($forgedEdit['code'],[302,303,404,400],true), 'Forged writ update handled (code='.$forgedEdit['code'].')');
+
     // Logout
     $logout = http_req('POST', $base.'/logout', ['_token'=>$csrfDash], $cookie2);
     ok(in_array($logout['code'],[302,303,200],true), 'POST /logout returns expected (code='.$logout['code'].')');
@@ -139,12 +174,14 @@ try {
 
     // Cleanup temp users
     $pdo = new PDO("mysql:host={$_ENV['DB_HOST']};port={$_ENV['DB_PORT']};dbname={$_ENV['DB_DATABASE']};charset=utf8mb4", $_ENV['DB_USERNAME'], $_ENV['DB_PASSWORD'], [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
-    $pdo->prepare("DELETE c FROM comments c JOIN users u ON u.id=c.user_id WHERE u.email=:e")->execute(['e'=>$email]);
-    $pdo->prepare("DELETE w FROM writs w JOIN users u ON u.id=w.user_id WHERE u.email=:e")->execute(['e'=>$email]);
-    $pdo->prepare("DELETE FROM notifications WHERE user_id IN (SELECT id FROM users WHERE email=:e)")->execute(['e'=>$email]);
-    $pdo->prepare("DELETE FROM user_roles WHERE user_id IN (SELECT id FROM users WHERE email=:e)")->execute(['e'=>$email]);
-    $pdo->prepare("DELETE FROM users WHERE email=:e")->execute(['e'=>$email]);
-    @unlink($cookie2); @unlink($cookie3); @unlink($cookieAnon);
+    foreach ([$email, $emailB] as $em) {
+        $pdo->prepare("DELETE c FROM comments c JOIN users u ON u.id=c.user_id WHERE u.email=:e")->execute(['e'=>$em]);
+        $pdo->prepare("DELETE w FROM writs w JOIN users u ON u.id=w.user_id WHERE u.email=:e")->execute(['e'=>$em]);
+        $pdo->prepare("DELETE FROM notifications WHERE user_id IN (SELECT id FROM users WHERE email=:e)")->execute(['e'=>$em]);
+        $pdo->prepare("DELETE FROM user_roles WHERE user_id IN (SELECT id FROM users WHERE email=:e)")->execute(['e'=>$em]);
+        $pdo->prepare("DELETE FROM users WHERE email=:e")->execute(['e'=>$em]);
+    }
+    @unlink($cookie2); @unlink($cookie3); @unlink($cookieAnon); @unlink($cookieB);
 
 } catch (Throwable $e) {
     ok(false, 'unexpected: '.$e->getMessage());

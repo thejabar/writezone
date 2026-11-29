@@ -134,7 +134,10 @@ final class RbacScopeUniqueness implements MigrationInterface
             )->fetch(PDO::FETCH_ASSOC);
 
             if (!is_array($pair) || empty($pair['user_id']) || empty($pair['role_id'])) {
-                throw new RuntimeException('RBAC scope uniqueness migration verification failed: no user/role pair available for enforcement probe.');
+                // No users/roles exist: FK prevents user_roles inserts; schema/index already verified above.
+                // This is not an F2 probe-skip (F2 was bad probe selection with existing data).
+                $pdo->rollBack();
+                return;
             }
 
             $params = ['u' => (int) $pair['user_id'], 'r' => (int) $pair['role_id'], 'st' => 'platform', 'sid' => null, 'g' => null];

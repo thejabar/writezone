@@ -3,7 +3,7 @@
 </h1>
 
 <?php if (! empty($notifications)): ?>
-    <form method="POST" action="/notifications/read" style="margin-bottom: 1rem;">
+    <form method="POST" action="/notifications/read" class="mb-3">
         <?= csrf_field() ?>
         <button type="submit" class="btn">Mark all read</button>
     </form>

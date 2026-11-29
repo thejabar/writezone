@@ -184,9 +184,10 @@ try {
     // 8) Static checks (labeled STATIC - not runtime proof)
     // -----------------------------------------------------------------
     $respSrc = (string)file_get_contents($root . '/core/Http/Response.php');
-    ok(strpos($respSrc, 'X-Frame-Options') === false, 'STATIC: Response has no X-Frame-Options (gap documented)');
-    ok(strpos($respSrc, 'Content-Security-Policy') === false, 'STATIC: Response has no CSP (gap documented)');
-    ok(strpos($respSrc, 'X-Content-Type-Options') === false, 'STATIC: Response has no nosniff (gap documented)');
+    ok(strpos($respSrc, 'X-Frame-Options') !== false, 'STATIC: Response defines X-Frame-Options');
+    ok(strpos($respSrc, 'Content-Security-Policy') !== false, 'STATIC: Response defines Content-Security-Policy');
+    ok(strpos($respSrc, 'X-Content-Type-Options') !== false, 'STATIC: Response defines X-Content-Type-Options nosniff');
+    ok(strpos($respSrc, 'Referrer-Policy') !== false, 'STATIC: Response defines Referrer-Policy');
 
     $studioPath = $root . '/public_html/assets/js/studio.js';
     ok(is_file($studioPath), 'STATIC: studio.js exists at public_html/assets/js/studio.js');

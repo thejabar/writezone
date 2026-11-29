@@ -67,9 +67,7 @@
                     <form
                         method="POST"
                         action="/comments/<?= $reply->id ?>/delete"
-                        onsubmit="return confirm(
-                            'Delete this reply permanently?'
-                        );"
+                        data-confirm="Delete this reply permanently?"
                     >
                 <?= csrf_field() ?>
                         <button
@@ -149,9 +147,7 @@
             <form
                 method="POST"
                 action="/comments/<?= $comment->id ?>/delete"
-                onsubmit="return confirm(
-                    'Delete this comment permanently?'
-                );"
+                data-confirm="Delete this comment permanently?"
             >
                 <?= csrf_field() ?>
                 <button
@@ -169,8 +165,7 @@
         \Core\Authentication\Auth::check()
     ): ?>
         <div
-            class="reply-form"
-            style="display: none; margin-top: 1rem;"
+            class="reply-form is-hidden mt-3"
         >
             <form
                 method="POST"

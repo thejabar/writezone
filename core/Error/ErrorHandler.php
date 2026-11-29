@@ -64,7 +64,13 @@ final class ErrorHandler
         $debug = (bool) ($config['debug'] ?? false);
 
         http_response_code(500);
-        header('Content-Type: text/plain; charset=utf-8');
+        if (!headers_sent()) {
+            header('X-Content-Type-Options: nosniff');
+            header('X-Frame-Options: SAMEORIGIN');
+            header('Referrer-Policy: strict-origin-when-cross-origin');
+            header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' https://cdnjs.cloudflare.com data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
+            header('Content-Type: text/plain; charset=utf-8');
+        }
 
         $requestId = self::requestId();
         if ($debug) {
@@ -110,7 +116,13 @@ final class ErrorHandler
         }
 
         http_response_code(500);
-        header('Content-Type: text/plain; charset=utf-8');
+        if (!headers_sent()) {
+            header('X-Content-Type-Options: nosniff');
+            header('X-Frame-Options: SAMEORIGIN');
+            header('Referrer-Policy: strict-origin-when-cross-origin');
+            header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' https://cdnjs.cloudflare.com data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
+            header('Content-Type: text/plain; charset=utf-8');
+        }
         echo 'Internal Server Error.';
     }
 

@@ -40,5 +40,6 @@ run_test "Controller Integration" tests/ControllerIntegrationRegression.php
 run_test "RBAC Foundation" tests/RbacFoundationRegression.php
 run_test "HTTP Integration" tests/HttpIntegrationRegression.php
 run_test "User Search Exposure" tests/UserSearchExposureRegression.php
+run_test "Phase 3D Security Regression" tests/Phase3DSecurityRegression.php
 
 echo "=== Regression Test Suite: PASS ==="

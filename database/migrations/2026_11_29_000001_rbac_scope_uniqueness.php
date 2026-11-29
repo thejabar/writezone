@@ -91,30 +91,68 @@ final class RbacScopeUniqueness implements MigrationInterface
         if (!$this->indexExists($pdo, 'user_roles', 'uniq_user_role_scope_key')) {
             throw new RuntimeException('RBAC scope uniqueness migration verification failed: uniq_user_role_scope_key missing.');
         }
-        // Verify actual DB enforcement on a transaction-safe probe.
+
         $pdo->beginTransaction();
         try {
+            $existing = $pdo->query(
+                "SELECT user_id, role_id, scope_type, scope_id, granted_by FROM user_roles ORDER BY id ASC LIMIT 1"
+            )->fetch(PDO::FETCH_ASSOC);
+
+            $ins = $pdo->prepare(
+                "INSERT INTO user_roles (user_id, role_id, scope_type, scope_id, granted_by) VALUES (:u,:r,:st,:sid,:g)"
+            );
+
+            if (is_array($existing) && !empty($existing['user_id']) && !empty($existing['role_id'])) {
+                $params = [
+                    'u' => (int) $existing['user_id'],
+                    'r' => (int) $existing['role_id'],
+                    'st' => (string) $existing['scope_type'],
+                    'sid' => array_key_exists('scope_id', $existing) && $existing['scope_id'] !== null ? (int) $existing['scope_id'] : null,
+                    'g' => array_key_exists('granted_by', $existing) && $existing['granted_by'] !== null ? (int) $existing['granted_by'] : null,
+                ];
+                try {
+                    $ins->execute($params);
+                    throw new RuntimeException('RBAC scope uniqueness migration verification failed: duplicate insert was accepted.');
+                } catch (\Throwable $e) {
+                    if ($e instanceof RuntimeException && str_contains($e->getMessage(), 'duplicate insert was accepted')) {
+                        throw $e;
+                    }
+                    $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+                    $driverCode = (int) ($e->errorInfo[1] ?? 0);
+                    if ($sqlState !== '23000' && $driverCode !== 1062) {
+                        throw new RuntimeException('RBAC scope uniqueness migration verification failed: unexpected probe error: ' . $e->getMessage(), 0, $e);
+                    }
+                }
+                $pdo->rollBack();
+                return;
+            }
+
             $pair = $pdo->query(
                 "SELECT u.id AS user_id, r.id AS role_id
-                 FROM users u
-                 JOIN roles r ON r.slug='administrator' AND r.scope='platform'
-                 LEFT JOIN user_roles ur ON ur.user_id=u.id AND ur.role_id=r.id AND ur.scope_type='platform' AND ur.scope_id IS NULL
-                 WHERE ur.id IS NULL
-                 ORDER BY u.id ASC LIMIT 1"
+                 FROM users u JOIN roles r ON 1=1
+                 ORDER BY u.id ASC, r.id ASC LIMIT 1"
             )->fetch(PDO::FETCH_ASSOC);
-            if (is_array($pair) && !empty($pair['user_id']) && !empty($pair['role_id'])) {
-                $ins = $pdo->prepare("INSERT INTO user_roles (user_id, role_id, scope_type, scope_id, granted_by) VALUES (:u,:r,'platform',NULL,NULL)");
-                $ins->execute(['u'=>(int)$pair['user_id'],'r'=>(int)$pair['role_id']]);
-                $rejected = false;
-                try {
-                    $ins->execute(['u'=>(int)$pair['user_id'],'r'=>(int)$pair['role_id']]);
-                } catch (\Throwable $e) {
-                    $rejected = true;
+
+            if (!is_array($pair) || empty($pair['user_id']) || empty($pair['role_id'])) {
+                throw new RuntimeException('RBAC scope uniqueness migration verification failed: no user/role pair available for enforcement probe.');
+            }
+
+            $params = ['u' => (int) $pair['user_id'], 'r' => (int) $pair['role_id'], 'st' => 'platform', 'sid' => null, 'g' => null];
+            $ins->execute($params);
+            try {
+                $ins->execute($params);
+                throw new RuntimeException('RBAC scope uniqueness migration verification failed: duplicate NULL-scope insert was accepted.');
+            } catch (\Throwable $e) {
+                if ($e instanceof RuntimeException && str_contains($e->getMessage(), 'duplicate NULL-scope insert was accepted')) {
+                    throw $e;
                 }
-                if (!$rejected) {
-                    throw new RuntimeException('RBAC scope uniqueness migration verification failed: duplicate NULL-scope insert was accepted.');
+                $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+                $driverCode = (int) ($e->errorInfo[1] ?? 0);
+                if ($sqlState !== '23000' && $driverCode !== 1062) {
+                    throw new RuntimeException('RBAC scope uniqueness migration verification failed: unexpected duplicate probe error: ' . $e->getMessage(), 0, $e);
                 }
             }
+
             $pdo->rollBack();
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) {

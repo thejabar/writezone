@@ -1,12 +1,15 @@
 name: CI
 
-# Two jobs:
+# Three jobs:
 #
-#   lint    - php -l over every first-party PHP file, on PHP 8.2 (the floor in
-#             composer.json) and PHP 8.4.
-#   migrate - runs database/migrations against a disposable MySQL 8.0.46
-#             service container and asserts that the tables those migrations
-#             create actually exist.
+#   lint              - php -l over every first-party PHP file, on PHP 8.2 (the
+#                       floor in composer.json) and PHP 8.4.
+#   migrate           - runs database/migrations against a disposable MySQL 8.0.46
+#                       service container and asserts that the tables those
+#                       migrations create actually exist.
+#   dependency-audit  - validates composer metadata, installs locked dependencies,
+#                       runs composer audit against composer.lock, and generates a
+#                       CycloneDX SBOM artifact.
 #
 # The migrate job is a connectivity / smoke test only. It asserts `users` and
 # `writs` because those are what the current migrations create; it does not
@@ -182,3 +185,56 @@ jobs:
 
           echo 'Migrations created the expected tables (users, writs).', PHP_EOL;
           PHP
+
+  dependency-audit:
+    name: Dependency audit and SBOM (PHP 8.2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.2'
+          extensions: mbstring
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer files
+        run: composer validate --no-check-publish --check-lock
+
+      - name: Install locked Composer dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Audit locked Composer dependencies
+        run: composer audit --locked
+
+      - name: Install Syft for SBOM generation
+        env:
+          SYFT_VERSION: v1.57.2
+          SYFT_TARBALL: syft_1.57.2_linux_amd64.tar.gz
+          SYFT_SHA256: ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b
+        run: |
+          set -euo pipefail
+          curl -sSfL "https://github.com/anchore/syft/releases/download/${SYFT_VERSION}/${SYFT_TARBALL}" -o "${SYFT_TARBALL}"
+          echo "${SYFT_SHA256}  ${SYFT_TARBALL}" | sha256sum -c -
+          tar -xzf "${SYFT_TARBALL}" syft
+          ./syft version
+
+      - name: Generate CycloneDX SBOM
+        run: |
+          set -euo pipefail
+          ./syft scan . --select-catalogers php-composer-lock-cataloger -o cyclonedx-json=sbom.cdx.json
+          test -s sbom.cdx.json
+
+      - name: Upload SBOM artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx
+          path: sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 90

@@ -14,6 +14,7 @@ final class RbacScopeUniqueness implements MigrationInterface
         $this->assertNoZeroScopeIds($pdo);
         $this->addScopeIdKey($pdo);
         $this->replaceUniqueIndex($pdo);
+        $this->addScopeIdCheck($pdo);
         $this->verifyInvariant($pdo);
     }
 
@@ -54,14 +55,32 @@ final class RbacScopeUniqueness implements MigrationInterface
         $hasOld = $this->indexExists($pdo, 'user_roles', 'uniq_user_role_scope');
         $hasNew = $this->indexExists($pdo, 'user_roles', 'uniq_user_role_scope_key');
         if ($hasNew && !$hasOld) {
+            // still ensure check/index hardening below
+        } else {
+            // Add new unique key before dropping old to reduce uniqueness-enforcement gap.
+            if (!$hasNew) {
+                $pdo->exec("ALTER TABLE user_roles ADD UNIQUE KEY uniq_user_role_scope_key (user_id, role_id, scope_type, scope_id_key)");
+                $hasNew = true;
+            }
+            if ($hasOld && $hasNew) {
+                $pdo->exec("ALTER TABLE user_roles DROP INDEX uniq_user_role_scope");
+            }
+        }
+    }
+
+    private function addScopeIdCheck(PDO $pdo): void
+    {
+        $name = 'chk_user_roles_scope_id_positive';
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'user_roles' AND CONSTRAINT_NAME = :n");
+        $stmt->execute(['n' => $name]);
+        if ((int)$stmt->fetchColumn() > 0) {
             return;
         }
-        if ($hasOld) {
-            $pdo->exec("ALTER TABLE user_roles DROP INDEX uniq_user_role_scope");
+        $zero = (int)$pdo->query("SELECT COUNT(*) FROM user_roles WHERE scope_id = 0")->fetchColumn();
+        if ($zero > 0) {
+            throw new RuntimeException('RBAC scope uniqueness hardening aborted: scope_id=0 rows exist.');
         }
-        if (!$this->indexExists($pdo, 'user_roles', 'uniq_user_role_scope_key')) {
-            $pdo->exec("ALTER TABLE user_roles ADD UNIQUE KEY uniq_user_role_scope_key (user_id, role_id, scope_type, scope_id_key)");
-        }
+        $pdo->exec("ALTER TABLE user_roles ADD CONSTRAINT {$name} CHECK (scope_id IS NULL OR scope_id > 0)");
     }
 
     private function verifyInvariant(PDO $pdo): void

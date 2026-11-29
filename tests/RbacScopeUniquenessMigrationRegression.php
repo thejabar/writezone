@@ -79,6 +79,13 @@ try {
     $pdo->exec("INSERT INTO user_roles (user_id,role_id,scope_type,scope_id) VALUES (1,2,'organization',11)");
     ok(true, 'distinct scoped insert allowed after migration');
 
+    // CHECK constraint presence and scope_id=0 rejection (SEC-01 finding coverage)
+    $chk = $pdo->query("SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='{$tmpDb}' AND TABLE_NAME='user_roles' AND CONSTRAINT_NAME='chk_user_roles_scope_id_positive'")->fetchColumn();
+    ok((int)$chk>0, 'chk_user_roles_scope_id_positive exists');
+    $rejectedZero = false;
+    try { $pdo->exec("INSERT INTO user_roles (user_id,role_id,scope_type,scope_id) VALUES (2,2,'organization',0)"); } catch (Throwable $e) { $rejectedZero = true; }
+    ok($rejectedZero, 'scope_id=0 rejected after migration');
+
     // Idempotent re-run
     $mig3 = new Database\Migrations\RbacScopeUniqueness();
     $mig3->up($pdo);

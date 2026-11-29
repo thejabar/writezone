@@ -17,9 +17,12 @@ use Core\Authorization\Authorization;
 use Core\Authorization\RbacService;
 use Core\Database\Connection;
 
-$pass = 0; $fail = 0; $skip = 0;
+$pass = 0; $fail = 0; $skip = 0; $knownGaps = 0; $blocked = 0; $cleanupErrors = 0;
 function ok(bool $c, string $m): void { global $pass, $fail; if ($c) { $pass++; echo "[PASS] $m\n"; } else { $fail++; echo "[FAIL] $m\n"; } }
 function skip(string $m): void { global $skip; $skip++; echo "[SKIP] $m\n"; }
+function knownGap(string $m): void { global $knownGaps; $knownGaps++; echo "[KNOWN-GAP] $m\n"; }
+function blocked(string $m): void { global $blocked; $blocked++; echo "[BLOCKED] $m\n"; }
+function cleanupFail(string $m): void { global $cleanupErrors; $cleanupErrors++; echo "[CLEANUP-FAIL] $m\n"; }
 
 $pdo = Connection::getInstance();
 $sfx = bin2hex(random_bytes(4));
@@ -143,13 +146,12 @@ try {
     $ok2 = RbacService::assignRole($userA, 'administrator', 'platform', 'platform', null, $userB);
     ok($ok1 === true, 'RBAC first null-scope platform assignment returns true');
     $dupCount = (int)$pdo->query("SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id={$userA} AND r.slug='administrator' AND ur.scope_type='platform' AND ur.scope_id IS NULL")->fetchColumn();
-    // MariaDB/MySQL UNIQUE allows multiple NULLs: document actual behavior as open gap.
+    // MariaDB/MySQL UNIQUE allows multiple NULLs: this is an integrity gap unless schema enforces uniqueness.
     ok($dupCount >= 1, "RBAC null-scope assignment persisted (count={$dupCount})");
     if ($dupCount === 1) {
-        ok(true, 'RBAC null-scope uniqueness enforced (no duplicate)');
+        ok(true, 'STRICT: RBAC null-scope uniqueness enforced (no duplicate rows)');
     } else {
-        ok(true, "GAP-OPEN: RBAC null-scope duplicate rows observed (count={$dupCount}); MariaDB NULL-unique allows duplicates - schema hardening required");
-        echo "[GAP] user_roles.scope_id NULL uniqueness not enforced by current schema; count={$dupCount}\n";
+        knownGap("RBAC NULL-scope uniqueness NOT enforced: duplicate platform role rows observed (count={$dupCount}). MariaDB UNIQUE allows multiple NULLs; schema hardening/migration required. This MUST NOT be treated as a clean pass.");
     }
     ok(RbacService::userHasRole($userA, 'administrator', 'platform', null), 'RBAC role check still true after duplicate-null assignment');
 
@@ -225,10 +227,17 @@ try {
             $pdo->prepare("DELETE FROM users WHERE id=:id")->execute(['id'=>$uid]);
         }
     } catch (Throwable $cleanup) {
-        echo "[WARN] cleanup: " . $cleanup->getMessage() . "\n";
+        cleanupFail('cleanup exception: ' . $cleanup->getMessage());
     }
 }
 
-$total = $pass + $fail;
-echo "Phase3DSecurityRegression: {$pass} passed, {$fail} failed, {$skip} skipped ({$total} assertions)\n";
-exit($fail > 0 ? 1 : 0);
+$totalAssertions = $pass + $fail;
+$clean = ($fail === 0 && $knownGaps === 0 && $blocked === 0 && $cleanupErrors === 0);
+echo "Phase3DSecurityRegression: {$pass} passed, {$fail} failed, {$skip} skipped, {$knownGaps} known-gaps, {$blocked} blocked, {$cleanupErrors} cleanup-errors ({$totalAssertions} assertions)\n";
+if ($knownGaps > 0) {
+    echo "RESULT: NOT CLEAN - unresolved known security gaps remain. Release-gate MUST NOT treat this as a clean pass.\n";
+}
+if ($cleanupErrors > 0) {
+    echo "RESULT: NOT CLEAN - cleanup errors occurred.\n";
+}
+exit($clean ? 0 : ($fail > 0 || $cleanupErrors > 0 ? 1 : 2));

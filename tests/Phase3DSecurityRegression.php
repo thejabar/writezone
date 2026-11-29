@@ -154,6 +154,57 @@ try {
         knownGap("RBAC NULL-scope uniqueness NOT enforced: duplicate platform role rows observed (count={$dupCount}). MariaDB UNIQUE allows multiple NULLs; schema hardening/migration required. This MUST NOT be treated as a clean pass.");
     }
     ok(RbacService::userHasRole($userA, 'administrator', 'platform', null), 'RBAC role check still true after duplicate-null assignment');
+    // Additional DB-level invariant checks
+    $cols = $pdo->prepare("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='user_roles' AND COLUMN_NAME='scope_id_key'");
+    $cols->execute();
+    ok((int)$cols->fetchColumn() > 0, 'RBAC schema has scope_id_key generated column');
+    $idx = $pdo->prepare("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='user_roles' AND INDEX_NAME='uniq_user_role_scope_key'");
+    $idx->execute();
+    ok((int)$idx->fetchColumn() > 0, 'RBAC schema has uniq_user_role_scope_key unique index');
+    // Duplicate scoped assignment rejected at DB level
+    $pdo->prepare("DELETE ur FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=:u AND r.slug='organisation_administrator' AND ur.scope_type='organization' AND ur.scope_id=777")->execute(['u'=>$userA]);
+    $okScoped1 = RbacService::assignRole($userA, 'organisation_administrator', 'organization', 'organization', 777, $userB);
+    $okScoped2 = RbacService::assignRole($userA, 'organisation_administrator', 'organization', 'organization', 777, $userB);
+    $scopedCount = (int)$pdo->query("SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id={$userA} AND r.slug='organisation_administrator' AND ur.scope_type='organization' AND ur.scope_id=777")->fetchColumn();
+    ok($okScoped1 === true, 'RBAC scoped assignment succeeds');
+    ok($scopedCount === 1, 'RBAC duplicate scoped assignment rejected/enforced (count=1)');
+    // Distinct scoped assignments allowed
+    $okScoped3 = RbacService::assignRole($userA, 'organisation_administrator', 'organization', 'organization', 778, $userB);
+    $scopedCount778 = (int)$pdo->query("SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id={$userA} AND r.slug='organisation_administrator' AND ur.scope_type='organization' AND ur.scope_id=778")->fetchColumn();
+    ok($okScoped3 === true && $scopedCount778 === 1, 'RBAC distinct scoped assignment allowed');
+    // Global and scoped do not collide
+    $globalCount = (int)$pdo->query("SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id={$userA} AND r.slug='administrator' AND ur.scope_type='platform' AND ur.scope_id IS NULL")->fetchColumn();
+    ok($globalCount === 1, 'RBAC global assignment remains intact (no collision with scoped)');
+    // Duplicate insert attempts across separate connections (DB-level enforcement)
+    $dupRaceRejected = false;
+    try {
+        $pdo2 = new PDO(
+            'mysql:host=' . ($_ENV['DB_HOST'] ?? '127.0.0.1') . ';port=' . ($_ENV['DB_PORT'] ?? '3307') . ';dbname=' . ($_ENV['DB_DATABASE'] ?? '') . ';charset=utf8mb4',
+            $_ENV['DB_USERNAME'] ?? '',
+            $_ENV['DB_PASSWORD'] ?? '',
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+        );
+        $roleIdRow = $pdo->query("SELECT id FROM roles WHERE slug='administrator' AND scope='platform' LIMIT 1")->fetchColumn();
+        $tmpU = 'racedup_' . $sfx;
+        $pdo->prepare("INSERT INTO users (username,handle,email,password) VALUES (:u,:h,:e,'x')")->execute(['u'=>$tmpU,'h'=>$tmpU,'e'=>$tmpU.'@example.invalid']);
+        $tmpUid = (int)$pdo->lastInsertId();
+        $createdUsers[] = $tmpUid;
+        $ins1 = $pdo->prepare("INSERT INTO user_roles (user_id,role_id,scope_type,scope_id,granted_by) VALUES (:u,:r,'platform',NULL,NULL)");
+        $ins2 = $pdo2->prepare("INSERT INTO user_roles (user_id,role_id,scope_type,scope_id,granted_by) VALUES (:u,:r,'platform',NULL,NULL)");
+        $ins1->execute(['u'=>$tmpUid,'r'=>(int)$roleIdRow]);
+        try {
+            $ins2->execute(['u'=>$tmpUid,'r'=>(int)$roleIdRow]);
+            $dupRaceRejected = false;
+        } catch (Throwable $e) {
+            $dupRaceRejected = true;
+        }
+    } catch (Throwable $e) {
+        $dupRaceRejected = null;
+        echo "[INFO] concurrent duplicate probe issue: " . $e->getMessage() . "\n";
+    }
+    if ($dupRaceRejected === true) ok(true, 'RBAC duplicate NULL-scope insert across connections rejected by DB');
+    elseif ($dupRaceRejected === false) ok(false, 'RBAC duplicate NULL-scope insert across connections should be rejected');
+    else blocked('RBAC duplicate-connection probe could not be executed reliably');
 
     // -----------------------------------------------------------------
     // 7) Bookmark/follow idempotency (model-level + DB constraint)

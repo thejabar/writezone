@@ -51,6 +51,7 @@ run_test "QueryBuilder Identifier Security" tests/QueryBuilderIdentifierRegressi
 run_test "Rate Limit Router" tests/RateLimitRouterRegression.php
 run_test "Python Classification Client" tests/Intelligence/Remote/PythonClassificationClientRegression.php
 run_test "Migrator Retry Recovery" tests/MigratorRetryRegression.php
+run_test "RBAC Scope Uniqueness Migration" tests/RbacScopeUniquenessMigrationRegression.php
 run_test "Notification HTTP Semantics" tests/NotificationHttpSemanticsRegression.php
 run_test "Controller Integration" tests/ControllerIntegrationRegression.php
 run_test "RBAC Foundation" tests/RbacFoundationRegression.php

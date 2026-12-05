@@ -14,7 +14,13 @@ class AuthMiddleware implements MiddlewareInterface
     {
         if (! Auth::check()) {
             http_response_code(401);
-
+            if ($request->expectsJson()) {
+                header('Content-Type: application/json; charset=utf-8');
+                return json_encode(['error' => 'Unauthorized', 'status' => 401], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+            if (function_exists('view')) {
+                return view('errors.401', ['title' => 'Authentication Required']);
+            }
             return 'Unauthorized';
         }
 

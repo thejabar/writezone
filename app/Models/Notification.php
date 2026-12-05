@@ -51,4 +51,36 @@ class Notification extends Model
         );
         $stmt->execute([$userId]);
     }
+
+    public static function destination(object $n): ?string
+    {
+        $db = Connection::getInstance();
+        $type = (string) ($n->type ?? '');
+        $ref = (int) ($n->reference_id ?? 0);
+        $actorHandle = (string) ($n->handle ?? $n->username ?? '');
+
+        if ($type === 'user_followed') {
+            return $actorHandle !== '' ? '/@' . rawurlencode($actorHandle) : null;
+        }
+
+        if ($type === 'mention_writ') {
+            if ($ref <= 0) return null;
+            $stmt = $db->prepare('SELECT public_id FROM writs WHERE id = ? LIMIT 1');
+            $stmt->execute([$ref]);
+            $publicId = $stmt->fetchColumn();
+            return is_string($publicId) && $publicId !== '' ? '/writs/' . rawurlencode($publicId) : null;
+        }
+
+        if (in_array($type, ['reply_created', 'mention_comment', 'mention_reply'], true)) {
+            if ($ref <= 0) return null;
+            $stmt = $db->prepare(
+                'SELECT w.public_id FROM comments c INNER JOIN writs w ON w.id = c.writ_id WHERE c.id = ? LIMIT 1'
+            );
+            $stmt->execute([$ref]);
+            $publicId = $stmt->fetchColumn();
+            return is_string($publicId) && $publicId !== '' ? '/writs/' . rawurlencode($publicId) . '#comment-' . $ref : null;
+        }
+
+        return null;
+    }
 }

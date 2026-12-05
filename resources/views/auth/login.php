@@ -1,41 +1,23 @@
-<h1>
-    <i class="fa-solid fa-right-to-bracket"></i>
-    Sign In
-</h1>
-<p>
-    Welcome back to WriteZone.
-</p>
-<form method="POST" action="/login">
-    <p>
-        <label for="email">Email</label>
-    </p>
-    <input
-        id="email"
-        type="email"
-        name="email"
-        placeholder="admin@writezone.org"
-        required
-    >
-    <br><br>
-    <p>
-        <label for="password">Password</label>
-    </p>
-    <input
-        id="password"
-        type="password"
-        name="password"
-        placeholder="Password"
-        required
-    >
-    <br><br>
-    <button type="submit">
-        <i class="fa-solid fa-right-to-bracket"></i>
-        Login
-    </button>
-</form>
-<p>
-    Don't have an account?
-    <a href="/register">
-        Create one
-    </a>
-</p>
+<div class="page-header">
+    <div>
+        <h1><i class="fa-solid fa-right-to-bracket"></i> Sign in</h1>
+        <p class="page-sub">Welcome back to WriteZone.</p>
+    </div>
+</div>
+<div class="card" style="max-width:560px;">
+    <form method="POST" action="/login">
+        <?= csrf_field() ?>
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input id="email" type="email" name="email" autocomplete="email" required>
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input id="password" type="password" name="password" autocomplete="current-password" required>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn-primary"><i class="fa-solid fa-right-to-bracket"></i> Login</button>
+            <a href="/register">Create account</a>
+        </div>
+    </form>
+</div>

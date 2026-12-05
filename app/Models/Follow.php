@@ -35,6 +35,14 @@ class Follow extends Model
         return (bool) $stmt->fetch();
     }
 
+    public static function remove(int $followerId, int $followingId): bool
+    {
+        $db = Connection::getInstance();
+        $stmt = $db->prepare('DELETE FROM follows WHERE follower_id = ? AND following_id = ?');
+        $stmt->execute([$followerId, $followingId]);
+        return $stmt->rowCount() > 0;
+    }
+
     public static function followersCount(
         int $userId
     ): int {

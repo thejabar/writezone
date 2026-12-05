@@ -25,6 +25,14 @@ class Bookmark extends Model
         ]);
         return (bool) $stmt->fetch();
     }
+
+    public static function remove(int $userId, int $writId): bool
+    {
+        $db = Connection::getInstance();
+        $stmt = $db->prepare('DELETE FROM bookmarks WHERE user_id = ? AND writ_id = ?');
+        $stmt->execute([$userId, $writId]);
+        return $stmt->rowCount() > 0;
+    }
     public static function forUser(
         int $userId
     ): array {

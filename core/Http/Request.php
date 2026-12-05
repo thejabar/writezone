@@ -30,4 +30,26 @@ class Request
     {
         return array_merge($_GET, $_POST);
     }
+
+    public function header(string $name, mixed $default = null): mixed
+    {
+        $key = 'HTTP_' . strtoupper(str_replace('-', '_', $name));
+        if (array_key_exists($key, $_SERVER)) {
+            return $_SERVER[$key];
+        }
+        if (strtolower($name) === 'content-type') {
+            return $_SERVER['CONTENT_TYPE'] ?? $default;
+        }
+        return $default;
+    }
+
+    public function expectsJson(): bool
+    {
+        $accept = (string) $this->header('Accept', '');
+        if (str_contains($accept, 'application/json')) {
+            return true;
+        }
+        $xrw = (string) $this->header('X-Requested-With', '');
+        return strtolower($xrw) === 'xmlhttprequest';
+    }
 }

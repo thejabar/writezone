@@ -22,14 +22,20 @@ public function show(
         $handle
     );
     if (! $user) {
-        return 'User not found.';
+        http_response_code(404);
+        $accept = (string) ($_SERVER['HTTP_ACCEPT'] ?? '');
+        $xrw = strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''));
+        if (str_contains($accept, 'application/json') || $xrw === 'xmlhttprequest') {
+            header('Content-Type: application/json; charset=utf-8');
+            return json_encode(['error' => 'Not Found', 'status' => 404], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+        return view('errors.404', ['title' => 'Profile Not Found']);
     }
     return view('profile.show', [
         'user' => $user,
-        'writs' => Writ::whereAll(
-            'user_id',
-            $user->id
-        ),
+        'writs' => Writ::byUser(
+    (int) $user->id
+),
         'followersCount' =>
             Follow::followersCount(
                 (int) $user->id

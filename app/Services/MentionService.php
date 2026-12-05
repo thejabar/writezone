@@ -19,7 +19,8 @@ class MentionService
             $content
         );
         $content = HashtagService::render(
-            $content
+            $content,
+            false
         );
         return nl2br(
             $content

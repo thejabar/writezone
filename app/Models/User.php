@@ -7,25 +7,80 @@ use PDO;
 class User extends Model
 {
     protected static string $table = 'users';
-    public static function search(
-        string $query
-    ): array {
+    private static function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+    }
+
+    /** Public-safe columns; never include password/email in public projections. */
+    public const PUBLIC_COLUMNS = 'id, username, handle, display_name, bio, avatar, created_at';
+    private const SENSITIVE_COLUMNS = ['password'];
+
+    public static function search(string $query): array
+    {
         $pdo = Connection::getInstance();
         $stmt = $pdo->prepare("
-            SELECT *
+            SELECT " . self::PUBLIC_COLUMNS . "
             FROM users
             WHERE
-                username LIKE :query
-                OR handle LIKE :query
-                OR display_name LIKE :query
+                username LIKE :query ESCAPE '\\\\'
+                OR handle LIKE :query ESCAPE '\\\\'
+                OR display_name LIKE :query ESCAPE '\\\\'
             ORDER BY username ASC
             LIMIT 20
         ");
-        $stmt->execute([
-            'query' => '%' . $query . '%',
-        ]);
-        return $stmt->fetchAll(
-            PDO::FETCH_OBJ
-        );
+        $stmt->execute(['query' => '%' . self::escapeLike($query) . '%']);
+        return $stmt->fetchAll(PDO::FETCH_OBJ);
+    }
+
+    public static function find(int|string $id): ?object
+    {
+        $pdo = Connection::getInstance();
+        $stmt = $pdo->prepare('SELECT ' . self::PUBLIC_COLUMNS . ' FROM users WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch(PDO::FETCH_OBJ);
+        return $row ?: null;
+    }
+
+    public static function where(string $column, mixed $value): ?object
+    {
+        if (!preg_match('/^[A-Za-z0-9_]+$/', $column)) {
+            throw new \InvalidArgumentException('Invalid column name.');
+        }
+        $pdo = Connection::getInstance();
+        $stmt = $pdo->prepare('SELECT ' . self::PUBLIC_COLUMNS . ' FROM users WHERE ' . $column . ' = :value LIMIT 1');
+        $stmt->execute(['value' => $value]);
+        $row = $stmt->fetch(PDO::FETCH_OBJ);
+        return $row ?: null;
+    }
+
+    public static function all(): array
+    {
+        $pdo = Connection::getInstance();
+        $stmt = $pdo->query('SELECT ' . self::PUBLIC_COLUMNS . ' FROM users ORDER BY id DESC');
+        return $stmt->fetchAll(PDO::FETCH_OBJ);
+    }
+
+    public static function whereAll(string $column, mixed $value): array
+    {
+        if (!preg_match('/^[A-Za-z0-9_]+$/', $column)) {
+            throw new \InvalidArgumentException('Invalid column name.');
+        }
+        $pdo = Connection::getInstance();
+        $stmt = $pdo->prepare('SELECT ' . self::PUBLIC_COLUMNS . ' FROM users WHERE ' . $column . ' = :value ORDER BY id DESC');
+        $stmt->execute(['value' => $value]);
+        return $stmt->fetchAll(PDO::FETCH_OBJ);
+    }
+
+    public static function whereForAuth(string $column, mixed $value): ?object
+    {
+        if (!preg_match('/^[A-Za-z0-9_]+$/', $column)) {
+            throw new \InvalidArgumentException('Invalid column name.');
+        }
+        $pdo = Connection::getInstance();
+        $stmt = $pdo->prepare('SELECT * FROM users WHERE ' . $column . ' = :value LIMIT 1');
+        $stmt->execute(['value' => $value]);
+        $row = $stmt->fetch(PDO::FETCH_OBJ);
+        return $row ?: null;
     }
 }

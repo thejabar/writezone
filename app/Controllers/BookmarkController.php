@@ -21,14 +21,37 @@ class BookmarkController
             (int) Auth::id(),
             (int) $writ->id
         )) {
-            Bookmark::create([
-                'user_id' => (int) Auth::id(),
-                'writ_id' => (int) $writ->id,
-            ]);
+            try {
+                Bookmark::create([
+                    'user_id' => (int) Auth::id(),
+                    'writ_id' => (int) $writ->id,
+                ]);
+            } catch (\PDOException $e) {
+                if (($e->errorInfo[1] ?? null) !== 1062) {
+                    throw $e;
+                }
+            }
         }
         Response::redirect(
             "/writs/{$writ->public_id}"
         );
+    }
+
+    public function destroy(Request $request, string $id): void
+    {
+        $writ = Writ::findByPublicId($id);
+        if (! $writ) {
+            Response::redirect('/writs');
+            return;
+        }
+        Bookmark::remove((int) Auth::id(), (int) $writ->id);
+        $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+        $path = parse_url($referer, PHP_URL_PATH);
+        if (is_string($path) && $path === '/bookmarks') {
+            Response::redirect('/bookmarks');
+            return;
+        }
+        Response::redirect("/writs/{$writ->public_id}");
     }
     public function index(
         Request $request

@@ -101,20 +101,39 @@ $sourceDb = (string) (getenv('WZ_SOURCE_DB') ?: '');
 $sourceCounts = [];
 $sourceReadable = false;
 if ($sourceDb !== '') {
-    // Connect WITH the source database selected. An earlier version connected without one,
-    // the baseline silently returned empty, and "rows match source" then passed vacuously —
-    // a false pass of exactly the kind the directive prohibits. If the baseline cannot be
-    // read, that is recorded and the verdict is not allowed to pass on absence of evidence.
-    try {
-        $srcDsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $host, $port, $sourceDb);
-        $srcPdo = new PDO($srcDsn, $user, (string) (getenv('DB_PASSWORD') ?: ''), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-        $sourceCounts = counts($srcPdo, $sourceDb);
-        $sourceReadable = ($sourceCounts !== []);
-        if (!$sourceReadable) {
-            fwrite(STDOUT, "Source baseline read but contained no tables.\n");
+    // WZ-RELEASE-14D remediation R3 (from the independent allowlist review):
+    // the source baseline read was reaching a database this tool had never validated.
+    // With an approved destination declared, the tool would open a second PDO to ANY
+    // database name on the same server using the operator's credentials and read its
+    // table names and row counts. The source is now validated against the SAME guard
+    // as the destination, using the same environment, before any connection is made.
+    $sourceTarget = $target;
+    $sourceTarget['database'] = $sourceDb;
+    $sourceDecision = MigrationTargetGuard::evaluate($sourceTarget, 'status');
+
+    if (!$sourceDecision['allowed']) {
+        fwrite(STDOUT, "Source database is not an approved target: $sourceDb\n");
+        foreach ($sourceDecision['reasons'] as $reason) {
+            fwrite(STDOUT, '  - ' . $reason . "\n");
         }
-    } catch (Throwable $e) {
-        fwrite(STDOUT, "Source baseline NOT READABLE: " . $e->getMessage() . "\n");
+        fwrite(STDOUT, "Source baseline NOT READ (refused by the guard).\n");
+    } else {
+        // Connect WITH the source database selected. An earlier version connected
+        // without one, the baseline silently returned empty, and "rows match source"
+        // then passed vacuously — a false pass of exactly the kind the directive
+        // prohibits. If the baseline cannot be read, that is recorded and the verdict
+        // is not allowed to pass on absence of evidence.
+        try {
+            $srcDsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $host, $port, $sourceDb);
+            $srcPdo = new PDO($srcDsn, $user, (string) (getenv('DB_PASSWORD') ?: ''), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+            $sourceCounts = counts($srcPdo, $sourceDb);
+            $sourceReadable = ($sourceCounts !== []);
+            if (!$sourceReadable) {
+                fwrite(STDOUT, "Source baseline read but contained no tables.\n");
+            }
+        } catch (Throwable $e) {
+            fwrite(STDOUT, "Source baseline NOT READABLE: " . $e->getMessage() . "\n");
+        }
     }
 }
 

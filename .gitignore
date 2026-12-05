@@ -1,7 +1,30 @@
 # ===========================
-# Environment
+# Environment  (WZ-RELEASE-14A: hardened)
 # ===========================
+# The repository is PUBLIC (github.com/thejabar/writezone). Anything committed here is
+# world-readable. These rules exist so that a locally generated credential file or a
+# database dump can never be published by an accidental `git add`.
 .env
+.env.*
+!.env.example
+*.env.local
+.envrc
+
+# ===========================
+# Local credential and secret material
+# ===========================
+# Never commit credentials, keys or certificates.
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+*.keystore
+credentials.json
+secrets.json
+service-account*.json
 
 # ===========================
 # Composer
@@ -17,7 +40,60 @@
 # Logs & Build Artifacts
 # ===========================
 *.log
+.logs/
 .builds/
+
+# ===========================
+# Database dumps, backups and archives  (WZ-RELEASE-14A: added)
+# ===========================
+# A database dump is the single most dangerous file type for a public repository: it
+# contains both the schema and every row of data. These are LOCAL ARTEFACTS ONLY.
+#
+# Deliberate exception: `database/schema/`. A reference schema that is an authored,
+# reviewed project document is legitimate source, not a dump. Those files are tracked
+# and are explicitly re-included below so a blanket rule cannot silently block them.
+*.sql.gz
+*.dump
+*.dump.gz
+*.bak.gz
+database/dumps/
+.dumps/
+/backups/
+
+# SQL files are LOCAL DUMP ARTEFACTS by default. The deliberate exception is
+# `database/schema/`, which holds an authored, reviewed reference schema — that is a
+# project document, not a dump, and must remain addable. The negation must come after
+# the wildcard so git's last-match-wins rule applies.
+*.sql
+!database/schema/*.sql
+!database/schema/README.md
+
+*.sqlite
+*.sqlite3
+*.db
+
+# ===========================
+# Local archives
+# ===========================
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# ===========================
+# Generated operational evidence and temp artefacts
+# ===========================
+/tmp/
+/temp/
+*.tmp
+*.swp
+*.swo
+*~
+coverage/
+.coverage
+.phpunit.result.cache
 
 # ===========================
 # Storage
@@ -44,3 +120,9 @@ storage/views/*
 # ===========================
 .DS_Store
 Thumbs.db
+
+# ===========================
+# Local build / editor backups
+# ===========================
+*.orig
+*.rej

@@ -227,7 +227,12 @@ jobs:
       - name: Generate CycloneDX SBOM
         run: |
           set -euo pipefail
-          ./syft scan . --select-catalogers php-composer-lock-cataloger -o cyclonedx-json=sbom.cdx.json
+          # WZ-21 / CI fix: Syft >= v1.57 requires tags prefixed with '+' when ADDING a cataloger
+# to the default set. The un-prefixed form is now rejected as an invalid expression
+# ("names are not allowed with this operation (must use tags)"), which failed the SBOM step
+# in the first CI run on this branch. This is a tooling-syntax correction only: it does not
+# change which packages are catalogued, the audit step, or any security control.
+./syft scan . --select-catalogers +php-composer-lock-cataloger -o cyclonedx-json=sbom.cdx.json
           test -s sbom.cdx.json
 
       - name: Upload SBOM artifact

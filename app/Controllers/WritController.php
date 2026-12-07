@@ -9,18 +9,36 @@ use App\Models\Writ;
 use App\Services\FeedService;
 use App\Services\WritPublisher;
 use Core\Authentication\Auth;
+use Core\Authorization\Authorization;
+use App\Policies\WritPolicy;
 use Core\Http\Request;
 use Core\Http\Response;
 
 class WritController
 {
-    public function index(
-        Request $request
-    ): string {
-        return view('writs.index', [
-            'writs' => FeedService::get(),
-        ]);
+    public function __construct(
+        private readonly WritPublisher $publisher
+    ) {
     }
+
+    public function index(
+    Request $request
+): string {
+
+    $feed = FeedService::get([
+        'viewer_id' => Auth::id(),
+    ]);
+
+    return view(
+        'writs.index',
+        [
+            'feed'  => $feed,
+            'writs' => $feed
+                ->candidates()
+                ->all(),
+        ]
+    );
+}
 
     public function create(
         Request $request
@@ -32,13 +50,15 @@ class WritController
         Request $request
     ): void {
 
-        $content = trim(
-            $request->input('content')
-        );
+        $content = trim((string) $request->input('content', ''));
 
-        $publisher = new WritPublisher();
+        if ($content === '') {
+            flash('error', 'Writ cannot be empty.');
+            Response::redirect('/writs/create');
+            return;
+        }
 
-        $result = $publisher->publish(
+        $result = $this->publisher->publish(
             (int) Auth::id(),
             $content
         );
@@ -85,10 +105,13 @@ class WritController
             return 'Writ not found.';
         }
 
-        if (! Writ::belongsToUserByPublicId(
-            $id,
-            (int) Auth::id()
+        if (! Authorization::allows(
+            WritPolicy::class,
+            'update',
+            (int) Auth::id(),
+            $writ
         )) {
+            http_response_code(403);
             return 'Unauthorized';
         }
 
@@ -116,9 +139,11 @@ class WritController
             return;
         }
 
-        if (! Writ::belongsToUserByPublicId(
-            $id,
-            (int) Auth::id()
+        if (! Authorization::allows(
+            WritPolicy::class,
+            'update',
+            (int) Auth::id(),
+            $writ
         )) {
 
             flash(
@@ -126,19 +151,28 @@ class WritController
                 'Unauthorized.'
             );
 
-            Response::redirect('/writs');
+            Response::redirect('/writs', 403);
 
             return;
         }
 
-        Writ::updateById(
-            (int) $writ->id,
-            [
-                'content' => trim(
-                    $request->input('content')
-                ),
-            ]
+        $content = trim((string) $request->input('content', ''));
+
+        if ($content === '') {
+            flash('error', 'Writ cannot be empty.');
+            Response::redirect("/writs/{$writ->public_id}/edit");
+            return;
+        }
+
+        $affected = Writ::updateWhere(
+            ['content' => $content],
+            ['id' => (int) $writ->id, 'user_id' => (int) Auth::id()]
         );
+        if ($affected < 1) {
+            flash('error', 'Unauthorized.');
+            Response::redirect('/writs', 403);
+            return;
+        }
 
         flash(
             'success',
@@ -171,9 +205,11 @@ class WritController
             return;
         }
 
-        if (! Writ::belongsToUserByPublicId(
-            $id,
-            (int) Auth::id()
+        if (! Authorization::allows(
+            WritPolicy::class,
+            'delete',
+            (int) Auth::id(),
+            $writ
         )) {
 
             flash(
@@ -181,14 +217,20 @@ class WritController
                 'Unauthorized.'
             );
 
-            Response::redirect('/writs');
+            Response::redirect('/writs', 403);
 
             return;
         }
 
-        Writ::deleteById(
-            (int) $writ->id
-        );
+        $affected = Writ::deleteWhere([
+            'id' => (int) $writ->id,
+            'user_id' => (int) Auth::id(),
+        ]);
+        if ($affected < 1) {
+            flash('error', 'Unauthorized.');
+            Response::redirect('/writs', 403);
+            return;
+        }
 
         flash(
             'success',

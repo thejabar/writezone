@@ -6,6 +6,8 @@ use App\Models\Comment;
 use App\Models\Notification;
 use App\Models\Writ;
 use Core\Authentication\Auth;
+use Core\Authorization\Authorization;
+use App\Policies\CommentPolicy;
 use Core\Http\Request;
 use Core\Http\Response;
 class CommentController
@@ -125,10 +127,13 @@ MentionService::notifyMentions(
         if (! $comment) {
             return 'Comment not found.';
         }
-        if (! Comment::belongsToUser(
-            (int) $id,
-            (int) Auth::id()
+        if (! Authorization::allows(
+            CommentPolicy::class,
+            'update',
+            (int) Auth::id(),
+            $comment
         )) {
+            http_response_code(403);
             return 'Unauthorized';
         }
         return view(
@@ -153,25 +158,37 @@ MentionService::notifyMentions(
             Response::redirect('/writs');
             return;
         }
-        if (! Comment::belongsToUser(
-            (int) $id,
-            (int) Auth::id()
+        if (! Authorization::allows(
+            CommentPolicy::class,
+            'update',
+            (int) Auth::id(),
+            $comment
         )) {
             flash(
                 'error',
                 'Unauthorized.'
             );
-            Response::redirect('/writs');
+            Response::redirect('/writs', 403);
             return;
         }
-        Comment::updateById(
-            (int) $id,
-            [
-                'content' => trim(
-                    $request->input('content')
-                ),
-            ]
+        $content = trim((string) $request->input('content', ''));
+
+        if ($content === '') {
+            flash('error', 'Comment cannot be empty.');
+            $writ = Writ::findWithAuthor((int) $comment->writ_id);
+            Response::redirect("/writs/{$writ->public_id}");
+            return;
+        }
+
+        $affected = Comment::updateWhere(
+            ['content' => $content],
+            ['id' => (int) $id, 'user_id' => (int) Auth::id()]
         );
+        if ($affected < 1) {
+            flash('error', 'Unauthorized.');
+            Response::redirect('/writs', 403);
+            return;
+        }
         $writ = Writ::findWithAuthor(
             (int) $comment->writ_id
         );
@@ -198,23 +215,31 @@ MentionService::notifyMentions(
             Response::redirect('/writs');
             return;
         }
-        if (! Comment::belongsToUser(
-            (int) $id,
-            (int) Auth::id()
+        if (! Authorization::allows(
+            CommentPolicy::class,
+            'delete',
+            (int) Auth::id(),
+            $comment
         )) {
             flash(
                 'error',
                 'Unauthorized.'
             );
-            Response::redirect('/writs');
+            Response::redirect('/writs', 403);
             return;
         }
         $writ = Writ::findWithAuthor(
             (int) $comment->writ_id
         );
-        Comment::deleteById(
-            (int) $id
-        );
+        $affected = Comment::deleteWhere([
+            'id' => (int) $id,
+            'user_id' => (int) Auth::id(),
+        ]);
+        if ($affected < 1) {
+            flash('error', 'Unauthorized.');
+            Response::redirect('/writs', 403);
+            return;
+        }
         flash(
             'success',
             'Comment deleted successfully.'

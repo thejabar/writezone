@@ -9,9 +9,6 @@ class NotificationController
     public function index(
         Request $request
     ): string {
-        Notification::markAllRead(
-            (int) Auth::id()
-        );
         return view(
             'notifications.index',
             [
@@ -20,5 +17,14 @@ class NotificationController
                 ),
             ]
         );
+    }
+
+    public function markRead(
+        Request $request
+    ): void {
+        Notification::markAllRead(
+            (int) Auth::id()
+        );
+        \Core\Http\Response::redirect('/notifications');
     }
 }

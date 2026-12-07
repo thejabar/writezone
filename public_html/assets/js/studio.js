@@ -1,0 +1,1212 @@
+document.addEventListener(
+    "DOMContentLoaded",
+    () => {
+
+        console.log(
+            "🧠 WriteZone Studio Ready"
+        );
+
+        const form =
+            document.getElementById(
+                "studio-form"
+            );
+
+        const editor =
+            document.getElementById(
+                "studio-editor"
+            );
+
+        const language =
+            document.getElementById(
+                "studio-language"
+            );
+
+        const clear =
+            document.getElementById(
+                "studio-clear"
+            );
+
+        const status =
+            document.getElementById(
+                "studio-status"
+            );
+
+        if (
+            !form ||
+            !editor
+        ) {
+            return;
+        }
+
+        editor.focus();
+
+        let timer = null;
+
+        /*
+        |--------------------------------------------------------------------------
+        | Status
+        |--------------------------------------------------------------------------
+        */
+
+        function setStatus(
+            message
+        ) {
+
+            if (!status) {
+                return;
+            }
+
+            status.textContent = '';
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-circle';
+            const span = document.createElement('span');
+            span.textContent = String(message ?? '');
+            status.append(icon, span);
+        }
+        
+        /*
+|--------------------------------------------------------------------------
+| Text Helpers
+|--------------------------------------------------------------------------
+*/
+
+function pluralize(
+    value,
+    singular,
+    plural,
+    decimals = null
+) {
+
+    const number =
+        Number(value);
+
+    if (
+        Number.isNaN(number)
+    ) {
+        return "--";
+    }
+
+    const display =
+    decimals === null
+        ? number
+        : Number(number.toFixed(decimals));
+    return `${display} ${
+        number === 1
+            ? singular
+            : plural
+    }`;
+
+}
+
+        /*
+        |--------------------------------------------------------------------------
+        | Score
+        |--------------------------------------------------------------------------
+        */
+
+        function renderScore(score) {
+
+    const value =
+        typeof score === "number"
+            ? Math.round(score)
+            : "--";
+
+    const element =
+        document.getElementById(
+            "studio-score"
+        );
+
+    const quality =
+        document.getElementById(
+            "signal-quality"
+        );
+
+    if (element) {
+        element.textContent = value;
+    }
+
+    if (quality) {
+        quality.textContent = value;
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| Executive Summary
+|--------------------------------------------------------------------------
+*/
+
+function renderExecutiveSummary(
+    summary
+) {
+
+    summary = summary ?? {};
+
+    const title =
+        document.getElementById(
+            "summary-title"
+        );
+
+    const text =
+        document.getElementById(
+            "summary-text"
+        );
+
+    const assessment =
+        document.getElementById(
+            "summary-assessment"
+        );
+
+    if (title) {
+
+        title.textContent =
+            summary.title ??
+            "Waiting for analysis...";
+
+    }
+
+    if (text) {
+
+        text.textContent =
+            summary.summary ??
+            "The Intelligence Engine will summarize your writing after analysis.";
+
+    }
+
+    if (assessment) {
+
+        assessment.textContent =
+            summary.overallAssessment ??
+            "";
+
+    }
+
+}
+
+/*
+|--------------------------------------------------------------------------
+| Signal Description
+|--------------------------------------------------------------------------
+*/
+
+function renderSignalDescription(score) {
+
+    const element =
+        document.getElementById(
+            "signal-description"
+        );
+
+    if (!element) {
+        return;
+    }
+
+    if (score >= 80) {
+
+        element.textContent =
+            "Excellent writing quality detected.";
+
+    } else if (score >= 60) {
+
+        element.textContent =
+            "Good writing with room for improvement.";
+
+    } else {
+
+        element.textContent =
+            "Improve structure and clarity for a stronger score.";
+
+    }
+}
+/*
+
+|--------------------------------------------------------------------------
+
+| Reset Signal Description
+
+|--------------------------------------------------------------------------
+
+*/
+
+function resetSignalDescription() {
+
+    const element =
+
+        document.getElementById(
+
+            "signal-description"
+
+        );
+
+    if (!element) {
+
+        return;
+
+    }
+
+    element.textContent =
+
+        "Signal breakdown will appear after analysis.";
+}
+
+        /*
+        |--------------------------------------------------------------------------
+        | Metrics
+        |--------------------------------------------------------------------------
+        */
+        function renderMetrics(
+    metrics
+) {
+
+    const map = {
+
+        characters:
+            "metric-characters",
+
+        words:
+            "metric-words",
+
+        sentences:
+            "metric-sentences",
+
+        paragraphs:
+            "metric-paragraphs",
+
+        mentions:
+            "metric-mentions",
+
+        hashtags:
+            "metric-hashtags",
+
+        links:
+            "metric-links",
+
+        emojis:
+            "metric-emojis",
+
+    };
+
+    Object.entries(map)
+        .forEach(
+            ([key, id]) => {
+
+                const node =
+                    document.getElementById(
+                        id
+                    );
+
+                if (!node) {
+                    return;
+                }
+
+                node.textContent =
+                    metrics[key] ?? "--";
+
+            }
+        );
+
+}
+
+/*
+|--------------------------------------------------------------------------
+| Writing Insights
+|--------------------------------------------------------------------------
+*/
+
+function renderInsights(
+    metrics
+) {
+
+    const readingTime =
+        document.getElementById(
+            "metric-reading-time"
+        );
+
+    if (readingTime) {
+
+    readingTime.textContent =
+        metrics.readingTime !== undefined
+            ? pluralize(
+                metrics.readingTime,
+                "minute",
+                "minutes"
+            )
+            : "--";
+
+}
+
+    const averageSentence =
+        document.getElementById(
+            "metric-average-sentence"
+        );
+
+    if (averageSentence) {
+
+    averageSentence.textContent =
+        metrics.averageSentenceLength !== undefined
+            ? pluralize(
+                metrics.averageSentenceLength,
+                "word",
+                "words",
+                1
+            )
+            : "--";
+
+}
+
+    const averageParagraph =
+        document.getElementById(
+            "metric-average-paragraph"
+        );
+
+    if (averageParagraph) {
+
+    averageParagraph.textContent =
+        metrics.averageParagraphLength !== undefined
+            ? pluralize(
+                metrics.averageParagraphLength,
+                "word",
+                "words",
+                1
+            )
+            : "--";
+
+}
+
+    const questions =
+        document.getElementById(
+            "metric-questions"
+        );
+
+    if (questions) {
+
+        questions.textContent =
+    metrics.questions !== undefined
+        ? pluralize(
+            metrics.questions,
+            "question",
+            "questions"
+        )
+        : "--";
+    }
+
+    const exclamations =
+        document.getElementById(
+            "metric-exclamations"
+        );
+
+    if (exclamations) {
+
+        exclamations.textContent =
+    metrics.exclamations !== undefined
+        ? pluralize(
+            metrics.exclamations,
+            "exclamation",
+            "exclamations"
+        )
+        : "--";
+    }
+
+}
+
+/*
+|--------------------------------------------------------------------------
+| Vocabulary Intelligence
+|--------------------------------------------------------------------------
+*/
+
+function renderVocabulary(vocabulary) {
+
+    vocabulary = vocabulary ?? {};
+
+    const map = {
+
+        totalWords:
+            "vocabulary-total",
+
+        uniqueWords:
+            "vocabulary-unique",
+
+        repeatedWords:
+            "vocabulary-repeated",
+
+        lexicalDiversity:
+            "vocabulary-diversity",
+
+        fillerWords:
+            "vocabulary-filler",
+
+        transitionWords:
+            "vocabulary-transition",
+
+    };
+
+    Object.entries(map).forEach(
+        ([key, id]) => {
+
+            const node =
+                document.getElementById(id);
+
+            if (!node) {
+                return;
+            }
+
+            let value = vocabulary[key];
+
+            if (
+                key === "lexicalDiversity" &&
+                value !== undefined
+            ) {
+
+                value =
+                    Number(value).toFixed(1) + "%";
+
+            }
+
+            node.textContent =
+                value ?? "--";
+
+        }
+    );
+
+}
+
+/*
+|--------------------------------------------------------------------------
+| Grammar Intelligence
+|--------------------------------------------------------------------------
+*/
+
+function renderGrammar(
+    grammar
+) {
+
+    grammar = grammar ?? {};
+
+    const map = {
+
+    score:
+        "grammar-score",
+
+    capitalizedSentences:
+        "grammar-capitalized",
+
+    sentenceEndings:
+        "grammar-endings",
+
+    doubleSpaces:
+        "grammar-double-spaces",
+
+    repeatedPunctuation:
+        "grammar-repeated",
+
+    commas:
+        "grammar-commas",
+
+    semicolons:
+        "grammar-semicolons",
+
+    colons:
+        "grammar-colons",
+
+    quotationMarks:
+        "grammar-quotes",
+
+    parentheses:
+        "grammar-parentheses",
+
+};
+
+    Object.entries(map)
+        .forEach(
+            ([key, id]) => {
+
+                const node =
+                    document.getElementById(id);
+
+                if (!node) {
+                    return;
+                }
+
+                const value =
+                    grammar[key];
+
+                node.textContent =
+                    value ?? "--";
+
+            }
+        );
+
+}
+
+/*
+|--------------------------------------------------------------------------
+| Readability Intelligence
+|--------------------------------------------------------------------------
+*/
+
+function renderReadability(
+    readability
+) {
+
+    readability = readability ?? {};
+
+    const map = {
+
+        score:
+            "readability-score",
+
+        shortSentences:
+            "readability-short",
+
+        longSentences:
+            "readability-long",
+
+        averageSentenceLength:
+            "readability-average-sentence",
+
+        averageParagraphLength:
+            "readability-average-paragraph",
+
+        readingFlow:
+            "readability-flow",
+
+        difficulty:
+            "readability-difficulty",
+
+        paragraphBalance:
+            "readability-paragraphs",
+
+    };
+
+    Object.entries(map)
+        .forEach(
+            ([key, id]) => {
+
+                const node =
+                    document.getElementById(id);
+
+                if (!node) {
+                    return;
+                }
+
+                let value =
+                    readability[key];
+
+                switch (key) {
+
+                    case "averageSentenceLength":
+
+                    case "averageParagraphLength":
+
+                        value =
+                            value !== undefined
+                                ? `${Number(value).toFixed(1)} words`
+                                : "--";
+
+                        break;
+
+                    default:
+
+                        value =
+                            value ?? "--";
+
+                }
+
+                node.textContent = value;
+
+            }
+        );
+
+}
+
+/*
+|--------------------------------------------------------------------------
+| Grammar Feedback
+|--------------------------------------------------------------------------
+*/
+
+function renderGrammarFeedback(
+    feedback
+) {
+
+    feedback = feedback ?? {
+        strengths: [],
+        warnings: [],
+        suggestions: [],
+    };
+
+    const container =
+        document.getElementById(
+            "grammar-feedback"
+        );
+
+    if (!container) {
+        return;
+    }
+
+    container.textContent = '';
+
+    const addSection = (iconClass, title, items) => {
+        if (!Array.isArray(items) || items.length === 0) return;
+        const h5 = document.createElement('h5');
+        const icon = document.createElement('i');
+        icon.className = iconClass;
+        h5.append(icon, document.createTextNode(' ' + title));
+        const ul = document.createElement('ul');
+        ul.className = 'studio-suggestions';
+        items.forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = String(item ?? '');
+            ul.appendChild(li);
+        });
+        container.append(h5, ul);
+    };
+
+    addSection('fa-solid fa-circle-check', 'Strengths', feedback.strengths);
+    addSection('fa-solid fa-triangle-exclamation', 'Warnings', feedback.warnings);
+    addSection('fa-solid fa-lightbulb', 'Suggestions', feedback.suggestions);
+
+    if (!container.hasChildNodes()) {
+        const p = document.createElement('p');
+        p.className = 'muted';
+        p.textContent = 'No grammar feedback available.';
+        container.appendChild(p);
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| Grammar Diagnostics
+|--------------------------------------------------------------------------
+*/
+
+function renderGrammarDiagnostics(
+    diagnostics
+) {
+
+    diagnostics = diagnostics ?? {};
+
+    const container =
+        document.getElementById(
+            "grammar-diagnostics"
+        );
+
+    if (!container) {
+        return;
+    }
+
+    const messages = [];
+
+    messages.push(
+        diagnostics.capitalizationConsistent
+            ? "OK: Sentence capitalization is consistent."
+            : "Warning: Sentence capitalization may be inconsistent."
+    );
+
+    messages.push(
+        diagnostics.sentenceEndingsConsistent
+            ? "OK: Sentence endings are properly detected."
+            : "Warning: Sentence endings require attention."
+    );
+
+    messages.push(
+        diagnostics.balancedQuotationMarks
+            ? "OK: Quotation marks are balanced."
+            : "Warning: Unbalanced quotation marks detected."
+    );
+
+    messages.push(
+        diagnostics.balancedParentheses
+            ? "OK: Parentheses are balanced."
+            : "Warning: Unbalanced parentheses detected."
+    );
+
+    messages.push(
+        diagnostics.doubleSpacesDetected
+            ? "Warning: Double spaces detected."
+            : "OK: No unnecessary double spaces detected."
+    );
+
+    messages.push(
+        diagnostics.repeatedPunctuationDetected
+            ? "Warning: Repeated punctuation detected."
+            : "OK: No repeated punctuation detected."
+    );
+
+    messages.push(
+        diagnostics.heavyCommaUsage
+            ? "Warning: Heavy comma usage detected."
+            : "OK: Comma usage appears balanced."
+    );
+
+    messages.push(
+        diagnostics.longSentencesDetected
+            ? "Warning: Long sentences detected."
+            : "OK: Sentence length appears balanced."
+    );
+
+    container.textContent = '';
+    const ul = document.createElement('ul');
+    ul.className = 'studio-suggestions';
+    messages.forEach(message => {
+        const li = document.createElement('li');
+        li.textContent = message;
+        ul.appendChild(li);
+    });
+    container.appendChild(ul);
+}
+
+/*
+|--------------------------------------------------------------------------
+| Suggestions
+|--------------------------------------------------------------------------
+*/
+
+function renderSuggestions(
+    quality
+) {
+
+    quality = quality ?? {
+        strengths: [],
+        suggestions: [],
+    };
+
+    const container =
+        document.getElementById(
+            "studio-suggestions"
+        );
+
+    if (!container) {
+        return;
+    }
+
+    container.textContent = '';
+
+    const addSection = (iconClass, title, items, extraClass) => {
+        if (!Array.isArray(items) || items.length === 0) return;
+        const h4 = document.createElement('h4');
+        h4.className = 'studio-section-title' + (extraClass ? ' ' + extraClass : '');
+        const icon = document.createElement('i');
+        icon.className = iconClass;
+        const span = document.createElement('span');
+        span.textContent = title;
+        h4.append(icon, span);
+        const ul = document.createElement('ul');
+        ul.className = 'studio-suggestions';
+        items.forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = String(item ?? '');
+            ul.appendChild(li);
+        });
+        container.append(h4, ul);
+    };
+
+    addSection('fa-solid fa-circle-check', 'Strengths', quality.strengths, '');
+    addSection('fa-solid fa-lightbulb', 'Coach', quality.suggestions, 'studio-section-spacing');
+
+    if (!container.hasChildNodes()) {
+        const p = document.createElement('p');
+        p.className = 'muted';
+        p.textContent = 'No coaching advice available.';
+        container.appendChild(p);
+    }
+
+}
+
+/*
+|--------------------------------------------------------------------------
+| Writing Dimensions
+|--------------------------------------------------------------------------
+*/
+
+function renderBreakdown(
+    breakdown
+) {
+
+    breakdown = breakdown ?? {};
+
+    const map = {
+
+        structure:
+            "dimension-structure",
+
+        readability:
+            "dimension-readability",
+
+        vocabulary:
+            "dimension-vocabulary",
+
+    };
+
+    Object.entries(map)
+        .forEach(
+            ([key, id]) => {
+
+                const node =
+                    document.getElementById(
+                        id
+                    );
+
+                if (!node) {
+                    return;
+                }
+
+                node.textContent =
+                    breakdown[key] !== undefined
+                        ? Math.round(
+                            breakdown[key]
+                        )
+                        : "--";
+
+            }
+        );
+
+}
+
+/*
+|--------------------------------------------------------------------------
+| Sentence Intelligence
+|--------------------------------------------------------------------------
+*/
+
+function renderSentences(
+    sentences
+) {
+
+    sentences = sentences ?? {};
+
+    const map = {
+
+        total:
+            "sentence-total",
+
+        shortest:
+            "sentence-shortest",
+
+        longest:
+            "sentence-longest",
+
+        average:
+            "sentence-average",
+
+        variety:
+            "sentence-variety",
+
+    };
+
+    Object.entries(map)
+        .forEach(
+            ([key, id]) => {
+
+                const node =
+                    document.getElementById(
+                        id
+                    );
+
+                if (!node) {
+                    return;
+                }
+
+                const value =
+                    sentences[key];
+
+                if (
+                    value === undefined
+                ) {
+
+                    node.textContent =
+                        "--";
+
+                    return;
+
+                }
+
+                switch (key) {
+
+    case "shortest":
+
+    case "longest":
+
+        node.textContent =
+            pluralize(
+                value,
+                "word",
+                "words"
+            );
+
+        break;
+
+    case "average":
+
+        node.textContent =
+            pluralize(
+                value,
+                "word",
+                "words",
+                1
+            );
+
+        break;
+
+    default:
+
+        node.textContent =
+            value;
+
+}
+            }
+        );
+
+}
+
+/*
+|--------------------------------------------------------------------------
+| Analyze
+|--------------------------------------------------------------------------
+*/
+
+async function analyze() {
+
+    const content =
+        editor.value.trim();
+
+    if (
+        content.length === 0
+    ) {
+
+   renderScore("--");
+
+renderMetrics({});
+
+renderInsights({});
+
+renderBreakdown({});
+
+renderSentences({});
+
+renderSuggestions();
+
+renderVocabulary({});
+
+renderGrammar({});
+
+renderReadability({});
+
+renderGrammarFeedback();
+
+renderGrammarDiagnostics();
+
+renderExecutiveSummary();
+
+resetSignalDescription();
+
+setStatus(
+    "Intelligence Ready"
+);
+        return;
+
+    }
+
+    setStatus(
+        "Analyzing with Intelligence..."
+    );
+
+    try {
+
+        const response =
+            await fetch(
+                "/lab/analyze",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type":
+                            "application/x-www-form-urlencoded",
+                        "X-CSRF-TOKEN":
+                            document.querySelector("input[name=_token]")?.value || "",
+                    },
+
+                    body:
+                        new URLSearchParams({
+                            content,
+                            language:
+                                language?.value ||
+                                "en",
+                        }),
+
+                }
+            );
+
+const data = await response.json();
+
+if (!data.success) {
+
+    setStatus(
+
+        data.message ??
+
+        "Analysis failed."
+
+    );
+
+    return;
+
+}
+
+renderScore(data.score);
+
+renderSignalDescription(data.score);
+
+renderExecutiveSummary(data.executiveSummary);
+
+renderMetrics(data.metrics);
+
+renderInsights(data.metrics);
+
+renderBreakdown(data.quality.breakdown);
+
+renderSentences(data.sentences);
+
+renderSuggestions(data.quality);
+
+renderVocabulary(data.vocabulary);
+
+renderGrammar(data.grammar);
+
+renderReadability(data.readability);
+
+renderGrammarFeedback(data.grammarFeedback);
+
+renderGrammarDiagnostics(data.grammarDiagnostics);
+
+setStatus("Analysis Complete");
+    }
+
+    catch (error) {
+
+        console.error(
+            error
+        );
+
+        setStatus(
+            "Connection error"
+        );
+
+    }
+
+}
+
+/*
+|--------------------------------------------------------------------------
+| Debounce
+|--------------------------------------------------------------------------
+*/
+
+editor.addEventListener(
+    "input",
+    () => {
+
+        clearTimeout(
+            timer
+        );
+
+        timer = setTimeout(
+            analyze,
+            400
+        );
+
+    }
+);
+
+/*
+|--------------------------------------------------------------------------
+| Prevent Form Submit
+|--------------------------------------------------------------------------
+*/
+
+form.addEventListener(
+    "submit",
+    event => {
+
+        event.preventDefault();
+
+        analyze();
+
+    }
+);
+
+/*
+|--------------------------------------------------------------------------
+| New Analysis
+|--------------------------------------------------------------------------
+*/
+
+clear?.addEventListener(
+    "click",
+    () => {
+
+        if (
+            !confirm(
+                "Start a new analysis?"
+            )
+        ) {
+            return;
+        }
+
+        editor.value = "";
+
+renderScore("--");
+
+renderMetrics({});
+
+renderInsights({});
+
+renderBreakdown({});
+
+renderSentences({});
+
+renderSuggestions();
+
+renderVocabulary({});
+
+renderGrammar({});
+
+renderReadability({});
+
+renderGrammarFeedback();
+
+renderGrammarDiagnostics();
+
+renderExecutiveSummary();
+
+resetSignalDescription();
+
+setStatus(
+    "Intelligence Ready"
+);
+
+        editor.focus();
+
+    }
+);
+
+/*
+|--------------------------------------------------------------------------
+| Initial State
+|--------------------------------------------------------------------------
+*/
+
+setStatus(
+    "Intelligence Ready"
+);
+
+if (
+    editor.value.trim().length > 0
+) {
+
+    analyze();
+
+}
+
+    }
+);

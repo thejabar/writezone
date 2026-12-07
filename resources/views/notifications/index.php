@@ -1,6 +1,13 @@
 <h1 class="page-title">
     Notifications
 </h1>
+
+<?php if (! empty($notifications)): ?>
+    <form method="POST" action="/notifications/read" class="mb-3">
+        <?= csrf_field() ?>
+        <button type="submit" class="btn">Mark all read</button>
+    </form>
+<?php endif; ?>
 <?php if (empty($notifications)): ?>
     <div class="card">
         No notifications yet.

@@ -21,10 +21,16 @@ class BookmarkController
             (int) Auth::id(),
             (int) $writ->id
         )) {
-            Bookmark::create([
-                'user_id' => (int) Auth::id(),
-                'writ_id' => (int) $writ->id,
-            ]);
+            try {
+                Bookmark::create([
+                    'user_id' => (int) Auth::id(),
+                    'writ_id' => (int) $writ->id,
+                ]);
+            } catch (\PDOException $e) {
+                if (($e->errorInfo[1] ?? null) !== 1062) {
+                    throw $e;
+                }
+            }
         }
         Response::redirect(
             "/writs/{$writ->public_id}"

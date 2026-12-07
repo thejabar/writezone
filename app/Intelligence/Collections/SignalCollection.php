@@ -9,7 +9,7 @@ use App\Intelligence\Contracts\Signal;
 final class SignalCollection
 {
     /**
-     * @var Signal[]
+     * @var array<string, Signal>
      */
     private array $signals = [];
 
@@ -17,7 +17,9 @@ final class SignalCollection
         Signal $signal
     ): void {
 
-        $this->signals[] = $signal;
+        $this->signals[
+            $signal->name()
+        ] = $signal;
 
     }
 
@@ -26,7 +28,29 @@ final class SignalCollection
      */
     public function all(): array
     {
-        return $this->signals;
+        return array_values(
+            $this->signals
+        );
+    }
+
+    public function get(
+        string $name
+    ): ?Signal {
+
+        return $this->signals[
+            $name
+        ] ?? null;
+
+    }
+
+    public function has(
+        string $name
+    ): bool {
+
+        return isset(
+            $this->signals[$name]
+        );
+
     }
 
     public function total(): float

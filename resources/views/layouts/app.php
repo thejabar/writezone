@@ -12,6 +12,8 @@
     <link
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+        integrity="sha384-nRgPTkuX86pH8yjPJUAFuASXQSSl2/bBUiNV47vSYpKFxHJhbcrGnmlYpYJMeD7a"
+        crossorigin="anonymous"
     >
     <link
     rel="stylesheet"
@@ -46,11 +48,21 @@
 ></script>
 <script
     defer
+    src="/assets/js/studio.js?v=<?= filemtime(
+        BASE_PATH . '/public_html/assets/js/studio.js'
+    ) ?>"
+></script>
+<script
+    defer
     src="/assets/js/comments.js?v=<?= filemtime(
         BASE_PATH . '/public_html/assets/js/comments.js'
     ) ?>"
 ></script>
-</body>
-</html>
+<script
+    defer
+    src="/assets/js/app.js?v=<?= filemtime(
+        BASE_PATH . '/public_html/assets/js/app.js'
+    ) ?>"
+></script>
 </body>
 </html>

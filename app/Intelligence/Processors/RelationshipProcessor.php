@@ -33,12 +33,15 @@ final class RelationshipProcessor implements Processor
 
             $following = Follow::isFollowing(
                 (int) $viewerId,
-                (int) $candidate->writ->user_id
+                (int) $candidate->item->user_id
             );
 
             $candidate->signals->add(
                 new RelationshipSignal(
-                    $following
+                    value: $following ? 25.0 : 0.0,
+                    reason: $following
+                        ? 'Viewer follows the author.'
+                        : 'Viewer does not follow the author.'
                 )
             );
         }

@@ -67,10 +67,9 @@
                     <form
                         method="POST"
                         action="/comments/<?= $reply->id ?>/delete"
-                        onsubmit="return confirm(
-                            'Delete this reply permanently?'
-                        );"
+                        data-confirm="Delete this reply permanently?"
                     >
+                <?= csrf_field() ?>
                         <button
                             type="submit"
                             class="icon-button danger"
@@ -92,6 +91,7 @@
                 method="POST"
                 action="/comments/<?= $comment->id ?>/upvote"
             >
+                <?= csrf_field() ?>
                 <button
                     type="submit"
                     class="icon-button <?= $userVote === 1
@@ -110,6 +110,7 @@
                 method="POST"
                 action="/comments/<?= $comment->id ?>/downvote"
             >
+                <?= csrf_field() ?>
                 <button
                     type="submit"
                     class="icon-button downvote <?= $userVote === -1
@@ -146,10 +147,9 @@
             <form
                 method="POST"
                 action="/comments/<?= $comment->id ?>/delete"
-                onsubmit="return confirm(
-                    'Delete this comment permanently?'
-                );"
+                data-confirm="Delete this comment permanently?"
             >
+                <?= csrf_field() ?>
                 <button
                     type="submit"
                     class="icon-button danger"
@@ -165,13 +165,13 @@
         \Core\Authentication\Auth::check()
     ): ?>
         <div
-            class="reply-form"
-            style="display: none; margin-top: 1rem;"
+            class="reply-form is-hidden mt-3"
         >
             <form
                 method="POST"
                 action="/comments/<?= $comment->id ?>/reply"
             >
+                <?= csrf_field() ?>
                 <textarea
                     name="content"
                     placeholder="Write a reply..."

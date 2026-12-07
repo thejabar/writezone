@@ -58,4 +58,21 @@ public static function deleteById(int $id): bool
 {
     return static::query()->delete($id);
 }
+
+/**
+ * @param array<string,mixed> $data
+ * @param array<string,mixed> $where
+ */
+public static function updateWhere(array $data, array $where): int
+{
+    return static::query()->updateWhere($data, $where);
+}
+
+/**
+ * @param array<string,mixed> $where
+ */
+public static function deleteWhere(array $where): int
+{
+    return static::query()->deleteWhere($where);
+}
 }

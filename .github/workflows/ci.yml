@@ -227,7 +227,7 @@ jobs:
       - name: Generate CycloneDX SBOM
         run: |
           set -euo pipefail
-          ./syft scan . --select-catalogers php-composer-lock-cataloger -o cyclonedx-json=sbom.cdx.json
+          ./syft scan . --select-catalogers +php-composer-lock-cataloger -o cyclonedx-json=sbom.cdx.json
           test -s sbom.cdx.json
 
       - name: Upload SBOM artifact

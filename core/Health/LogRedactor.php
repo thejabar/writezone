@@ -82,15 +82,66 @@ final class LogRedactor
     }
 
     /**
-     * Redact long high-entropy blobs that are not obviously a known key shape —
-     * a token, a session id, a hash fragment. Requires a minimum length so ordinary
-     * identifiers and paths are not shredded.
+     * Redact long high-entropy blobs — a token, a session id, a hash fragment.
+     *
+     * THREE OVER-REDACTION DEFECTS WERE FOUND IN THIS METHOD ACROSS TWO WAVES, all by
+     * reading the redactor's output rather than trusting its tests:
+     *
+     *   1. The lookbehind excluded only `[A-Za-z0-9+/=]`, so filesystem paths matched:
+     *      `/var/www/app/core/Database/Migrator.php` was shredded to `[REDACTED].php`.
+     *   2. The candidate class admitted `/` and `.`, so a path was one long run.
+     *   3. The pass required only a minimum LENGTH, so any 32+ character run of a
+     *      single repeated character — ordinary filler like `str_repeat('x', 200)` —
+     *      was redacted. That destroyed the diagnostic value of every log line it
+     *      touched, and it was found only because a rotation test stopped rotating.
+     *
+     * Each of these is over-redaction, and over-redaction is a defect rather than a
+     * conservative choice: a redactor that removes everything passes every sensitivity
+     * test and produces a log nobody can use.
+     *
+     * The candidate must now be: at least `minLength` long, free of path separators,
+     * not adjacent to a separator, and containing at least `minDistinct` DISTINCT
+     * characters — so an opaque token qualifies and ordinary filler does not.
      */
-    public static function redactEntropy(string $text, int $minLength = 32): string
+    public static function redactEntropy(string $text, int $minLength = 24, int $minDistinct = 6): string
     {
-        $pattern = '/(?<![A-Za-z0-9+\/=])[A-Za-z0-9+\/_\-]{' . $minLength . ',}={0,2}(?![A-Za-z0-9+\/=])/';
+        // Candidate: a run of opaque characters that contains NO separator, and is not
+        // adjacent to one. The class deliberately excludes '/', '.' and '\' — a
+        // candidate containing one of those is a path or a token with a path shape,
+        // and paths are diagnostic information, not secrets. An earlier version
+        // allowed '/' inside the candidate, so `/var/www/app/core/Database` formed one
+        // 26-character run and was redacted whole.
+        $pattern = '/(?<![\w\/\\\.\:\-])([A-Za-z0-9+\=_\-]{' . $minLength . ',}={0,2})(?![\w\/\\\.\:\-])/';
 
-        return (string) preg_replace($pattern, self::REDACTED, $text);
+        // `use ($minDistinct)` — a static closure does not capture the enclosing function's
+        // parameters automatically. Without it the variable is undefined, the comparison
+        // `$distinct >= null` is true for any non-zero count, and EVERY 24-character run
+        // is redacted — paths included. This is the bug that turned the over-redaction
+        // fix into an over-redaction regression, and it was found only because a
+        // path-preservation assertion and a rotation test both failed.
+        $result = (string) preg_replace_callback($pattern, static function (array $m) use ($minDistinct): string {
+            $token = $m[1];
+
+            // A base64 payload commonly ends with '=' padding; strip it for the
+            // diversity count so padding does not fake diversity.
+            $body = rtrim($token, '=');
+
+            $distinct = count(array_unique(str_split($body)));
+
+            // NOT ENOUGH DIVERSITY: ordinary filler, a repeated character, or padding.
+            // Leave the original text alone — over-redaction destroys the log.
+            // ENOUGH DIVERSITY: a real opaque token. Replace it.
+            //
+            // THE DEFECT THIS FIXES: an earlier version returned the TOKEN when
+            // diversity was sufficient and $m[0] when it was not — which is backwards.
+            // Every high-entropy token therefore passed through unredacted while
+            // ordinary filler... also passed through, because the branch it took was
+            // the "return the input" branch in both cases. The redactor appeared to
+            // work because the assignment pass (the common case) was unaffected.
+            return $distinct >= $minDistinct ? self::REDACTED : $m[0];
+        }, $text);
+
+        return $result;
     }
 
     /** Apply every pass. */

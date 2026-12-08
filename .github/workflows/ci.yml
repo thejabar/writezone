@@ -1,12 +1,16 @@
 name: CI
 
-# Three jobs:
+# Four jobs:
 #
 #   lint              - php -l over every first-party PHP file, on PHP 8.2 (the
 #                       floor in composer.json) and PHP 8.4.
 #   migrate           - runs database/migrations against a disposable MySQL 8.0.46
 #                       service container and asserts that the tables those
 #                       migrations create actually exist.
+#   test              - runs the application's own aggregate regression runner
+#                       (sh scripts/test/run.sh) against a disposable database,
+#                       one leg per supported engine: MySQL 8.0.46 and MariaDB
+#                       10.11.14.
 #   dependency-audit  - validates composer metadata, installs locked dependencies,
 #                       runs composer audit against composer.lock, and generates a
 #                       CycloneDX SBOM artifact.
@@ -14,6 +18,19 @@ name: CI
 # The migrate job is a connectivity / smoke test only. It asserts `users` and
 # `writs` because those are what the current migrations create; it does not
 # claim the schema is complete enough for the application.
+#
+# Note on the test job's migration step: it repeats the migration command from
+# the migrate job. That is deliberate and unavoidable - each GitHub Actions job
+# runs on its own runner with its own service container, so a database migrated
+# by one job does not exist for another. The migrate job proves migrations apply
+# to a pristine MySQL; the test job needs a migrated database of its own before
+# any suite can run. Collapsing the two would mean either dropping the pristine
+# migration check or running the suites without a migrated database.
+#
+# Note on the two engine legs: they are kept as separate matrix legs rather than
+# being merged. MariaDB success is not MySQL verification, and the release
+# record keeps each engine's result separately identified instead of reporting a
+# single blended "tests pass" status.
 
 on:
   push:
@@ -185,6 +202,166 @@ jobs:
 
           echo 'Migrations created the expected tables (users, writs).', PHP_EOL;
           PHP
+
+  test:
+    name: Tests (PHP 8.2, ${{ matrix.engine-label }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: ['mysql-8.0.46', 'mariadb-10.11.14']
+        include:
+          - engine: 'mysql-8.0.46'
+            engine-label: 'MySQL 8.0.46'
+            # Verified OCI image index; same digest the migrate job pins.
+            image: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+          - engine: 'mariadb-10.11.14'
+            engine-label: 'MariaDB 10.11.14'
+            # Verified OCI image index for linux/amd64 and linux/arm64:
+            # sha256:dbe56e20372fc6d6b8e0e396866ba89c4c7f128c38c4f59aaa54d957db95790c
+            image: mariadb:10.11.14@sha256:dbe56e20372fc6d6b8e0e396866ba89c4c7f128c38c4f59aaa54d957db95790c
+
+    services:
+      db:
+        # The image varies with the matrix leg; the digest pins the exact
+        # multi-arch manifest list, so a re-tagged upstream image cannot enter
+        # CI silently.
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: writezone
+          MYSQL_USER: writezone
+          MYSQL_PASSWORD: writezone
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: '8.2'
+          # pdo_mysql and pdo_sqlite: the database suites and the QueryBuilder
+          # identifier suite. curl: the suites that drive the built-in HTTP
+          # server over real requests. mbstring: the intelligence language
+          # suites. All four are required; omitting one silently skips suites.
+          extensions: pdo_mysql, pdo_sqlite, curl, mbstring
+          coverage: none
+          tools: composer:v2
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      # The suites boot the real application entry point, which loads `.env`
+      # through phpdotenv. A fresh checkout carries no `.env` (it is
+      # git-ignored), so it is written here for this run only. These values are
+      # synthetic and are the same ones the migrate job already publishes in
+      # this file; they are not credentials for anything real, and the database
+      # they name is created and destroyed with the service container.
+      - name: Create .env for the test run
+        run: |
+          cat > .env <<'ENV'
+          APP_ENV=testing
+          APP_DEBUG=false
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_DATABASE=writezone
+          DB_USERNAME=writezone
+          DB_PASSWORD=writezone
+          ENV
+
+      # Requirement: prevent accidental access to production databases. The
+      # values just written are the only database configuration this job can
+      # see, so they are asserted before any suite writes to a database.
+      - name: Guard - refuse any non-disposable database target
+        run: |
+          set -euo pipefail
+
+          fail=0
+
+          host="$(grep -E '^DB_HOST=' .env | head -1 | cut -d= -f2-)"
+          port="$(grep -E '^DB_PORT=' .env | head -1 | cut -d= -f2-)"
+          dbname="$(grep -E '^DB_DATABASE=' .env | head -1 | cut -d= -f2-)"
+
+          case "$host" in
+            127.0.0.1|::1|localhost) printf 'PASS: DB_HOST is loopback (%s)\n' "$host" ;;
+            *) printf '::error::DB_HOST is %s, not loopback. Refusing to run the suite.\n' "$host"; fail=1 ;;
+          esac
+
+          case "$port" in
+            3306) printf 'PASS: DB_PORT is the mapped service-container port (3306)\n' ;;
+            *) printf '::error::DB_PORT is %s, not the mapped service port. Refusing to run the suite.\n' "$port"; fail=1 ;;
+          esac
+
+          case "$dbname" in
+            writezone) printf 'PASS: DB_DATABASE is the disposable container name (writezone)\n' ;;
+            *) printf '::error::DB_DATABASE is %s, not a disposable name. Refusing to run the suite.\n' "$dbname"; fail=1 ;;
+          esac
+
+          if git ls-files --error-unmatch .env >/dev/null 2>&1; then
+            printf '::error::.env is tracked by git. It must never be committed.\n'
+            fail=1
+          else
+            printf 'PASS: .env is not tracked by git\n'
+          fi
+
+          if [ "$fail" -ne 0 ]; then
+            echo 'Disposable-database guard failed. The suite did not run.'
+            exit 1
+          fi
+
+          echo 'Disposable-database guard passed.'
+
+      - name: Apply migrations
+        run: |
+          set -euo pipefail
+
+          output=$(php migrate.php migrate)
+          printf '%s\n' "$output"
+
+          if ! grep -Eq '^(Fresh database baseline applied|Migration run completed)\.$' <<< "$output"; then
+            echo '::error::php migrate.php migrate did not report a recognised success state'
+            exit 1
+          fi
+
+      # scripts/test/run.sh is the application's own runner. Its exit contract is
+      # load-bearing and is deliberately not weakened here:
+      #   0 = every suite passed
+      #   1 = a suite failed, OR an unresolved known-gap remains (NOT CLEAN)
+      # A known-gap therefore turns this job red instead of being silently
+      # swallowed, and no suite is filtered, skipped or excluded from the run.
+      - name: Run the aggregate regression suite
+        run: |
+          set -euo pipefail
+
+          printf 'Runner : sh scripts/test/run.sh\n'
+          printf 'Engine : %s\n' "${{ matrix.engine-label }}"
+
+          set +e
+          sh scripts/test/run.sh 2>&1 | tee test-output.log
+          rc=${PIPESTATUS[0]}
+          set -e
+
+          printf '\nRunner exit code: %s (0=pass, 1=fail or unresolved known-gap)\n' "$rc"
+          exit "$rc"
+
+      - name: Upload test output
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-output-${{ matrix.engine }}
+          path: test-output.log
+          retention-days: 90
+          if-no-files-found: warn
 
   dependency-audit:
     name: Dependency audit and SBOM (PHP 8.2)

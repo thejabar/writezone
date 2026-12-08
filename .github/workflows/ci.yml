@@ -71,19 +71,11 @@ concurrency:
 # take. Do not treat possible reuse as disproved.
 # ---------------------------------------------------------------------------
 
-env:
-  DB_HOST: 127.0.0.1
-  DB_PORT: '3306'
-  # Disposable test database name. Matches the approved CI allowlist pattern
-  # ^wz_test_[a-z0-9_]+$ (WZ-RELEASE-13D, finding D-F2 / R13D-07). The previous
-  # name did not satisfy the programme's own guard.
-  DB_DATABASE: wz_test_ci
-  DB_USERNAME: wz_ci_user
-  # No credential value is hard-coded here. An explicit placeholder stands in
-  # when the secret is unset, so that a reader of this file learns nothing
-  # reusable.
-  DB_PASSWORD: ${{ secrets.WZ_CI_DB_PASSWORD != '' && secrets.WZ_CI_DB_PASSWORD || 'placeholder-not-a-credential' }}
-  DB_ROOT_PASSWORD: ${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }}
+# The credential-bearing variables are declared at JOB level, not workflow
+# level: the `secrets` context is not available to a workflow-level `env:`, and a
+# reference to it there makes the whole workflow fail to parse - which is exactly
+# what happened on the first attempt at this remediation, and why the WZ-14A
+# version of this change never ran. See the migrate and test jobs below.
 
 jobs:
   lint:
@@ -131,6 +123,20 @@ jobs:
     name: Migrations (PHP 8.2, MySQL 8.0.46)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      # Disposable test database name. Matches the approved CI allowlist pattern
+      # ^wz_test_[a-z0-9_]+$ (WZ-RELEASE-13D, finding D-F2 / R13D-07). The previous
+      # name did not satisfy the programme's own guard.
+      DB_DATABASE: wz_test_ci
+      DB_USERNAME: wz_ci_user
+      # No credential value is hard-coded here. An explicit placeholder stands in
+      # when the secret is unset, so that a reader of this file learns nothing
+      # reusable.
+      DB_PASSWORD: ${{ secrets.WZ_CI_DB_PASSWORD != '' && secrets.WZ_CI_DB_PASSWORD || 'placeholder-not-a-credential' }}
+      DB_ROOT_PASSWORD: ${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }}
 
     services:
       mysql:
@@ -252,6 +258,16 @@ jobs:
     name: Tests (PHP 8.2, ${{ matrix.engine-label }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      # Same disposable identity as the migrate job, declared per job because the
+      # `secrets` context is not available to a workflow-level `env:`.
+      DB_DATABASE: wz_test_ci
+      DB_USERNAME: wz_ci_user
+      DB_PASSWORD: ${{ secrets.WZ_CI_DB_PASSWORD != '' && secrets.WZ_CI_DB_PASSWORD || 'placeholder-not-a-credential' }}
+      DB_ROOT_PASSWORD: ${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }}
 
     strategy:
       fail-fast: false

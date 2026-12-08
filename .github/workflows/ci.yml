@@ -151,11 +151,10 @@ jobs:
           MYSQL_PASSWORD: ${{ secrets.WZ_CI_DB_PASSWORD != '' && secrets.WZ_CI_DB_PASSWORD || 'placeholder-not-a-credential' }}
         ports:
           - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -p${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }} --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=12
+        # No `options:` health-cmd: `services.<service_id>.options` does not
+        # support expressions, and a health-cmd carrying a hard-coded password
+        # would reintroduce the credential literal this change removes. Database
+        # readiness is asserted in a step instead, which can use the secret.
 
     steps:
       - name: Check out the repository
@@ -171,6 +170,43 @@ jobs:
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
+
+      # The health-cmd lived in `services.<id>.options`, which cannot carry an
+      # expression; a hard-coded root password would have reintroduced the
+      # credential literal. So readiness is asserted here, where the secret is
+      # available as an environment variable. PHP is used because setup-php has
+      # already installed it and it is guaranteed present, whereas the mysql
+      # client on the runner image is not part of the contract.
+      - name: Wait for the database to accept connections
+        run: |
+          set -euo pipefail
+          php <<'PHP'
+          <?php
+          declare(strict_types=1);
+          // The password is read from the environment and never printed.
+          $password = getenv('DB_ROOT_PASSWORD');
+          $password = $password === false ? '' : $password;
+          $deadline = time() + 120;
+          $attempt = 0;
+          while (time() < $deadline) {
+              $attempt++;
+              try {
+                  $pdo = new PDO(
+                      'mysql:host=127.0.0.1;port=3306;charset=utf8mb4',
+                      'root',
+                      $password,
+                      [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+                  );
+                  $pdo->query('SELECT 1');
+                  printf("Database accepted connections after %d attempt(s).\n", $attempt);
+                  exit(0);
+              } catch (Throwable $e) {
+                  usleep(2000000);
+              }
+          }
+          fwrite(STDERR, 'Database did not accept connections within 120 seconds.' . PHP_EOL);
+          exit(1);
+          PHP
 
       # migrate.php requires .env even though DB settings are supplied through
       # the GitHub Actions job environment. The file is built from job
@@ -297,11 +333,9 @@ jobs:
           MYSQL_PASSWORD: ${{ secrets.WZ_CI_DB_PASSWORD != '' && secrets.WZ_CI_DB_PASSWORD || 'placeholder-not-a-credential' }}
         ports:
           - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -p${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }} --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=12
+        # Same as the migrate job: no `options:` health-cmd, because
+        # `services.<service_id>.options` does not support expressions and a
+        # hard-coded password would reintroduce the credential literal.
 
     steps:
       - name: Check out the repository
@@ -340,6 +374,40 @@ jobs:
           DB_PASSWORD=${DB_PASSWORD}
           ENV
           echo '.env written from job environment; no value is echoed.'
+
+      # Same as the migrate job: readiness asserted in a step, because
+      # `services.<id>.options` cannot carry an expression and a hard-coded root
+      # password would reintroduce the credential literal.
+      - name: Wait for the database to accept connections
+        run: |
+          set -euo pipefail
+          php <<'PHP'
+          <?php
+          declare(strict_types=1);
+          // The password is read from the environment and never printed.
+          $password = getenv('DB_ROOT_PASSWORD');
+          $password = $password === false ? '' : $password;
+          $deadline = time() + 120;
+          $attempt = 0;
+          while (time() < $deadline) {
+              $attempt++;
+              try {
+                  $pdo = new PDO(
+                      'mysql:host=127.0.0.1;port=3306;charset=utf8mb4',
+                      'root',
+                      $password,
+                      [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+                  );
+                  $pdo->query('SELECT 1');
+                  printf("Database accepted connections after %d attempt(s).\n", $attempt);
+                  exit(0);
+              } catch (Throwable $e) {
+                  usleep(2000000);
+              }
+          }
+          fwrite(STDERR, 'Database did not accept connections within 120 seconds.' . PHP_EOL);
+          exit(1);
+          PHP
 
       # Requirement: prevent accidental access to production databases. The
       # values just written are the only database configuration this job can

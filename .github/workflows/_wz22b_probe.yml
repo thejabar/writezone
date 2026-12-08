@@ -1,0 +1,56 @@
+name: WZ22B Probe
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  # Probe 1: job-level env: referencing secrets. Expected to work.
+  probe-job-env-secrets:
+    name: Probe 1 - job env secrets
+    runs-on: ubuntu-latest
+    env:
+      DB_PASSWORD: ${{ secrets.WZ_CI_DB_PASSWORD != '' && secrets.WZ_CI_DB_PASSWORD || 'placeholder-not-a-credential' }}
+    steps:
+      - run: echo "probe 1 ran"
+
+  # Probe 2: workflow-level env: referencing secrets. Expected to break the
+  # whole workflow if secrets is unavailable there.
+  probe-workflow-env-secrets:
+    name: Probe 2 - workflow env secrets
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "probe 2 ran"
+
+  # Probe 3: service container env: referencing secrets.
+  probe-service-env-secrets:
+    name: Probe 3 - services env secrets
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }}
+        ports:
+          - 3306:3306
+    steps:
+      - run: echo "probe 3 ran"
+
+  # Probe 4: service container options: containing a ${{ }} expression.
+  probe-service-options-expr:
+    name: Probe 4 - services options expression
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -p${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }} --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - run: echo "probe 4 ran"

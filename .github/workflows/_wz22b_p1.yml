@@ -1,0 +1,10 @@
+name: Probe 1 - job env with secrets
+on: [push, workflow_dispatch]
+jobs:
+  p1:
+    name: Probe 1 - job-level env referencing secrets
+    runs-on: ubuntu-latest
+    env:
+      DB_PASSWORD: ${{ secrets.WZ_CI_DB_PASSWORD != '' && secrets.WZ_CI_DB_PASSWORD || 'placeholder-not-a-credential' }}
+    steps:
+      - run: echo "probe 1 ran"

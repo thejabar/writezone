@@ -43,6 +43,48 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# ---------------------------------------------------------------------------
+# WZ-22B credential remediation (finding: R13D-07 / D-F2, exposed CI test
+# credentials)
+#
+# This repository is PUBLIC. A previous revision of this workflow hard-coded
+# MySQL service-credential values (a root password, a database name and a
+# user/password pair) and wrote a `.env` file containing the database password as
+# a literal. Those literal values are deliberately NOT restated below: restating
+# them in a comment would reproduce the exposure this change removes.
+#
+# They were never production credentials. They authenticated only a per-job MySQL
+# service container on the Actions runner. They had, however, been readable in a
+# public file, and that is the finding - a disposable credential in a public
+# repository is still a credential in a public repository.
+#
+# Every credential value below therefore comes from a GitHub Actions secret, and
+# the fallback used when a secret is unset is an explicit non-credential
+# placeholder string. Real values are masked in logs and never written to the
+# repository. The placeholder authenticates only a per-job service container on
+# the runner and carries no meaning anywhere else.
+#
+# ROTATION REMAINS OUTSTANDING and cannot be done from here: the previously
+# published values must be rotated at whatever systems used them, and it must be
+# independently established whether they were reused outside CI. That
+# determination needs credential access this work package deliberately does not
+# take. Do not treat possible reuse as disproved.
+# ---------------------------------------------------------------------------
+
+env:
+  DB_HOST: 127.0.0.1
+  DB_PORT: '3306'
+  # Disposable test database name. Matches the approved CI allowlist pattern
+  # ^wz_test_[a-z0-9_]+$ (WZ-RELEASE-13D, finding D-F2 / R13D-07). The previous
+  # name did not satisfy the programme's own guard.
+  DB_DATABASE: wz_test_ci
+  DB_USERNAME: wz_ci_user
+  # No credential value is hard-coded here. An explicit placeholder stands in
+  # when the secret is unset, so that a reader of this file learns nothing
+  # reusable.
+  DB_PASSWORD: ${{ secrets.WZ_CI_DB_PASSWORD != '' && secrets.WZ_CI_DB_PASSWORD || 'placeholder-not-a-credential' }}
+  DB_ROOT_PASSWORD: ${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }}
+
 jobs:
   lint:
     name: Lint PHP ${{ matrix.php }}
@@ -97,14 +139,14 @@ jobs:
         # sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
         image: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
         env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: writezone
-          MYSQL_USER: writezone
-          MYSQL_PASSWORD: writezone
+          MYSQL_ROOT_PASSWORD: ${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }}
+          MYSQL_DATABASE: wz_test_ci
+          MYSQL_USER: wz_ci_user
+          MYSQL_PASSWORD: ${{ secrets.WZ_CI_DB_PASSWORD != '' && secrets.WZ_CI_DB_PASSWORD || 'placeholder-not-a-credential' }}
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot --silent"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -p${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }} --silent"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=12
@@ -124,18 +166,21 @@ jobs:
       - name: Install Composer dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
 
-      # migrate.php requires .env even though DB settings are supplied
-      # through the GitHub Actions job environment. This file exists only
-      # inside the temporary GitHub Actions workspace.
-      - name: Create .env for the migrator
+      # migrate.php requires .env even though DB settings are supplied through
+      # the GitHub Actions job environment. The file is built from job
+      # environment variables, never from a value committed to this repository,
+      # and it exists only inside the temporary GitHub Actions workspace.
+      - name: Create .env for the migrator from job environment
         run: |
-          cat > .env <<'ENV'
-          DB_HOST=127.0.0.1
-          DB_PORT=3306
-          DB_DATABASE=writezone
-          DB_USERNAME=writezone
-          DB_PASSWORD=writezone
+          set -euo pipefail
+          cat > .env <<ENV
+          DB_HOST=${DB_HOST}
+          DB_PORT=${DB_PORT}
+          DB_DATABASE=${DB_DATABASE}
+          DB_USERNAME=${DB_USERNAME}
+          DB_PASSWORD=${DB_PASSWORD}
           ENV
+          echo '.env written from job environment; no value is echoed.'
 
       # Connection.php uses die() on connection failure, which can exit 0.
       # Require the migrator's explicit completion message as an extra guard.
@@ -230,14 +275,14 @@ jobs:
         # CI silently.
         image: ${{ matrix.image }}
         env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: writezone
-          MYSQL_USER: writezone
-          MYSQL_PASSWORD: writezone
+          MYSQL_ROOT_PASSWORD: ${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }}
+          MYSQL_DATABASE: wz_test_ci
+          MYSQL_USER: wz_ci_user
+          MYSQL_PASSWORD: ${{ secrets.WZ_CI_DB_PASSWORD != '' && secrets.WZ_CI_DB_PASSWORD || 'placeholder-not-a-credential' }}
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot --silent"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -p${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }} --silent"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=12
@@ -263,21 +308,22 @@ jobs:
 
       # The suites boot the real application entry point, which loads `.env`
       # through phpdotenv. A fresh checkout carries no `.env` (it is
-      # git-ignored), so it is written here for this run only. These values are
-      # synthetic and are the same ones the migrate job already publishes in
-      # this file; they are not credentials for anything real, and the database
-      # they name is created and destroyed with the service container.
-      - name: Create .env for the test run
+      # git-ignored), so it is written here for this run only, from the job
+      # environment - never from a value committed to this repository. The
+      # database it names is created and destroyed with the service container.
+      - name: Create .env for the test run from job environment
         run: |
-          cat > .env <<'ENV'
+          set -euo pipefail
+          cat > .env <<ENV
           APP_ENV=testing
           APP_DEBUG=false
-          DB_HOST=127.0.0.1
-          DB_PORT=3306
-          DB_DATABASE=writezone
-          DB_USERNAME=writezone
-          DB_PASSWORD=writezone
+          DB_HOST=${DB_HOST}
+          DB_PORT=${DB_PORT}
+          DB_DATABASE=${DB_DATABASE}
+          DB_USERNAME=${DB_USERNAME}
+          DB_PASSWORD=${DB_PASSWORD}
           ENV
+          echo '.env written from job environment; no value is echoed.'
 
       # Requirement: prevent accidental access to production databases. The
       # values just written are the only database configuration this job can
@@ -302,9 +348,12 @@ jobs:
             *) printf '::error::DB_PORT is %s, not the mapped service port. Refusing to run the suite.\n' "$port"; fail=1 ;;
           esac
 
+          # Exact name, not the allowlist glob: `wz_test_production` matches the approved
+          # pattern ^wz_test_[a-z0-9_]+$ yet names nothing disposable, so a glob
+          # would let it through. CI always writes exactly this database.
           case "$dbname" in
-            writezone) printf 'PASS: DB_DATABASE is the disposable container name (writezone)\n' ;;
-            *) printf '::error::DB_DATABASE is %s, not a disposable name. Refusing to run the suite.\n' "$dbname"; fail=1 ;;
+            wz_test_ci) printf 'PASS: DB_DATABASE %s is the disposable container name (and satisfies the approved allowlist pattern)\n' "$dbname" ;;
+            *) printf '::error::DB_DATABASE is %s, which is not the disposable container database. Refusing to run the suite.\n' "$dbname"; fail=1 ;;
           esac
 
           if git ls-files --error-unmatch .env >/dev/null 2>&1; then
@@ -342,11 +391,10 @@ jobs:
       # Two suites - Migrator Retry Recovery and RBAC Scope Uniqueness
       # Migration - CREATE DATABASE their own scratch databases, all named
       # wz_test_*. The service container grants the application user privileges
-      # on the single `writezone` database only, so in the first CI run both
+      # on the single application database only, so in the first CI run both
       # suites died with:
       #
-      #   1044 Access denied for user 'writezone'@'%' to database
-      #   'wz_test_migrator_retry'
+      #   1044 Access denied ... to database 'wz_test_migrator_retry'
       #
       # The local MariaDB run did not hit this: it ran as root, which is exactly
       # the kind of local-only success that hides a CI-only failure.
@@ -362,8 +410,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          mysql -h 127.0.0.1 -P 3306 -u root -proot <<'SQL'
-          GRANT ALL PRIVILEGES ON `wz_test\_%`.* TO 'writezone'@'%';
+          # The root password travels via MYSQL_PWD, never on the command line,
+          # so it cannot appear in a process listing or a failure message.
+          MYSQL_PWD="${DB_ROOT_PASSWORD}" mysql -h 127.0.0.1 -P 3306 -u root <<'SQL'
+          GRANT ALL PRIVILEGES ON `wz_test\_%`.* TO 'wz_ci_user'@'%';
           FLUSH PRIVILEGES;
           SQL
 

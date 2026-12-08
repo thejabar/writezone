@@ -339,6 +339,36 @@ jobs:
       #   1 = a suite failed, OR an unresolved known-gap remains (NOT CLEAN)
       # A known-gap therefore turns this job red instead of being silently
       # swallowed, and no suite is filtered, skipped or excluded from the run.
+      # Two suites - Migrator Retry Recovery and RBAC Scope Uniqueness
+      # Migration - CREATE DATABASE their own scratch databases, all named
+      # wz_test_*. The service container grants the application user privileges
+      # on the single `writezone` database only, so in the first CI run both
+      # suites died with:
+      #
+      #   1044 Access denied for user 'writezone'@'%' to database
+      #   'wz_test_migrator_retry'
+      #
+      # The local MariaDB run did not hit this: it ran as root, which is exactly
+      # the kind of local-only success that hides a CI-only failure.
+      #
+      # The grant below is deliberately narrow: the wz_test_ scratch-database
+      # pattern and nothing else. It was verified empirically on MariaDB
+      # 10.11.14, where a database-scoped wildcard grant does permit
+      # CREATE DATABASE, so no global CREATE privilege is granted here. It runs
+      # only against the disposable service container, which is created and
+      # destroyed with this job, and it grants nothing on any non-disposable
+      # database.
+      - name: Grant the test user permission for its scratch databases
+        run: |
+          set -euo pipefail
+
+          mysql -h 127.0.0.1 -P 3306 -u root -proot <<'SQL'
+          GRANT ALL PRIVILEGES ON `wz_test\_%`.* TO 'writezone'@'%';
+          FLUSH PRIVILEGES;
+          SQL
+
+          echo 'Granted the application user privileges on the wz_test_ scratch-database pattern only.'
+
       - name: Run the aggregate regression suite
         run: |
           set -euo pipefail

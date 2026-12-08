@@ -125,6 +125,12 @@ jobs:
     timeout-minutes: 15
 
     env:
+      # WZ-23: the migration entry point is now guarded. MigrationTargetGuard
+      # refuses to run when WZ_ENVIRONMENT is undeclared, which would fail every
+      # database job in this workflow. 'test' is the disposable-target
+      # environment: 127.0.0.1 only, ports 3306/3307 only, database names
+      # matching ^wz_test_[a-z0-9_]+$ only, staging and production both blocked.
+      WZ_ENVIRONMENT: test
       # The application's database settings are NOT declared here. They are
       # written into `.env` by a step below, because phpdotenv's immutable
       # repository will not copy a process-environment variable into `$_ENV`,
@@ -298,6 +304,10 @@ jobs:
     timeout-minutes: 30
 
     env:
+      # WZ-23: as in the migrate job. The migration safety suites run
+      # `php migrate.php` as a subprocess, and the guarded entry point refuses
+      # without a declared environment.
+      WZ_ENVIRONMENT: test
       # As in the migrate job: the application's DB_* settings are written into
       # `.env` below, never declared as job environment variables. This variable
       # only feeds the readiness check and the scratch-database grant.

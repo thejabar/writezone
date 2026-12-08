@@ -52,6 +52,15 @@ run_test "Rate Limit Router" tests/RateLimitRouterRegression.php
 run_test "Python Classification Client" tests/Intelligence/Remote/PythonClassificationClientRegression.php
 run_test "Migrator Retry Recovery" tests/MigratorRetryRegression.php
 run_test "RBAC Scope Uniqueness Migration" tests/RbacScopeUniquenessMigrationRegression.php
+# WZ-23: these four suites exist on disk but were not in this list, so they never
+# ran - not locally, not in CI. A committed test that is not in the list is not
+# evidence of anything. They are the migration-safety regression suites and the
+# two runner-contract suites; without them the guard and the DDL auditor are
+# untested by the only command that reports an aggregate result.
+run_test "Migration Target Safety" tests/MigrationTargetSafetyRegression.php
+run_test "Migration DDL Audit" tests/MigrationDdlAuditRegression.php
+run_test "Release Runner Contract" tests/ReleaseRunnerContractRegression.php
+run_test "Harness Exit Code Contract" tests/HarnessExitCodeContractRegression.php
 run_test "Notification HTTP Semantics" tests/NotificationHttpSemanticsRegression.php
 run_test "Controller Integration" tests/ControllerIntegrationRegression.php
 run_test "RBAC Foundation" tests/RbacFoundationRegression.php

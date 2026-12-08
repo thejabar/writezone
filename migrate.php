@@ -160,7 +160,16 @@ if ($printTargetOnly) {
 }
 
 try {
-    $pdo = Core\Database\Connection::getInstance();
+    // WZ-23 (R1/R2): connect to the descriptor the guard has just validated, rather
+    // than letting Connection::getInstance() re-derive host/port/database from
+    // config/database.php. Re-deriving meant the guard validated one string while
+    // the connection used another. config/database.php remains the source of the
+    // driver, charset and credentials; it is no longer the source of WHICH database.
+    $pdo = Core\Database\Connection::connectTo([
+        'host' => (string) $target['host'],
+        'port' => (int) $target['port'],
+        'database' => (string) $target['database'],
+    ]);
 } catch (Throwable $e) {
     // A connection failure is an operational failure, not an unhandled fatal.
     fwrite(STDERR, "Migration error: unable to connect to the approved target. " . MigrationTargetGuard::summariseTarget($target) . PHP_EOL);

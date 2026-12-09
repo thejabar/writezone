@@ -174,12 +174,25 @@ function runRunner(string $shell, string $manifest, ?string $skips, ?string $pat
     stream_set_blocking($pipes[2], false);
     $stdout = '';
     $stderr = '';
+    $exit = -1;
+    $source = 'deadline-expired';
+    $lastStatus = null;
     $deadline = microtime(true) + 180;
     while (microtime(true) < $deadline) {
         $stdout .= (string) stream_get_contents($pipes[1]);
         $stderr .= (string) stream_get_contents($pipes[2]);
         $info = proc_get_status($process);
+        $lastStatus = $info;
         if (!$info['running']) {
+            // WZ-23: take the exit code from the SAME call that observed the child
+            // terminate. Reading it again after the pipes are closed returned -1 for
+            // a normally-exited child on the GitHub Ubuntu runner, and it is the same
+            // defect already fixed in MigrationTargetSafetyRegression::runMigrate() -
+            // where it made every exit-code assertion fail. run #33 shows it here too:
+            // RUNNER-01 and RUNNER-07, the two cases that assert exit === 0, read -1
+            // while every case asserting "not 0" passed.
+            $exit = (int) ($info['exitcode'] ?? -1);
+            $source = $exit === -1 ? 'proc_get_status(exited, exitcode=-1)' : 'proc_get_status';
             break;
         }
         usleep(50000);
@@ -191,14 +204,17 @@ function runRunner(string $shell, string $manifest, ?string $skips, ?string $pat
             fclose($pipe);
         }
     }
-    $status = proc_get_status($process);
-    $exit = (int) ($status['exitcode'] ?? -1);
-    $source = 'proc_get_status';
+    // WZ-23: do NOT re-read the status here. The observation above is kept instead.
+    // This block is reached only when the loop expired with the child still
+    // running, or when the observation itself reported -1.
+    $status = is_array($lastStatus ?? null) ? $lastStatus : [];
 
-    // WZ-23: same status-read defect as MigrationTargetSafetyRegression - exitcode
-    // -1 is ambiguous on Linux (it means both "still running" and "terminated but
-    // not reaped"), and it was observed returning -1 for a completed child the same
-    // way there. proc_close() performs the wait and returns the termination status.
+    // exitcode -1 is ambiguous on Linux: PHP returns it both while the child is
+    // still running and when the child has terminated but has not been reaped.
+    // proc_close() performs the actual wait and returns the termination status, so
+    // it is the last resort. The child has already produced all of its output by
+    // this point, so the wait returns immediately; the bound exists only so a
+    // genuinely hung child cannot hang the suite silently.
     if ($exit === -1) {
         $bound = microtime(true) + 10;
         while (microtime(true) < $bound) {

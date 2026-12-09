@@ -131,7 +131,66 @@ function runMigrate(array $envOverrides, string $command): array
     }
     $status = proc_get_status($process);
     $exit = (int) ($status['exitcode'] ?? -1);
-    proc_close($process);
+    $source = 'proc_get_status';
+
+    // WZ-23: exitcode -1 is ambiguous, and relying on it alone is what made every
+    // exit-code assertion fail on the Linux CI runner while passing on Windows and
+    // under WSL PHP 8.3. PHP returns -1 both while the child is still running and
+    // when the child has terminated but its status has not been reaped. On the
+    // GitHub Ubuntu runner (PHP 8.2.36) the child completed in ~60ms with complete
+    // and correct stdout/stderr - proved by the diagnostics now printed on failure
+    // - and this read still returned -1. proc_close() performs the actual wait and
+    // returns the termination status, which is the only source that agrees across
+    // all three platforms. The child has already produced all of its output by
+    // this point, so the wait returns immediately; the bound is only so that a
+    // genuinely hung child cannot hang the suite silently.
+    if ($exit === -1) {
+        $bound = microtime(true) + 10;
+        while (microtime(true) < $bound) {
+            $status = proc_get_status($process);
+            $candidate = (int) ($status['exitcode'] ?? -1);
+            if ($candidate !== -1) {
+                $exit = $candidate;
+                break;
+            }
+            if (($status['running'] ?? true) !== true) {
+                break; // terminated: proc_close will report how
+            }
+            usleep(5000);
+        }
+    }
+
+    if ($exit === -1) {
+        $waited = @proc_close($process);
+        $process = null;
+        $source = 'proc_close';
+        if (is_int($waited)) {
+            // A build that hands back the raw wait status encodes the exit code in
+            // the high byte (exit << 8). A decoded exit code can never exceed 255,
+            // so any multiple of 256 must be that raw form.
+            if ($waited >= 256 && $waited % 256 === 0) {
+                $waited = intdiv($waited, 256);
+            }
+            if ($waited >= 0) {
+                $exit = $waited;
+            }
+        }
+    }
+
+    if ($process !== null) {
+        proc_close($process);
+    }
+
+    if ($source !== 'proc_get_status') {
+        // Report the fallback rather than hiding it: an exit status that had to be
+        // recovered by waiting is worth seeing, and it names the signal if the
+        // child was killed rather than exited.
+        fwrite(STDOUT, '[harness] child exit status read via ' . $source
+            . ' (proc_get_status reported exitcode=-1; running='
+            . var_export($status['running'] ?? null, true)
+            . ', signaled=' . var_export($status['signaled'] ?? null, true)
+            . ', termsig=' . var_export($status['termsig'] ?? null, true) . ')' . PHP_EOL);
+    }
 
     return ['exit' => $exit, 'stdout' => $stdout, 'stderr' => $stderr];
 }

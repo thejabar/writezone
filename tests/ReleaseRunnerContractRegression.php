@@ -183,7 +183,54 @@ function runRunner(string $shell, string $manifest, ?string $skips, ?string $pat
     }
     $status = proc_get_status($process);
     $exit = (int) ($status['exitcode'] ?? -1);
-    proc_close($process);
+    $source = 'proc_get_status';
+
+    // WZ-23: same status-read defect as MigrationTargetSafetyRegression - exitcode
+    // -1 is ambiguous on Linux (it means both "still running" and "terminated but
+    // not reaped"), and it was observed returning -1 for a completed child the same
+    // way there. proc_close() performs the wait and returns the termination status.
+    if ($exit === -1) {
+        $bound = microtime(true) + 10;
+        while (microtime(true) < $bound) {
+            $status = proc_get_status($process);
+            $candidate = (int) ($status['exitcode'] ?? -1);
+            if ($candidate !== -1) {
+                $exit = $candidate;
+                break;
+            }
+            if (($status['running'] ?? true) !== true) {
+                break;
+            }
+            usleep(5000);
+        }
+    }
+
+    if ($exit === -1) {
+        $waited = @proc_close($process);
+        $process = null;
+        $source = 'proc_close';
+        if (is_int($waited)) {
+            if ($waited >= 256 && $waited % 256 === 0) {
+                $waited = intdiv($waited, 256);
+            }
+            if ($waited >= 0) {
+                $exit = $waited;
+            }
+        }
+    }
+
+    if ($process !== null) {
+        proc_close($process);
+    }
+
+    if ($source !== 'proc_get_status') {
+        fwrite(STDOUT, '[harness] runner exit status read via ' . $source
+            . ' (proc_get_status reported exitcode=-1; running='
+            . var_export($status['running'] ?? null, true)
+            . ', signaled=' . var_export($status['signaled'] ?? null, true)
+            . ', termsig=' . var_export($status['termsig'] ?? null, true) . ')' . PHP_EOL);
+    }
+
     @unlink($wrapper);
 
     return ['exit' => $exit, 'stdout' => $stdout, 'stderr' => $stderr];

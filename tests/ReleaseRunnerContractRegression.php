@@ -91,26 +91,24 @@ function findPosixShell(): ?string
         }
     }
 
-    // WZ-23: the lookup above probed ONLY Windows locations (Git-Bash under
-    // Program Files, then `where bash`, a Windows-only command). On the Linux CI
-    // runner none of those resolve, so this suite reported BLOCKED there and the
-    // runner's exit-code contract was never exercised outside a Windows desktop -
-    // a suite that cannot run on the platform CI actually uses is not coverage.
-    // run.sh is #!/bin/sh and resolves php from PATH, so it is portable; this
-    // lookup was the only thing that was not. Appended after the Windows probes
-    // so a Windows host still takes the Git-Bash path unchanged.
-    foreach (['/bin/sh', '/bin/bash', '/usr/bin/sh', '/usr/bin/bash', '/usr/local/bin/bash'] as $candidate) {
-        if (is_file($candidate) && is_executable($candidate)) {
-            return $candidate;
-        }
-    }
-    $found = @shell_exec('command -v sh 2>/dev/null');
-    if (is_string($found)) {
-        $line = trim(explode("\n", trim($found))[0] ?? '');
-        if ($line !== '' && is_file($line)) {
-            return $line;
-        }
-    }
+    // WZ-23: DO NOT "fix" this by probing POSIX shells (/bin/sh, `command -v sh`).
+    // Verified against the repository: scripts/test/run.sh contains no reference to
+    // env, export, MANIFEST or SKIP anywhere - it runs a fixed, hardcoded list of
+    // suites. This suite's design assumes a runner that honours WZ_TEST_MANIFEST and
+    // WZ_TEST_SKIPS so that it can point run.sh at disposable stubs. With a POSIX
+    // shell present, every case instead launches the ENTIRE 34-suite aggregate, waits
+    // out the 180s deadline, and then blocks in proc_close(): there is no
+    // proc_terminate() anywhere in this harness (observed directly as ~29 minutes of
+    // orphaned php processes on a local Linux run). So enabling the lookup would
+    // convert an honest "this environment cannot exercise the contract" (BLOCKED,
+    // reported by run.sh as KNOWN-GAP) into either a hung CI job or assertions that
+    // fail because the stub output never appeared. Neither is an improvement; the
+    // suite cannot be made to run by making it start.
+    //
+    // The gap needs run.sh to gain manifest support first. That is a change to the
+    // runner under test and it must not be smuggled in from the test side. Until it
+    // exists, the lookup stays Windows-only and BLOCKED is the correct answer on any
+    // other platform - recorded as a KNOWN-GAP rather than dressed up as coverage.
 
     return null;
 }

@@ -1,12 +1,16 @@
 name: CI
 
-# Three jobs:
+# Four jobs:
 #
 #   lint              - php -l over every first-party PHP file, on PHP 8.2 (the
 #                       floor in composer.json) and PHP 8.4.
 #   migrate           - runs database/migrations against a disposable MySQL 8.0.46
 #                       service container and asserts that the tables those
 #                       migrations create actually exist.
+#   test              - runs the application's own aggregate regression runner
+#                       (sh scripts/test/run.sh) against a disposable database,
+#                       one leg per supported engine: MySQL 8.0.46 and MariaDB
+#                       10.11.14.
 #   dependency-audit  - validates composer metadata, installs locked dependencies,
 #                       runs composer audit against composer.lock, and generates a
 #                       CycloneDX SBOM artifact.
@@ -14,6 +18,19 @@ name: CI
 # The migrate job is a connectivity / smoke test only. It asserts `users` and
 # `writs` because those are what the current migrations create; it does not
 # claim the schema is complete enough for the application.
+#
+# Note on the test job's migration step: it repeats the migration command from
+# the migrate job. That is deliberate and unavoidable - each GitHub Actions job
+# runs on its own runner with its own service container, so a database migrated
+# by one job does not exist for another. The migrate job proves migrations apply
+# to a pristine MySQL; the test job needs a migrated database of its own before
+# any suite can run. Collapsing the two would mean either dropping the pristine
+# migration check or running the suites without a migrated database.
+#
+# Note on the two engine legs: they are kept as separate matrix legs rather than
+# being merged. MariaDB success is not MySQL verification, and the release
+# record keeps each engine's result separately identified instead of reporting a
+# single blended "tests pass" status.
 
 on:
   push:
@@ -25,6 +42,40 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+# ---------------------------------------------------------------------------
+# WZ-22B credential remediation (finding: R13D-07 / D-F2, exposed CI test
+# credentials)
+#
+# This repository is PUBLIC. A previous revision of this workflow hard-coded
+# MySQL service-credential values (a root password, a database name and a
+# user/password pair) and wrote a `.env` file containing the database password as
+# a literal. Those literal values are deliberately NOT restated below: restating
+# them in a comment would reproduce the exposure this change removes.
+#
+# They were never production credentials. They authenticated only a per-job MySQL
+# service container on the Actions runner. They had, however, been readable in a
+# public file, and that is the finding - a disposable credential in a public
+# repository is still a credential in a public repository.
+#
+# Every credential value below therefore comes from a GitHub Actions secret, and
+# the fallback used when a secret is unset is an explicit non-credential
+# placeholder string. Real values are masked in logs and never written to the
+# repository. The placeholder authenticates only a per-job service container on
+# the runner and carries no meaning anywhere else.
+#
+# ROTATION REMAINS OUTSTANDING and cannot be done from here: the previously
+# published values must be rotated at whatever systems used them, and it must be
+# independently established whether they were reused outside CI. That
+# determination needs credential access this work package deliberately does not
+# take. Do not treat possible reuse as disproved.
+# ---------------------------------------------------------------------------
+
+# The credential-bearing variables are declared at JOB level, not workflow
+# level: the `secrets` context is not available to a workflow-level `env:`, and a
+# reference to it there makes the whole workflow fail to parse - which is exactly
+# what happened on the first attempt at this remediation, and why the WZ-14A
+# version of this change never ran. See the migrate and test jobs below.
 
 jobs:
   lint:
@@ -73,6 +124,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    env:
+      # WZ-23: the migration entry point is now guarded. MigrationTargetGuard
+      # refuses to run when WZ_ENVIRONMENT is undeclared, which would fail every
+      # database job in this workflow. 'test' is the disposable-target
+      # environment: 127.0.0.1 only, ports 3306/3307 only, database names
+      # matching ^wz_test_[a-z0-9_]+$ only, staging and production both blocked.
+      WZ_ENVIRONMENT: test
+      # The application's database settings are NOT declared here. They are
+      # written into `.env` by a step below, because phpdotenv's immutable
+      # repository will not copy a process-environment variable into `$_ENV`,
+      # and config/database.php reads `$_ENV`. Supplying DB_HOST here leaves
+      # `$_ENV['DB_HOST']` unset, which silently falls back to 'localhost' and
+      # makes PDO open a Unix socket: SQLSTATE[HY000] [2002] No such file or
+      # directory. That is exactly how run #26 failed.
+      #
+      # This one variable is different in kind: no application code reads it, it
+      # is not in `.env`, so it cannot interfere with phpdotenv. It is needed
+      # only by the readiness check and the scratch-database grant, both of which
+      # read it with getenv() from a plain interpreter.
+      CI_DB_ROOT_PASSWORD: ${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }}
+
     services:
       mysql:
         # Version tag plus its multi-arch manifest-list digest.
@@ -80,17 +152,16 @@ jobs:
         # sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
         image: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
         env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: writezone
-          MYSQL_USER: writezone
-          MYSQL_PASSWORD: writezone
+          MYSQL_ROOT_PASSWORD: ${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }}
+          MYSQL_DATABASE: wz_test_ci
+          MYSQL_USER: wz_ci_user
+          MYSQL_PASSWORD: ${{ secrets.WZ_CI_DB_PASSWORD != '' && secrets.WZ_CI_DB_PASSWORD || 'placeholder-not-a-credential' }}
         ports:
           - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=12
+        # No `options:` health-cmd: `services.<service_id>.options` does not
+        # support expressions, and a health-cmd carrying a hard-coded password
+        # would reintroduce the credential literal this change removes. Database
+        # readiness is asserted in a step instead, which can use the secret.
 
     steps:
       - name: Check out the repository
@@ -107,18 +178,59 @@ jobs:
       - name: Install Composer dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
 
-      # migrate.php requires .env even though DB settings are supplied
-      # through the GitHub Actions job environment. This file exists only
-      # inside the temporary GitHub Actions workspace.
+      # The health-cmd lived in `services.<id>.options`, which cannot carry an
+      # expression; a hard-coded root password would have reintroduced the
+      # credential literal. So readiness is asserted here, where the secret is
+      # available as an environment variable. PHP is used because setup-php has
+      # already installed it and it is guaranteed present, whereas the mysql
+      # client on the runner image is not part of the contract.
+      - name: Wait for the database to accept connections
+        run: |
+          set -euo pipefail
+          php <<'PHP'
+          <?php
+          declare(strict_types=1);
+          // The password is read from the environment and never printed.
+          $password = getenv('CI_DB_ROOT_PASSWORD');
+          $password = $password === false ? '' : $password;
+          $deadline = time() + 120;
+          $attempt = 0;
+          while (time() < $deadline) {
+              $attempt++;
+              try {
+                  $pdo = new PDO(
+                      'mysql:host=127.0.0.1;port=3306;charset=utf8mb4',
+                      'root',
+                      $password,
+                      [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+                  );
+                  $pdo->query('SELECT 1');
+                  printf("Database accepted connections after %d attempt(s).\n", $attempt);
+                  exit(0);
+              } catch (Throwable $e) {
+                  usleep(2000000);
+              }
+          }
+          fwrite(STDERR, 'Database did not accept connections within 120 seconds.' . PHP_EOL);
+          exit(1);
+          PHP
+
+      # migrate.php requires .env even though DB settings are supplied through
+      # the GitHub Actions job environment. This file exists only inside the
+      # temporary GitHub Actions workspace, and the only value it takes from a
+      # secret is the password - resolved by the workflow engine into the
+      # heredoc before the shell ever sees it, so no value is echoed and none is
+      # committed. The heredoc is quoted so the shell does not expand anything.
       - name: Create .env for the migrator
         run: |
           cat > .env <<'ENV'
           DB_HOST=127.0.0.1
           DB_PORT=3306
-          DB_DATABASE=writezone
-          DB_USERNAME=writezone
-          DB_PASSWORD=writezone
+          DB_DATABASE=wz_test_ci
+          DB_USERNAME=wz_ci_user
+          DB_PASSWORD=${{ secrets.WZ_CI_DB_PASSWORD != '' && secrets.WZ_CI_DB_PASSWORD || 'placeholder-not-a-credential' }}
           ENV
+          echo '.env written; no value is echoed.'
 
       # Connection.php uses die() on connection failure, which can exit 0.
       # Require the migrator's explicit completion message as an extra guard.
@@ -185,6 +297,244 @@ jobs:
 
           echo 'Migrations created the expected tables (users, writs).', PHP_EOL;
           PHP
+
+  test:
+    name: Tests (PHP 8.2, ${{ matrix.engine-label }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      # WZ-23: as in the migrate job. The migration safety suites run
+      # `php migrate.php` as a subprocess, and the guarded entry point refuses
+      # without a declared environment.
+      WZ_ENVIRONMENT: test
+      # As in the migrate job: the application's DB_* settings are written into
+      # `.env` below, never declared as job environment variables. This variable
+      # only feeds the readiness check and the scratch-database grant.
+      CI_DB_ROOT_PASSWORD: ${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: ['mysql-8.0.46', 'mariadb-10.11.14']
+        include:
+          - engine: 'mysql-8.0.46'
+            engine-label: 'MySQL 8.0.46'
+            # Verified OCI image index; same digest the migrate job pins.
+            image: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+          - engine: 'mariadb-10.11.14'
+            engine-label: 'MariaDB 10.11.14'
+            # Verified OCI image index for linux/amd64 and linux/arm64:
+            # sha256:dbe56e20372fc6d6b8e0e396866ba89c4c7f128c38c4f59aaa54d957db95790c
+            image: mariadb:10.11.14@sha256:dbe56e20372fc6d6b8e0e396866ba89c4c7f128c38c4f59aaa54d957db95790c
+
+    services:
+      db:
+        # The image varies with the matrix leg; the digest pins the exact
+        # multi-arch manifest list, so a re-tagged upstream image cannot enter
+        # CI silently.
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.WZ_CI_DB_ROOT_PASSWORD != '' && secrets.WZ_CI_DB_ROOT_PASSWORD || 'placeholder-not-a-credential' }}
+          MYSQL_DATABASE: wz_test_ci
+          MYSQL_USER: wz_ci_user
+          MYSQL_PASSWORD: ${{ secrets.WZ_CI_DB_PASSWORD != '' && secrets.WZ_CI_DB_PASSWORD || 'placeholder-not-a-credential' }}
+        ports:
+          - 3306:3306
+        # Same as the migrate job: no `options:` health-cmd, because
+        # `services.<service_id>.options` does not support expressions and a
+        # hard-coded password would reintroduce the credential literal.
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: '8.2'
+          # pdo_mysql and pdo_sqlite: the database suites and the QueryBuilder
+          # identifier suite. curl: the suites that drive the built-in HTTP
+          # server over real requests. mbstring: the intelligence language
+          # suites. All four are required; omitting one silently skips suites.
+          extensions: pdo_mysql, pdo_sqlite, curl, mbstring
+          coverage: none
+          tools: composer:v2
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      # The suites boot the real application entry point, which loads `.env`
+      # through phpdotenv. A fresh checkout carries no `.env` (it is git-ignored),
+      # so it is written here for this run only. The only value taken from a
+      # secret is the password, resolved by the workflow engine into the quoted
+      # heredoc before the shell sees it, so nothing is echoed and nothing is
+      # committed. The database it names is created and destroyed with the
+      # service container.
+      - name: Create .env for the test run
+        run: |
+          cat > .env <<'ENV'
+          APP_ENV=testing
+          APP_DEBUG=false
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_DATABASE=wz_test_ci
+          DB_USERNAME=wz_ci_user
+          DB_PASSWORD=${{ secrets.WZ_CI_DB_PASSWORD != '' && secrets.WZ_CI_DB_PASSWORD || 'placeholder-not-a-credential' }}
+          ENV
+          echo '.env written; no value is echoed.'
+
+      # Same as the migrate job: readiness asserted in a step, because
+      # `services.<id>.options` cannot carry an expression and a hard-coded root
+      # password would reintroduce the credential literal.
+      - name: Wait for the database to accept connections
+        run: |
+          set -euo pipefail
+          php <<'PHP'
+          <?php
+          declare(strict_types=1);
+          // The password is read from the environment and never printed.
+          $password = getenv('CI_DB_ROOT_PASSWORD');
+          $password = $password === false ? '' : $password;
+          $deadline = time() + 120;
+          $attempt = 0;
+          while (time() < $deadline) {
+              $attempt++;
+              try {
+                  $pdo = new PDO(
+                      'mysql:host=127.0.0.1;port=3306;charset=utf8mb4',
+                      'root',
+                      $password,
+                      [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+                  );
+                  $pdo->query('SELECT 1');
+                  printf("Database accepted connections after %d attempt(s).\n", $attempt);
+                  exit(0);
+              } catch (Throwable $e) {
+                  usleep(2000000);
+              }
+          }
+          fwrite(STDERR, 'Database did not accept connections within 120 seconds.' . PHP_EOL);
+          exit(1);
+          PHP
+
+      # Requirement: prevent accidental access to production databases. The
+      # values just written are the only database configuration this job can
+      # see, so they are asserted before any suite writes to a database.
+      - name: Guard - refuse any non-disposable database target
+        run: |
+          set -euo pipefail
+
+          fail=0
+
+          host="$(grep -E '^DB_HOST=' .env | head -1 | cut -d= -f2-)"
+          port="$(grep -E '^DB_PORT=' .env | head -1 | cut -d= -f2-)"
+          dbname="$(grep -E '^DB_DATABASE=' .env | head -1 | cut -d= -f2-)"
+
+          case "$host" in
+            127.0.0.1|::1|localhost) printf 'PASS: DB_HOST is loopback (%s)\n' "$host" ;;
+            *) printf '::error::DB_HOST is %s, not loopback. Refusing to run the suite.\n' "$host"; fail=1 ;;
+          esac
+
+          case "$port" in
+            3306) printf 'PASS: DB_PORT is the mapped service-container port (3306)\n' ;;
+            *) printf '::error::DB_PORT is %s, not the mapped service port. Refusing to run the suite.\n' "$port"; fail=1 ;;
+          esac
+
+          # Exact name, not the allowlist glob: `wz_test_production` matches the approved
+          # pattern ^wz_test_[a-z0-9_]+$ yet names nothing disposable, so a glob
+          # would let it through. CI always writes exactly this database.
+          case "$dbname" in
+            wz_test_ci) printf 'PASS: DB_DATABASE %s is the disposable container name (and satisfies the approved allowlist pattern)\n' "$dbname" ;;
+            *) printf '::error::DB_DATABASE is %s, which is not the disposable container database. Refusing to run the suite.\n' "$dbname"; fail=1 ;;
+          esac
+
+          if git ls-files --error-unmatch .env >/dev/null 2>&1; then
+            printf '::error::.env is tracked by git. It must never be committed.\n'
+            fail=1
+          else
+            printf 'PASS: .env is not tracked by git\n'
+          fi
+
+          if [ "$fail" -ne 0 ]; then
+            echo 'Disposable-database guard failed. The suite did not run.'
+            exit 1
+          fi
+
+          echo 'Disposable-database guard passed.'
+
+      - name: Apply migrations
+        run: |
+          set -euo pipefail
+
+          output=$(php migrate.php migrate)
+          printf '%s\n' "$output"
+
+          if ! grep -Eq '^(Fresh database baseline applied|Migration run completed)\.$' <<< "$output"; then
+            echo '::error::php migrate.php migrate did not report a recognised success state'
+            exit 1
+          fi
+
+      # scripts/test/run.sh is the application's own runner. Its exit contract is
+      # load-bearing and is deliberately not weakened here:
+      #   0 = every suite passed
+      #   1 = a suite failed, OR an unresolved known-gap remains (NOT CLEAN)
+      # A known-gap therefore turns this job red instead of being silently
+      # swallowed, and no suite is filtered, skipped or excluded from the run.
+      # Two suites - Migrator Retry Recovery and RBAC Scope Uniqueness
+      # Migration - CREATE DATABASE their own scratch databases, all named
+      # wz_test_*. The service container grants the application user privileges
+      # on the single application database only, so in the first CI run both
+      # suites died with:
+      #
+      #   1044 Access denied ... to database 'wz_test_migrator_retry'
+      #
+      # The local MariaDB run did not hit this: it ran as root, which is exactly
+      # the kind of local-only success that hides a CI-only failure.
+      #
+      # The grant below is deliberately narrow: the wz_test_ scratch-database
+      # pattern and nothing else. It was verified empirically on MariaDB
+      # 10.11.14, where a database-scoped wildcard grant does permit
+      # CREATE DATABASE, so no global CREATE privilege is granted here. It runs
+      # only against the disposable service container, which is created and
+      # destroyed with this job, and it grants nothing on any non-disposable
+      # database.
+      - name: Grant the test user permission for its scratch databases
+        run: |
+          set -euo pipefail
+
+          # The root password travels via MYSQL_PWD, never on the command line,
+          # so it cannot appear in a process listing or a failure message.
+          MYSQL_PWD="${CI_DB_ROOT_PASSWORD}" mysql -h 127.0.0.1 -P 3306 -u root <<'SQL'
+          GRANT ALL PRIVILEGES ON `wz_test\_%`.* TO 'wz_ci_user'@'%';
+          FLUSH PRIVILEGES;
+          SQL
+
+          echo 'Granted the application user privileges on the wz_test_ scratch-database pattern only.'
+
+      - name: Run the aggregate regression suite
+        run: |
+          set -euo pipefail
+
+          printf 'Runner : sh scripts/test/run.sh\n'
+          printf 'Engine : %s\n' "${{ matrix.engine-label }}"
+
+          set +e
+          sh scripts/test/run.sh 2>&1 | tee test-output.log
+          rc=${PIPESTATUS[0]}
+          set -e
+
+          printf '\nRunner exit code: %s (0=pass, 1=fail or unresolved known-gap)\n' "$rc"
+          exit "$rc"
+
+      - name: Upload test output
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-output-${{ matrix.engine }}
+          path: test-output.log
+          retention-days: 90
+          if-no-files-found: warn
 
   dependency-audit:
     name: Dependency audit and SBOM (PHP 8.2)

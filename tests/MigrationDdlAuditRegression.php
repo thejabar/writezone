@@ -39,6 +39,27 @@ function record(string $id, string $scenario, bool $pass, array $detail): void
         'detail' => $detail,
     ];
     echo '[' . ($pass ? 'PASS' : 'FAIL') . '] ' . $id . ' ' . $scenario . PHP_EOL;
+
+    // WZ-23: a failing assertion must state WHY. The payload each case builds was
+    // discarded on failure, so DDL-14 reported a bare "[FAIL]" on the Linux runner
+    // with no indication of which arm failed or what the auditor actually returned.
+    if ($pass) {
+        return;
+    }
+    foreach ($detail as $key => $value) {
+        if (is_array($value)) {
+            $value = json_encode($value, JSON_UNESCAPED_SLASHES);
+        } elseif (is_bool($value)) {
+            $value = $value ? 'true' : 'false';
+        } elseif ($value === null) {
+            $value = 'null';
+        }
+        $value = (string) $value;
+        if (strlen($value) > 800) {
+            $value = substr($value, 0, 800) . '...[' . strlen($value) . ' bytes total]';
+        }
+        echo '      ' . $key . ': ' . $value . PHP_EOL;
+    }
 }
 
 try {
@@ -229,15 +250,36 @@ try {
     // distinct. The pre-13F code cast a failed read and a 0-byte file to the same '' and
     // reported both as 'unreadable', which for a safety audit is the wrong direction: an
     // unreadable migration must be flagged, an intentionally empty one must not be called
-    // unreadable. A directory path is used for the read-failure case because
-    // file_get_contents() on a directory returns false on this platform.
+    // unreadable.
+    //
+    // WZ-23: the read-failure FIXTURE was platform-dependent, which is why DDL-14 passed
+    // on Windows and failed on the Linux CI runner. auditFile() decides with
+    // `$readFailed = @file_get_contents($file) === false`, and a DIRECTORY path does not
+    // produce false everywhere. Measured under Linux PHP on this repository:
+    //     directory, mode 0700 -> ''      read_failed = false -> classified 'empty'
+    //     directory, mode 0000 -> false   read_failed = true  -> 'unreadable'
+    //     missing path        -> false
+    // On Windows fopen() on a directory fails outright, so the single-arm fixture happened
+    // to work there - and on Linux it silently proved the OPPOSITE of what it claimed: an
+    // entry that cannot be read is reported as an empty, idempotent, safe file. A read
+    // failure that only manifests on one OS is not a test of the auditor. Both arms are
+    // asserted below, and the observed raw read value is reported so any future divergence
+    // is visible rather than silent.
     $zeroByte = $runDir . '/zero_byte.php';
     file_put_contents($zeroByte, '');
     $dirPath = $runDir . '/a_directory_named_like_a_migration.php';
     @mkdir($dirPath, 0700, true);
+    @chmod($dirPath, 0000);
+    $rawDirectory = @file_get_contents($dirPath);
+    $unreadable = MigrationDdlAuditor::auditFile($dirPath);
+    // Restore before the finally-block cleanup removes the run directory.
+    @chmod($dirPath, 0700);
+
+    $missingPath = $runDir . '/no_such_migration.php';
+    $rawMissing = @file_get_contents($missingPath);
+    $missing = MigrationDdlAuditor::auditFile($missingPath);
 
     $zero = MigrationDdlAuditor::auditFile($zeroByte);
-    $unreadable = MigrationDdlAuditor::auditFile($dirPath);
 
     record('DDL-13', 'A genuinely 0-byte file is classified empty, not unreadable', $zero['classification'] === 'empty'
         && $zero['read_failed'] === false
@@ -248,10 +290,22 @@ try {
     ]);
     record('DDL-14', 'A path that cannot be read is classified unreadable and is never idempotent', $unreadable['classification'] === 'unreadable'
         && $unreadable['read_failed'] === true
-        && $unreadable['idempotent'] === false, [
-        'classification' => $unreadable['classification'],
-        'read_failed' => $unreadable['read_failed'],
-        'idempotent' => $unreadable['idempotent'],
+        && $unreadable['idempotent'] === false
+        && $missing['classification'] === 'unreadable'
+        && $missing['read_failed'] === true
+        && $missing['idempotent'] === false, [
+        'directory_arm' => [
+            'classification' => $unreadable['classification'],
+            'read_failed' => $unreadable['read_failed'],
+            'idempotent' => $unreadable['idempotent'],
+            'raw_file_get_contents' => var_export($rawDirectory, true),
+        ],
+        'missing_path_arm' => [
+            'classification' => $missing['classification'],
+            'read_failed' => $missing['read_failed'],
+            'idempotent' => $missing['idempotent'],
+            'raw_file_get_contents' => var_export($rawMissing, true),
+        ],
     ]);
 } catch (Throwable $e) {
     // WZ-RELEASE-13F (R13D-37): exactly one status per exception.

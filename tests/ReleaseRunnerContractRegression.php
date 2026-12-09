@@ -33,6 +33,27 @@ function record(string $id, string $scenario, bool $pass, array $detail): void
         'detail' => $detail,
     ];
     echo '[' . ($pass ? 'PASS' : 'FAIL') . '] ' . $id . ' ' . $scenario . PHP_EOL;
+
+    // WZ-23: print WHY on failure. Same defect as the sibling suites: the payload
+    // each case builds was discarded, so a blocked or failing runner contract
+    // reported a status and nothing else.
+    if ($pass) {
+        return;
+    }
+    foreach ($detail as $key => $value) {
+        if (is_array($value)) {
+            $value = json_encode($value, JSON_UNESCAPED_SLASHES);
+        } elseif (is_bool($value)) {
+            $value = $value ? 'true' : 'false';
+        } elseif ($value === null) {
+            $value = 'null';
+        }
+        $value = (string) $value;
+        if (strlen($value) > 800) {
+            $value = substr($value, 0, 800) . '...[' . strlen($value) . ' bytes total]';
+        }
+        echo '      ' . $key . ': ' . $value . PHP_EOL;
+    }
 }
 
 /**
@@ -69,6 +90,28 @@ function findPosixShell(): ?string
             }
         }
     }
+
+    // WZ-23: the lookup above probed ONLY Windows locations (Git-Bash under
+    // Program Files, then `where bash`, a Windows-only command). On the Linux CI
+    // runner none of those resolve, so this suite reported BLOCKED there and the
+    // runner's exit-code contract was never exercised outside a Windows desktop -
+    // a suite that cannot run on the platform CI actually uses is not coverage.
+    // run.sh is #!/bin/sh and resolves php from PATH, so it is portable; this
+    // lookup was the only thing that was not. Appended after the Windows probes
+    // so a Windows host still takes the Git-Bash path unchanged.
+    foreach (['/bin/sh', '/bin/bash', '/usr/bin/sh', '/usr/bin/bash', '/usr/local/bin/bash'] as $candidate) {
+        if (is_file($candidate) && is_executable($candidate)) {
+            return $candidate;
+        }
+    }
+    $found = @shell_exec('command -v sh 2>/dev/null');
+    if (is_string($found)) {
+        $line = trim(explode("\n", trim($found))[0] ?? '');
+        if ($line !== '' && is_file($line)) {
+            return $line;
+        }
+    }
+
     return null;
 }
 

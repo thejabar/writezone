@@ -49,6 +49,31 @@ function record(string $id, string $scenario, bool $pass, array $detail): void
         'detail' => $detail,
     ];
     echo '[' . ($pass ? 'PASS' : 'FAIL') . '] ' . $id . ' ' . $scenario . PHP_EOL;
+
+    // WZ-23: a failing assertion must state WHY. Every layer-2 case builds a full
+    // diagnostic payload (child exit code, captured stdout/stderr, per-field values)
+    // and it was previously discarded, so a CI run printed "[FAIL] MTS-10 ..." and
+    // nothing else - the payload existed precisely for the cases that failed. That
+    // is what stalled the diagnosis of the Linux runner. Print it, and only for
+    // failures: a passing suite stays quiet.
+    if ($pass) {
+        return;
+    }
+    foreach ($detail as $key => $value) {
+        if (is_array($value)) {
+            $value = json_encode($value, JSON_UNESCAPED_SLASHES);
+        } elseif (is_bool($value)) {
+            $value = $value ? 'true' : 'false';
+        } elseif ($value === null) {
+            $value = 'null';
+        }
+        $value = (string) $value;
+        // Long captured output is truncated, never truncated-without-saying-so.
+        if (strlen($value) > 800) {
+            $value = substr($value, 0, 800) . '...[' . strlen($value) . ' bytes total]';
+        }
+        echo '      ' . $key . ': ' . $value . PHP_EOL;
+    }
 }
 
 /**

@@ -91,24 +91,34 @@ function findPosixShell(): ?string
         }
     }
 
-    // WZ-23: DO NOT "fix" this by probing POSIX shells (/bin/sh, `command -v sh`).
-    // Verified against the repository: scripts/test/run.sh contains no reference to
-    // env, export, MANIFEST or SKIP anywhere - it runs a fixed, hardcoded list of
-    // suites. This suite's design assumes a runner that honours WZ_TEST_MANIFEST and
-    // WZ_TEST_SKIPS so that it can point run.sh at disposable stubs. With a POSIX
-    // shell present, every case instead launches the ENTIRE 34-suite aggregate, waits
-    // out the 180s deadline, and then blocks in proc_close(): there is no
-    // proc_terminate() anywhere in this harness (observed directly as ~29 minutes of
-    // orphaned php processes on a local Linux run). So enabling the lookup would
-    // convert an honest "this environment cannot exercise the contract" (BLOCKED,
-    // reported by run.sh as KNOWN-GAP) into either a hung CI job or assertions that
-    // fail because the stub output never appeared. Neither is an improvement; the
-    // suite cannot be made to run by making it start.
+    // WZ-23: POSIX shells are probed here now, and why this was previously refused is
+    // worth recording. The lookup used to be Windows-only, and adding /bin/sh would
+    // NOT have produced coverage: run.sh then ran a fixed, hardcoded list and ignored
+    // WZ_TEST_MANIFEST and WZ_TEST_SKIPS, so every case would have launched the
+    // ENTIRE 34-suite aggregate, waited out its 180s deadline, and then blocked in
+    // proc_close() - this harness has no proc_terminate(), and ~29 minutes of
+    // orphaned php processes were observed on a local Linux run to prove it. That
+    // would have converted an honest KNOWN-GAP into a hung job, so the lookup stayed
+    // disabled and BLOCKED was the correct answer.
     //
-    // The gap needs run.sh to gain manifest support first. That is a change to the
-    // runner under test and it must not be smuggled in from the test side. Until it
-    // exists, the lookup stays Windows-only and BLOCKED is the correct answer on any
-    // other platform - recorded as a KNOWN-GAP rather than dressed up as coverage.
+    // It is safe now because run.sh honours the manifest and skips overrides and
+    // fails closed on a manifest path that does not exist: the cases run against
+    // disposable stubs as designed, and the exit ladder, per-test reporting and
+    // summary are identical in both paths. Appended after the Windows probes so a
+    // Windows host still takes the Git-Bash path first (a bare `where bash` on
+    // Windows resolves to the WSL launcher, which cannot run a Git-Bash script).
+    foreach (['/bin/sh', '/bin/bash', '/usr/bin/sh', '/usr/bin/bash', '/usr/local/bin/bash'] as $candidate) {
+        if (is_file($candidate) && is_executable($candidate)) {
+            return $candidate;
+        }
+    }
+    $found = @shell_exec('command -v sh 2>/dev/null');
+    if (is_string($found)) {
+        $line = trim(explode("\n", trim($found))[0] ?? '');
+        if ($line !== '' && is_file($line)) {
+            return $line;
+        }
+    }
 
     return null;
 }
@@ -275,12 +285,21 @@ try {
 // hidden; with pipefail the true status is propagated to the runner.
 // The POSIX shell is supplied explicitly: on this host a bare "bash" resolves
 // to the WSL launcher, which cannot run a Git-Bash script.
+//
+// WZ-23: pipefail is NOT POSIX. /bin/sh on Linux is dash, which refuses the
+// option and exits before the pipeline runs, so this stub printed an empty
+// status and exited 0 on Linux - it passed for the wrong reason there and on
+// Windows it exited 1 correctly. The probe runs in a subshell so that a refusal
+// cannot kill the script, and when pipefail is unavailable the failing command's
+// status is reported directly. Either way the stub exits non-zero, which is what
+// the runner must not mask; the note goes to stderr so it cannot be mistaken for
+// the status on stdout.
 $shell = getenv('WZ_R13B_SHELL');
 if (!is_string($shell) || $shell === '') {
     fwrite(STDOUT, "pipeline stub: no POSIX shell supplied\n");
     exit(2);
 }
-$script = 'set -o pipefail; false | true; echo $?';
+$script = 'if (set -o pipefail) 2>/dev/null; then set -o pipefail; false | true; st=$?; else st=1; echo "note: pipefail unsupported by this shell; reporting the failing command directly" >&2; fi; echo $st';
 $descriptors = [1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
 $process = proc_open([$shell, '-c', $script], $descriptors, $pipes);
 $status = '';

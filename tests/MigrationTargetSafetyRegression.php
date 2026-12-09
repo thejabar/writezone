@@ -112,12 +112,25 @@ function runMigrate(array $envOverrides, string $command): array
     stream_set_blocking($pipes[2], false);
     $stdout = '';
     $stderr = '';
+    $exit = -1;
+    $source = 'deadline-expired';
     $deadline = microtime(true) + 60;
     while (microtime(true) < $deadline) {
         $stdout .= (string) stream_get_contents($pipes[1]);
         $stderr .= (string) stream_get_contents($pipes[2]);
         $info = proc_get_status($process);
+        $lastStatus = $info;
         if (!$info['running']) {
+            // WZ-23: take the exit code from the SAME call that observed the child
+            // terminate. This call previously ran and its result was thrown away,
+            // and the status was then read a SECOND time after the pipes were
+            // closed. On the GitHub Ubuntu runner that second read returned
+            // exitcode=-1 for a child that had exited normally (running=false,
+            // signaled=false, termsig=0) while the first observation was the one
+            // that held the status. Reading it twice was the bug: the observation
+            // is the only reliable moment, so it must not be discarded.
+            $exit = (int) ($info['exitcode'] ?? -1);
+            $source = $exit === -1 ? 'proc_get_status(exited, exitcode=-1)' : 'proc_get_status';
             break;
         }
         usleep(20000);
@@ -129,21 +142,22 @@ function runMigrate(array $envOverrides, string $command): array
             fclose($pipe);
         }
     }
-    $status = proc_get_status($process);
-    $exit = (int) ($status['exitcode'] ?? -1);
-    $source = 'proc_get_status';
+    // WZ-23: do NOT re-read the status here. Reading it a second time, after the
+    // pipes were closed, is precisely what returned exitcode=-1 for a child that
+    // had exited normally on the GitHub Ubuntu runner (run #31: running=false,
+    // signaled=false, termsig=0, exitcode=-1). The observation above is kept
+    // instead; this block is reached only when the loop expired with the child
+    // still running, or when the observation itself reported -1.
+    $status = is_array($lastStatus ?? null) ? $lastStatus : [];
 
-    // WZ-23: exitcode -1 is ambiguous, and relying on it alone is what made every
-    // exit-code assertion fail on the Linux CI runner while passing on Windows and
-    // under WSL PHP 8.3. PHP returns -1 both while the child is still running and
-    // when the child has terminated but its status has not been reaped. On the
-    // GitHub Ubuntu runner (PHP 8.2.36) the child completed in ~60ms with complete
-    // and correct stdout/stderr - proved by the diagnostics now printed on failure
-    // - and this read still returned -1. proc_close() performs the actual wait and
-    // returns the termination status, which is the only source that agrees across
-    // all three platforms. The child has already produced all of its output by
-    // this point, so the wait returns immediately; the bound is only so that a
-    // genuinely hung child cannot hang the suite silently.
+    // WZ-23: exitcode -1 is ambiguous: PHP returns it both while the child is still
+    // running and when the child has terminated but has not been reaped. It is
+    // reached here only when the loop above expired with the child still running,
+    // or when the observation itself reported -1. proc_close() performs the actual
+    // wait and returns the termination status, so it is the last resort. The child
+    // has already produced all of its output by this point, so the wait returns
+    // immediately; the bound exists only so a genuinely hung child cannot hang the
+    // suite silently.
     if ($exit === -1) {
         $bound = microtime(true) + 10;
         while (microtime(true) < $bound) {

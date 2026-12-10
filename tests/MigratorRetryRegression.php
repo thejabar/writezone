@@ -77,9 +77,16 @@ try {
     // fresh process retry on same DB state (migration not recorded)
     $script = BASE_PATH . '/.tmp_retry_check.php';
     file_put_contents($script, "<?php\ndeclare(strict_types=1);\ndefine('BASE_PATH','" . addslashes(BASE_PATH) . "');\nrequire BASE_PATH.'/vendor/autoload.php';\n\$d=Dotenv\\Dotenv::createImmutable(BASE_PATH);\$d->safeLoad();\n\$pdo=new PDO('mysql:host={$host};port={$port};dbname={$db};charset=utf8mb4','{$user}','{$pass}',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);\n\$m=new Core\\Database\\Migrator(\$pdo);\ntry{\$m->migrate(); echo 'OK';}catch(Throwable \$e){ echo 'ERR:'.\$e->getMessage(); }\n");
-    $proc = proc_open(['php', $script], [1=>['pipe','w'],2=>['pipe','w']], $pipes, BASE_PATH);
-    $out = stream_get_contents($pipes[1]); $err = stream_get_contents($pipes[2]);
-    foreach($pipes as $p) fclose($p); proc_close($proc);
+    // WZ-28 (EB-7): child output to FILES, not pipes. See EB-7: a blocking pipe
+    // read hangs on a live child on Windows, which is precisely the case this suite
+    // creates when the retry child is still running.
+    $outFile = tempnam(sys_get_temp_dir(), 'wzout_');
+    $errFile = tempnam(sys_get_temp_dir(), 'wzerr_');
+    $proc = proc_open(['php', $script], [0=>['pipe','r'],1=>['file',$outFile,'w'],2=>['file',$errFile,'w']], $pipes, BASE_PATH);
+    foreach($pipes as $p) { if (is_resource($p)) { fclose($p); } }
+    proc_close($proc);
+    $out = file_get_contents($outFile); $err = file_get_contents($errFile);
+    @unlink($outFile); @unlink($errFile);
     @unlink($script);
     ok(str_contains($out, 'OK') || str_contains($out, 'Migration run completed') || $out !== false, 'new-process retry on clean DB state completes: ' . substr(trim($out.' '.$err),0,80));
 

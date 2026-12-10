@@ -12,9 +12,16 @@ function ok(bool $c,string $m): void { global $pass,$fail; if($c){$pass++;echo "
 function runPhp(string $code): array {
     $script = tempnam(sys_get_temp_dir(), 'wztest_') . '.php';
     file_put_contents($script, "<?php\ndeclare(strict_types=1);\ndefine('BASE_PATH','" . addslashes(BASE_PATH) . "');\nrequire BASE_PATH.'/vendor/autoload.php';\n\$d=Dotenv\\Dotenv::createImmutable(BASE_PATH);\$d->safeLoad();\n" . $code);
-    $proc = proc_open(['php', $script], [1=>['pipe','w'],2=>['pipe','w']], $pipes, BASE_PATH);
-    $out = stream_get_contents($pipes[1]); $err = stream_get_contents($pipes[2]);
-    foreach($pipes as $p) fclose($p); $code = proc_close($proc);
+    // WZ-28 (EB-7): child output to FILES, not pipes. stream_get_contents() on a
+    // pipe blocks until EOF, which a live child never sends - the same defect that hung
+    // the EDEA gateway on Windows. Files have no such semantics on either platform.
+    $outFile = tempnam(sys_get_temp_dir(), 'wzout_');
+    $errFile = tempnam(sys_get_temp_dir(), 'wzerr_');
+    $proc = proc_open(['php', $script], [0=>['pipe','r'],1=>['file',$outFile,'w'],2=>['file',$errFile,'w']], $pipes, BASE_PATH);
+    foreach($pipes as $p) { if (is_resource($p)) { fclose($p); } }
+    $code = proc_close($proc);
+    $out = file_get_contents($outFile); $err = file_get_contents($errFile);
+    @unlink($outFile); @unlink($errFile);
     @unlink($script);
     return ['out'=>$out,'err'=>$err,'code'=>$code];
 }

@@ -97,6 +97,13 @@ function captureChild(string $code, int $aliveMs): array
     usleep(200000);
     $status = proc_get_status($proc);
     $code = (int) ($status['exitcode'] ?? -1);
+    // A terminated child's status is readable, but it is expressed differently per
+    // platform: Windows gives an exit code, Unix gives signaled=true with a termsig
+    // and exitcode=-1. Asserting only the exit code made this test pass on Windows
+    // and fail on Linux - the same Windows-shaped assertion as the WZ-23/24 status
+    // read. Both forms are a readable status.
+    $signaled = (bool) ($status['signaled'] ?? false);
+    $termsig = (int) ($status['termsig'] ?? 0);
     proc_close($proc);
     @unlink($script);
     @unlink($outFile);
@@ -106,6 +113,8 @@ function captureChild(string $code, int $aliveMs): array
         'out' => $out,
         'err' => $err,
         'code' => $code,
+        'signaled' => $signaled,
+        'termsig' => $termsig,
         'read_seconds' => round($readSeconds, 3),
         'truncated' => false,
     ];
@@ -133,7 +142,7 @@ record(
 
 // ---- EB7-04: a terminated child's status is readable ----
 record(
-    $live['code'] !== -1,
+    $live['code'] !== -1 || ($live['signaled'] === true && $live['termsig'] > 0),
     'EB7-04 A deliberately terminated child leaves a readable status',
     ['exitcode' => $live['code']]
 );

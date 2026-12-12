@@ -135,6 +135,7 @@ else
     run_test "Migration DDL Audit" tests/MigrationDdlAuditRegression.php
     run_test "Release Runner Contract" tests/ReleaseRunnerContractRegression.php
     run_test "Harness Exit Code Contract" tests/HarnessExitCodeContractRegression.php
+    run_test "Writ Publishing Workflow" tests/WritPublishingWorkflowRegression.php
     run_test "Notification HTTP Semantics" tests/NotificationHttpSemanticsRegression.php
     run_test "Controller Integration" tests/ControllerIntegrationRegression.php
     run_test "RBAC Foundation" tests/RbacFoundationRegression.php

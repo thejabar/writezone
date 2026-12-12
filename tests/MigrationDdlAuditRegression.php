@@ -78,14 +78,15 @@ try {
         '2026_09_22_000000_writezone_baseline',
         '2026_11_28_000001_rbac_foundation',
         '2026_11_29_000001_rbac_scope_uniqueness',
+        '2026_12_12_000001_writ_publishing_workflow',
         '2025_01_01_000000_create_migrations_table',
         '2025_01_01_000001_create_users_table',
         '2025_01_01_000002_create_writs_table',
     ];
     $meta = MigrationDdlAuditor::auditDirectoryMeta($root . '/database/migrations');
     record('DDL-01', 'The auditor reports every committed migration file', $names === $expectNames
-        && $meta['discovered_file_count'] === 7
-        && $meta['audited_file_count'] === 6
+        && $meta['discovered_file_count'] === 8
+        && $meta['audited_file_count'] === 7
         && count($meta['excluded_files']) === 1
         && $meta['excluded_files'][0]['reason'] === 'interface declaration, not a migration'
         && count($meta['excluded_from_migrator']) === 3, [

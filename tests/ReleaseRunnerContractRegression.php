@@ -82,11 +82,17 @@ function findPosixShell(): ?string
             return $candidate;
         }
     }
-    $found = shell_exec('where bash 2>nul');
-    if (is_string($found)) {
-        foreach (preg_split('/\r\n|\r|\n/', trim($found)) ?: [] as $line) {
-            if ($line !== '' && is_file($line)) {
-                return $line;
+    // WZ-32: this used to be `shell_exec('where bash 2>nul')`. Under cmd.exe that is a
+    // device redirect and creates nothing; under the POSIX shell the aggregate runner
+    // uses, `nul` is an ordinary filename, so the redirect created a file literally
+    // named `nul` in the working tree on every run. A PHP-native scan of PATH produces
+    // the same answer, creates nothing, and behaves identically on every shell.
+    $path = (string) (getenv('PATH') ?: '');
+    foreach (($path === '' ? [] : explode(PATH_SEPARATOR, $path)) as $dir) {
+        foreach (['bash.exe', 'bash'] as $binary) {
+            $candidate = rtrim($dir, '/\\') . DIRECTORY_SEPARATOR . $binary;
+            if (is_file($candidate)) {
+                return $candidate;
             }
         }
     }

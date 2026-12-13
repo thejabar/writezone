@@ -164,6 +164,8 @@ class Writ extends Model
         $stmt = $pdo->prepare(
             self::authorSelect() . "
             WHERE w.content LIKE :query ESCAPE '\\\\'
+              AND w.status = 'published'
+              AND w.visibility = 'public'
             ORDER BY w.created_at DESC
             LIMIT 20
         "

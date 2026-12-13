@@ -60,4 +60,35 @@ class FollowController
             '/@' . $targetUser->handle
         );
     }
+
+    /**
+     * WZ-35: unfollow is the other half of a relationship. Without it a follow is
+     * permanent and the only remedy is a direct database edit, which is exactly
+     * the kind of gap that leaves a feature half-built.
+     *
+     * Unfollowing is idempotent: unfollowing a user you do not follow is a no-op,
+     * not an error, because a double-submit or a stale tab must not surface a
+     * failure to the user for work that is already in the requested state.
+     */
+    public function unfollow(
+        Request $request,
+        string $id
+    ): void {
+
+        $targetUser = User::find((int) $id);
+
+        if (! $targetUser) {
+            Response::redirect('/');
+            return;
+        }
+
+        Follow::deleteWhere([
+            'follower_id'  => (int) Auth::id(),
+            'following_id' => (int) $targetUser->id,
+        ]);
+
+        Response::redirect(
+            '/@' . $targetUser->handle
+        );
+    }
 }

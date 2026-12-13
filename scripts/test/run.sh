@@ -135,7 +135,9 @@ else
     run_test "Migration DDL Audit" tests/MigrationDdlAuditRegression.php
     run_test "Release Runner Contract" tests/ReleaseRunnerContractRegression.php
     run_test "Harness Exit Code Contract" tests/HarnessExitCodeContractRegression.php
-    run_test "Community Platform" tests/CommunityPlatformRegression.php
+    run_test "Q&A Engine" tests/QaEngineRegression.php
+run_test "Discussion Engine" tests/DiscussionEngineRegression.php
+run_test "Community Platform" tests/CommunityPlatformRegression.php
 run_test "Multi-Domain Journey - Creator, Follow, Discovery" tests/MultiDomainJourneyRegression.php
 run_test "Vertical Slice - Publishing Journey" tests/VerticalSlicePublishingJourneyRegression.php
 run_test "Writ Publishing Workflow" tests/WritPublishingWorkflowRegression.php

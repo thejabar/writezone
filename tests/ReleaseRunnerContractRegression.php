@@ -445,6 +445,12 @@ PHP
         $shimDir . '/php',
         "#!/bin/sh\necho 'shim: php is unavailable'\nexit 127\n"
     );
+    // WZ-33: the shim MUST be executable or the PATH lookup skips it and the REAL
+    // php runs, which makes this case assert the opposite of what it claims.
+    // Confirmed empirically on Linux: without the bit "REAL PHP RAN"; with it the
+    // shim wins. On Windows chmod is a no-op and the .cmd shim is used instead, so
+    // this is safe on both platforms and fails CI #43/#44 without it.
+    @chmod($shimDir . '/php', 0755);
     $manifest = writeManifest(
         $runDir . '/manifest-missing-command.txt',
         ['Command Missing' => toPosixPath($passStub)]

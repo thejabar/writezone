@@ -26,13 +26,26 @@ class Writ extends Model
         ";
     }
 
+    /**
+     * The public timeline of published writs.
+     *
+     * WZ-38: this method previously had no WHERE clause at all, so the home feed
+     * returned drafts, archived writs, unlisted ones and private ones to every
+     * visitor of the site. The status and visibility columns were added by the
+     * publishing workflow after this method was written and were never wired in
+     * here, which is the same class of defect as the search() visibility gap
+     * fixed in WZ-34. A LIMIT bounds the result too.
+     */
     public static function feed(): array
     {
         $pdo = Connection::getInstance();
 
         $stmt = $pdo->query(
             self::authorSelect() . "
+            WHERE w.status = 'published'
+              AND w.visibility = 'public'
             ORDER BY w.created_at DESC
+            LIMIT 200
         "
         );
 

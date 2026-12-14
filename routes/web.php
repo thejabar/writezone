@@ -356,6 +356,270 @@ return static function (Router $router): void {
         ]);
 
     /**
+     * WZ-41: discussions.
+     *
+     * DiscussionService has existed since WZ-37 with threaded replies, visibility
+     * enforced in SQL on every read and ownership enforced on every mutation, and
+     * had no interface. Visibility is decided by the service; this router does not
+     * carry a visibility decision of its own.
+     */
+    $router
+        ->get('/discussions', [
+            DiscussionController::class,
+            'index',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit'])
+        ->get('/discussions/create', [
+            DiscussionController::class,
+            'createForm',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/discussions', [
+            DiscussionController::class,
+            'store',
+        ]);
+
+    $router
+        ->get('/discussions/{id:[1-9][0-9]*}', [
+            DiscussionController::class,
+            'show',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/discussions/{id:[1-9][0-9]*}/reply', [
+            DiscussionController::class,
+            'reply',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit'])
+        ->get('/discussions/{id:[1-9][0-9]*}/edit', [
+            DiscussionController::class,
+            'editForm',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/discussions/{id:[1-9][0-9]*}', [
+            DiscussionController::class,
+            'update',
+        ]);
+
+    // Community-scoped discussion listing and creation.
+    $router
+        ->get('/communities/{id:[1-9][0-9]*}/discussions', [
+            DiscussionController::class,
+            'index',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit'])
+        ->get('/communities/{id:[1-9][0-9]*}/discussions/create', [
+            DiscussionController::class,
+            'createForm',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/communities/{id:[1-9][0-9]*}/discussions', [
+            DiscussionController::class,
+            'store',
+        ]);
+
+    /**
+     * WZ-41: questions and answers.
+     *
+     * QaService has existed since WZ-37 with questions, answers, accepted answers
+     * and question followers, and had no interface. Accepting an answer is
+     * authorised in the service against the question's author, not here.
+     */
+    $router
+        ->get('/questions', [
+            QaController::class,
+            'index',
+        ]);
+
+    $router
+        ->get('/questions/unanswered', [
+            QaController::class,
+            'unanswered',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit'])
+        ->get('/questions/create', [
+            QaController::class,
+            'createForm',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/questions', [
+            QaController::class,
+            'store',
+        ]);
+
+    $router
+        ->get('/questions/{id:[1-9][0-9]*}', [
+            QaController::class,
+            'show',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/questions/{id:[1-9][0-9]*}/answer', [
+            QaController::class,
+            'answer',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/questions/{id:[1-9][0-9]*}/accept', [
+            QaController::class,
+            'accept',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/questions/{id:[1-9][0-9]*}/follow', [
+            QaController::class,
+            'follow',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit'])
+        ->get('/questions/{id:[1-9][0-9]*}/edit', [
+            QaController::class,
+            'editForm',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/questions/{id:[1-9][0-9]*}', [
+            QaController::class,
+            'update',
+        ]);
+
+    // Community-scoped questions.
+    $router
+        ->get('/communities/{id:[1-9][0-9]*}/questions', [
+            QaController::class,
+            'index',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit'])
+        ->get('/communities/{id:[1-9][0-9]*}/questions/create', [
+            QaController::class,
+            'createForm',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/communities/{id:[1-9][0-9]*}/questions', [
+            QaController::class,
+            'store',
+        ]);
+
+    /**
+     * WZ-41: communities.
+     *
+     * CommunityService has existed since WZ-36 with membership, roles, requests,
+     * approval and a visibility decision, and had no interface. Every read goes
+     * through the service, which already filters in SQL, and the profile is
+     * resolved through canSee() before anything is rendered: this router does not
+     * carry a visibility decision of its own.
+     */
+    $router
+        ->get('/communities', [
+            CommunityController::class,
+            'index',
+        ]);
+
+    $router
+        ->middleware(['auth'])
+        ->get('/communities/create', [
+            CommunityController::class,
+            'createForm',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/communities', [
+            CommunityController::class,
+            'store',
+        ]);
+
+    $router
+        ->get('/communities/{id:[1-9][0-9]*}', [
+            CommunityController::class,
+            'show',
+        ]);
+
+    $router
+        ->middleware(['auth'])
+        ->get('/communities/{id:[1-9][0-9]*}/edit', [
+            CommunityController::class,
+            'editForm',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/communities/{id:[1-9][0-9]*}', [
+            CommunityController::class,
+            'update',
+        ]);
+
+    // Membership actions. Each one re-checks authority in the service; a route
+    // carrying 'auth' is not the authorisation decision.
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/communities/{id:[1-9][0-9]*}/join', [
+            CommunityController::class,
+            'join',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/communities/{id:[1-9][0-9]*}/leave', [
+            CommunityController::class,
+            'leave',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/communities/{id:[1-9][0-9]*}/approve', [
+            CommunityController::class,
+            'approve',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/communities/{id:[1-9][0-9]*}/reject', [
+            CommunityController::class,
+            'reject',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/communities/{id:[1-9][0-9]*}/role', [
+            CommunityController::class,
+            'setRole',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/communities/{id:[1-9][0-9]*}/remove', [
+            CommunityController::class,
+            'removeMember',
+        ]);
+
+    /**
      * WZ-38: reacting to content. The kind is a request value, so it is
      * validated in the controller; the route carries the same auth, CSRF and
      * rate-limit boundary as the other state-changing routes.

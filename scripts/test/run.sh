@@ -150,6 +150,7 @@ run_test "Notification Centre" tests/NotificationCentreRegression.php
 run_test "Frontend Integration" tests/FrontendIntegrationRegression.php
 run_test "End-to-End Journeys" tests/EndToEndJourneyRegression.php
 run_test "Performance Baseline" tests/PerformanceBaselineRegression.php
+run_test "Community, Discussion and Q&A" tests/CommunityDiscussionQaIntegrationRegression.php
 run_test "Discussion Engine" tests/DiscussionEngineRegression.php
 run_test "Community Platform" tests/CommunityPlatformRegression.php
 run_test "Multi-Domain Journey - Creator, Follow, Discovery" tests/MultiDomainJourneyRegression.php

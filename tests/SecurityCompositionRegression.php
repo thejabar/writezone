@@ -46,6 +46,23 @@ $expectedPostRoutes = [
     '/report/{id}',
     '/moderation/{id}',
     '/unfollow/{id:[1-9][0-9]*}',
+    '/communities/{id:[1-9][0-9]*}',
+    '/communities/{id:[1-9][0-9]*}/join',
+    '/communities/{id:[1-9][0-9]*}/leave',
+    '/communities/{id:[1-9][0-9]*}/approve',
+    '/communities/{id:[1-9][0-9]*}/reject',
+    '/communities/{id:[1-9][0-9]*}/role',
+    '/communities/{id:[1-9][0-9]*}/remove',
+    '/discussions',
+    '/discussions/{id:[1-9][0-9]*}/reply',
+    '/discussions/{id:[1-9][0-9]*}',
+    '/communities/{id:[1-9][0-9]*}/discussions',
+    '/questions',
+    '/questions/{id:[1-9][0-9]*}/answer',
+    '/questions/{id:[1-9][0-9]*}/accept',
+    '/questions/{id:[1-9][0-9]*}/follow',
+    '/questions/{id:[1-9][0-9]*}',
+    '/communities/{id:[1-9][0-9]*}/questions',
     '/notifications/preferences',
     '/lab',
     '/lab/analyze',
@@ -71,8 +88,8 @@ foreach ($matches as $match) {
 }
 
 check_composition(
-    count($actualPostRoutes) === 23,
-    'Exactly 23 POST routes are registered'
+    count($actualPostRoutes) === 41,
+    'Exactly 41 POST routes are registered'
 );
 
 foreach ($expectedPostRoutes as $expectedRoute) {

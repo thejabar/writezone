@@ -114,6 +114,11 @@ final class DiscussionService
             "SELECT d.*, u.handle, u.display_name FROM discussions d
              INNER JOIN users u ON u.id = d.author_id
              WHERE d.id = :d AND d.status <> 'removed'
+                AND NOT EXISTS (
+                    SELECT 1 FROM moderated_subjects ms
+                    WHERE ms.subject_type = 'discussion' AND ms.subject_id = d.id
+                      AND ms.restricted = 1
+                )
                AND (
                    d.visibility = 'public'
                    OR (d.visibility = 'community' AND d.community_id IN (
@@ -157,6 +162,11 @@ final class DiscussionService
         $sql = "SELECT d.*, u.handle, u.display_name FROM discussions d
                 INNER JOIN users u ON u.id = d.author_id
                 WHERE d.status = 'open'
+                AND NOT EXISTS (
+                    SELECT 1 FROM moderated_subjects ms
+                    WHERE ms.subject_type = 'discussion' AND ms.subject_id = d.id
+                      AND ms.restricted = 1
+                )
                   AND (
                     d.visibility = 'public'
                     OR (d.visibility = 'community' AND d.community_id IN (

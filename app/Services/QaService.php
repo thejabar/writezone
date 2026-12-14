@@ -122,6 +122,11 @@ final class QaService
         $sql = "SELECT q.*, u.handle, u.display_name FROM questions q
                 INNER JOIN users u ON u.id = q.author_id
                 WHERE q.id = :d
+                AND NOT EXISTS (
+                    SELECT 1 FROM moderated_subjects ms
+                    WHERE ms.subject_type = 'question' AND ms.subject_id = q.id
+                      AND ms.restricted = 1
+                )
                   AND (:inc = 1 OR q.status <> 'removed')
                   AND (
                     q.visibility = 'public'
@@ -174,6 +179,11 @@ final class QaService
     {
         $pdo = Connection::getInstance();
         $sql = "SELECT q.* FROM questions q WHERE q.status <> 'removed'
+                AND NOT EXISTS (
+                    SELECT 1 FROM moderated_subjects ms
+                    WHERE ms.subject_type = 'question' AND ms.subject_id = q.id
+                      AND ms.restricted = 1
+                )
                  AND (q.visibility = 'public' OR q.author_id = :u)";
         $params = [':u' => $actingUserId];
         if ($topic !== null) {

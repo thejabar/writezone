@@ -237,6 +237,22 @@ return static function (Router $router): void {
             'follow',
         ]);
 
+    /**
+     * WZ-40: unfollow.
+     *
+     * FollowController::unfollow has existed since WZ-35, and no route exposed
+     * it, so a follow was permanent from the interface: the only way out was a
+     * direct database edit. Unfollowing is idempotent, because a double-submit
+     * or a stale tab must not surface a failure for work that is already in the
+     * requested state.
+     */
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/unfollow/{id:[1-9][0-9]*}', [
+            FollowController::class,
+            'unfollow',
+        ]);
+
     /*
     |--------------------------------------------------------------------------
     | Bookmarks
@@ -308,6 +324,35 @@ return static function (Router $router): void {
         ->post('/notifications/preferences', [
             NotificationController::class,
             'savePreferences',
+        ]);
+
+    /**
+     * WZ-40: the timelines.
+     *
+     * TimelineService has existed since WZ-38 Stage 4 with visibility,
+     * restriction and cursor pagination, and had no route. The switch decides
+     * whether the capability is available, so a disabled timeline is a 503 rather
+     * than an empty page that looks like a feature nobody used.
+     */
+    $router
+        ->middleware(['auth'])
+        ->get('/timeline', [
+            TimelineController::class,
+            'index',
+        ]);
+
+    $router
+        ->middleware(['auth'])
+        ->get('/timeline/following', [
+            TimelineController::class,
+            'following',
+        ]);
+
+    $router
+        ->middleware(['auth'])
+        ->get('/communities/{id:[1-9][0-9]*}/timeline', [
+            TimelineController::class,
+            'community',
         ]);
 
     /**

@@ -9,6 +9,8 @@
     $writ->content
 ) ?>
 </p>
+<?php require BASE_PATH . '/resources/views/partials/reactions.php'; ?>
+<?php require BASE_PATH . '/resources/views/partials/report-form.php'; ?>
 <hr>
 <?php if (
     \Core\Authentication\Auth::check()

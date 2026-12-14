@@ -46,14 +46,22 @@ use Core\Authentication\Auth;
             </button>
         </form>
     <?php else: ?>
-        <button
-            type="button"
-            disabled
-            class="btn-secondary"
+        <?php /* WZ-40: a dead "Following" button left a follow permanent from the
+                 interface. The action that actually leaves needs to be reachable. */ ?>
+        <form
+            method="POST"
+            action="/unfollow/<?= $user->id ?>"
+            data-confirm="Stop following this user?"
         >
-            <i class="fa-solid fa-user-check"></i>
-            Following
-        </button>
+            <?= csrf_field() ?>
+            <button
+                type="submit"
+                class="btn-secondary"
+            >
+                <i class="fa-solid fa-user-check"></i>
+                Following
+            </button>
+        </form>
     <?php endif; ?>
 <?php endif; ?>
 <?php if (empty($writs)): ?>

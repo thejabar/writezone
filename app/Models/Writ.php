@@ -61,6 +61,16 @@ class Writ extends Model
         return $stmt->fetchAll(PDO::FETCH_OBJ);
     }
 
+    /**
+     * A user's published public writs.
+     *
+     * WZ-40: this previously returned everything a user had ever written, so a
+     * profile page showed that user's drafts, their archived writs and their
+     * private ones to every visitor - the same class of defect as the feed and
+     * hashtag visibility gaps, and the reason the profile is another read
+     * surface that must enforce the rule. A moderated restriction is enforced
+     * here too, for the same reason.
+     */
     public static function byUser(
         int $userId
     ): array {
@@ -70,6 +80,13 @@ class Writ extends Model
         $stmt = $pdo->prepare(
             self::authorSelect() . "
             WHERE w.user_id = :user_id
+              AND w.status = 'published'
+              AND w.visibility = 'public'
+              AND NOT EXISTS (
+                  SELECT 1 FROM moderated_subjects ms
+                  WHERE ms.subject_type = 'writ' AND ms.subject_id = w.id
+                    AND ms.restricted = 1
+              )
             ORDER BY w.created_at DESC
         "
         );

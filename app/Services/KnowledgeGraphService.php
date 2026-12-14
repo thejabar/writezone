@@ -272,9 +272,12 @@ final class KnowledgeGraphService
                 continue;
             }
 
-            $before = self::existingId(
-                'writ', min($writId, $peerId),
-                'writ', max($writId, $peerId),
+            // One authority on direction: exists() normalises the pair the same
+            // way the insert does, so a re-derivation can never count an edge
+            // that the normalisation already stored under the other order.
+            $before = self::exists(
+                'writ', $writId,
+                'writ', $peerId,
                 self::SHARED_HASHTAG
             );
             $edgeId = self::link(
@@ -283,7 +286,7 @@ final class KnowledgeGraphService
                 self::SHARED_HASHTAG,
                 $actorId
             );
-            if ($edgeId !== null && $before === null) {
+            if ($edgeId !== null && $before === false) {
                 $added++;
             }
         }
@@ -295,6 +298,34 @@ final class KnowledgeGraphService
      * @return array<string,int> relation => number of edges the subject has, in
      *         both directions
      */
+    /**
+     * Whether this edge already exists, in either direction for a symmetric
+     * relation.
+     *
+     * This is the only other place that may normalise direction, and it goes
+     * through the same normalize() the insert goes through, so a caller can never
+     * hold a second opinion about which way round a symmetric edge is stored. An
+     * earlier version of deriveHashtagEdges ordered the pair itself with
+     * min()/max(), which disagrees with the string comparison in normalize() as
+     * soon as the two ids have different digit lengths, so a re-derivation then
+     * counted an edge that already existed.
+     */
+    public static function exists(
+        string $fromType,
+        int $fromId,
+        string $toType,
+        int $toId,
+        string $relation
+    ): bool {
+        self::assertRelation($relation);
+
+        [$fromType, $fromId, $toType, $toId] = self::normalize(
+            $fromType, $fromId, $toType, $toId, $relation
+        );
+
+        return self::existingId($fromType, $fromId, $toType, $toId, $relation) !== null;
+    }
+
     public static function counts(string $subjectType, int $subjectId): array
     {
         $stmt = Connection::getInstance()->prepare(

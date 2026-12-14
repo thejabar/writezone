@@ -191,6 +191,21 @@ try {
     );
 
     // ---- K10 deriving hashtag edges connects writs that share a topic ----------------------
+    // The test database is not fresh between runs, so any edge a previous run
+    // derived between these writs is removed first. Without this the assertion
+    // only holds on a clean database, which is exactly how a suite becomes
+    // flaky in one environment and green in another.
+    $deleted = $pdo->prepare(
+        'DELETE FROM knowledge_edges
+         WHERE relation = :r
+           AND ((from_type = :t AND from_id IN (:i1, :i2, :i3, :i4))
+             OR (to_type = :t2 AND to_id IN (:j1, :j2, :j3, :j4)))'
+    );
+    $deleted->execute([
+        ':r' => KnowledgeGraphService::SHARED_HASHTAG, ':t' => 'writ',
+        ':i1' => $a, ':i2' => $b, ':i3' => $c, ':i4' => $lonely,
+        ':t2' => 'writ', ':j1' => $a, ':j2' => $b, ':j3' => $c, ':j4' => $lonely,
+    ]);
     $added = KnowledgeGraphService::deriveHashtagEdges($a, (int) $author);
     $derived = $pdo->prepare(
         'SELECT from_id, to_id FROM knowledge_edges
@@ -290,6 +305,41 @@ try {
         ! isset($counts[KnowledgeGraphService::CITES]),
         'K16b', 'An unlinked relation is absent from the counts',
         ['counts' => $counts]
+    );
+
+    // ---- K17 the stored direction of a symmetric edge is one answer, not two -----------------------
+    // CI caught a bug here that a local database masked: normalisation by string
+    // comparison and by numeric order disagree once two ids have different
+    // digit lengths, so a re-derivation counted an edge that already existed.
+    // exists() is asserted in both directions against the row actually stored,
+    // which is the only authority on the answer.
+    $stored = $pdo->prepare(
+        'SELECT from_id, to_id FROM knowledge_edges
+         WHERE relation = :r AND from_type = :t AND to_type = :t2
+           AND ((from_id = :a AND to_id = :b) OR (from_id = :b2 AND to_id = :a2))
+         LIMIT 1'
+    );
+    $stored->execute([
+        ':r' => KnowledgeGraphService::SHARED_HASHTAG, ':t' => 'writ', ':t2' => 'writ',
+        ':a' => $a, ':b' => $b, ':b2' => $b, ':a2' => $a,
+    ]);
+    $edge = $stored->fetch(PDO::FETCH_ASSOC);
+    record(
+        is_array($edge)
+        && KnowledgeGraphService::exists('writ', $a, 'writ', $b, KnowledgeGraphService::SHARED_HASHTAG)
+        && KnowledgeGraphService::exists('writ', $b, 'writ', $a, KnowledgeGraphService::SHARED_HASHTAG)
+        && (int) $edge['from_id'] === min($a, $b)
+        && (int) $edge['to_id'] === max($a, $b),
+        'K17', 'A symmetric edge is stored in one direction and found from either end',
+        ['stored' => $edge, 'a' => $a, 'b' => $b]
+    );
+
+    // ---- K18 re-derivation agrees with that same answer ---------------------------------------------
+    $again = KnowledgeGraphService::deriveHashtagEdges($a, (int) $author);
+    record(
+        $again === 0,
+        'K18', 'A re-derivation adds nothing when the edge is already stored',
+        ['added_again' => $again]
     );
 } catch (Throwable $e) {
     record(false, 'K-EXCEPTION', 'Harness exception: ' . $e->getMessage(), [

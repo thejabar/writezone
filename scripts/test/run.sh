@@ -141,6 +141,7 @@ run_test "Notification Service" tests/NotificationServiceRegression.php
 run_test "Reaction Engine" tests/ReactionEngineRegression.php
 run_test "Timeline" tests/TimelineRegression.php
 run_test "Knowledge Graph" tests/KnowledgeGraphRegression.php
+run_test "Unified Search" tests/UnifiedSearchRegression.php
 run_test "Discussion Engine" tests/DiscussionEngineRegression.php
 run_test "Community Platform" tests/CommunityPlatformRegression.php
 run_test "Multi-Domain Journey - Creator, Follow, Discovery" tests/MultiDomainJourneyRegression.php

@@ -92,13 +92,15 @@ try {
     record($id2 !== null && $id2 !== $id1, 'E3', 'A different dedupe key records a new event');
 
     // ---- E4 pending events are visible ------------------------------------
-    $pending = $store->pending(100);
+    // Every pending event, not the newest page: the assertion is about this
+    // event's state, so it must not depend on how much history the table holds.
+    $pending = $store->pending(PHP_INT_MAX);
     $ids = array_column($pending, 'id');
     record(in_array($id1, $ids, true) && in_array($id2, $ids, true), 'E4', 'Pending events are retrievable');
 
     // ---- E5 a processed event leaves the pending set ------------------------
     record($store->markProcessed((int) $id1) === true, 'E5', 'An event can be marked processed');
-    $pending2 = $store->pending(100);
+    $pending2 = $store->pending(PHP_INT_MAX);
     $ids2 = array_column($pending2, 'id');
     record(!in_array($id1, $ids2, true) && in_array($id2, $ids2, true), 'E6', 'A processed event leaves the pending set');
 

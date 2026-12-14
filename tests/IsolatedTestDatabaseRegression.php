@@ -189,25 +189,39 @@ try {
     );
 
     // ---- I7 a foreign database is never dropped -----------------------------------------------------
-    // wz_test_phase3 has no isolation marker, so no caller can prove ownership of it.
+    // The assertion is about the refusal, not about which named databases exist.
+    // CI does not have a wz_test_phase3, and an assertion that required one would
+    // fail for the wrong reason while the safety property itself held. Every
+    // pre-existing database is checked, whatever this environment happens to hold.
     $stranger = new IsolatedTestDatabase('deadbeefcafe');
-    $protected = 'wz_test_phase3';
-    $existsBefore = (int) Connection::getInstance()->prepare(
-        'SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = :s'
-    )->execute([':s' => $protected]) ?: 0;
     $stmt = Connection::getInstance()->prepare(
         'SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = :s'
     );
-    $stmt->execute([':s' => $protected]);
-    $existsBefore = (int) $stmt->fetchColumn();
-    $refusedProtected = $stranger->drop($protected);
-    $stmt->execute([':s' => $protected]);
-    $existsAfter = (int) $stmt->fetchColumn();
+    $refusals = [];
+    foreach ($before as $protected) {
+        $stmt->execute([':s' => $protected]);
+        $existsBefore = (int) $stmt->fetchColumn();
+        $refusedProtected = $stranger->drop($protected);
+        $stmt->execute([':s' => $protected]);
+        $existsAfter = (int) $stmt->fetchColumn();
+        if ($refusedProtected !== false || $existsAfter !== $existsBefore) {
+            $refusals[$protected] = ['refused' => $refusedProtected, 'before' => $existsBefore, 'after' => $existsAfter];
+        }
+    }
+    // A name that does not exist must also be refused rather than silently pass.
+    $missing = 'wz_test_rnotpresent1';
+    $stmt->execute([':s' => $missing]);
+    $missingBefore = (int) $stmt->fetchColumn();
+    $missingRefused = $stranger->drop($missing) === false;
+    $stmt->execute([':s' => $missing]);
+    $missingAfter = (int) $stmt->fetchColumn();
 
     record(
-        $refusedProtected === false && $existsBefore === 1 && $existsAfter === 1,
-        'I7', 'A database with no isolation marker is never dropped',
-        ['refused' => $refusedProtected, 'before' => $existsBefore, 'after' => $existsAfter]
+        $refusals === []
+        && $missingRefused
+        && $missingBefore === 0 && $missingAfter === 0,
+        'I7', 'A database with no isolation marker is never dropped, existing or not',
+        ['refusals' => $refusals, 'checked' => $before, 'missing_refused' => $missingRefused]
     );
 
     // ---- I8 a name outside the test pattern is refused --------------------------------------------------

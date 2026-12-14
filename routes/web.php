@@ -302,6 +302,40 @@ return static function (Router $router): void {
             'react',
         ]);
 
+    /**
+     * WZ-38 Stage 7: reporting content. Any authenticated user may file a report;
+     * the reason is a request value and is validated in the controller.
+     */
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/report/{id}', [
+            ReportController::class,
+            'store',
+        ]);
+
+    /**
+     * WZ-38 Stage 7: the moderation queue.
+     *
+     * This route finally puts ContentModerationMiddleware to work - it checks
+     * `platform.content.moderate` and had been registered on no route, so the
+     * permission existed with nothing behind it. Permission is the middleware's
+     * job; the controller does not repeat it, and the route is what makes the
+     * boundary real.
+     */
+    $router
+        ->middleware(['auth', 'ratelimit', 'csrf', \App\Middleware\ContentModerationMiddleware::class])
+        ->get('/moderation', [
+            ReportController::class,
+            'queue',
+        ]);
+
+    $router
+        ->middleware(['auth', 'ratelimit', 'csrf', \App\Middleware\ContentModerationMiddleware::class])
+        ->post('/moderation/{id}', [
+            ReportController::class,
+            'action',
+        ]);
+
     /*
     |--------------------------------------------------------------------------
     | Intelligence Studio

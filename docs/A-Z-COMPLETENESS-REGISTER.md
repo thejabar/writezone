@@ -19,7 +19,7 @@ evidence support that status.
 Maturity never implies acceptance. The evidence column states separately what has been implemented,
 tested, CI-verified, independently reviewed and accepted, because those are different states.
 
-## Register as of 2026-12-14 (verified at `0cf372a`)
+## Register as of 2026-12-15 (verified at `1070a20`)
 
 | Domain | Definition | Maturity | Verified evidence | Missing | Next action |
 |---|---|---|---|---|---|
@@ -43,7 +43,7 @@ tested, CI-verified, independently reviewed and accepted, because those are diff
 | R Administration | Administrative control centre | PARTIAL | RBAC admin surfaces plus `FeatureSwitches` with audit history and `config/features.php` | role and content administration, dashboards | role and content admin surfaces |
 | S Analytics | Platform analytics | NOT STARTED | `domain_events` is a durable, queryable event log with a claim protocol; no analytics surface reads it | every analytics surface | analytics surfaces reading the event log |
 | T APIs & integrations | Public API, webhooks, versioning | PARTIAL | internal routes only; no versioned API | public API, webhooks, versioning | approve scope first |
-| U UX & accessibility | Responsive, accessible interface | PARTIAL | Tailwind views | keyboard/screen-reader conformance audit | Stage 9 + accessibility audit |
+| U UX & accessibility | Responsive, accessible interface | PARTIAL | `AccessibilityAssuranceRegression` covers every delivered view: labels, accessible names, heading order, empty states, CSRF | keyboard-only traversal and contrast measurement remain unmeasured | keyboard and contrast audit |
 | V Multilingual | i18n, l10n, RTL, Unicode | NOT STARTED | none | all | framework selection, then foundations |
 | W Workflow & automation | Background and scheduled jobs | PARTIAL | queue config; `MigratorRetryRegression` | durable runner, recovery, governance | durable job runner |
 | X Security & privacy | Security controls | PARTIAL | CSRF, XSS, session, rate-limit suites PASS; CI secret handling | **R13D-07 open HIGH**; retention, isolation | R13D-07 owner exposure-window review |

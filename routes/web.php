@@ -12,6 +12,7 @@ use App\Controllers\HomeController;
 use App\Controllers\LabController;
 use App\Controllers\NotificationController;
 use App\Controllers\ProfileController;
+use App\Controllers\ReactionController;
 use App\Controllers\SearchController;
 use App\Controllers\WritController;
 use Core\Http\Request;
@@ -287,6 +288,18 @@ return static function (Router $router): void {
         ->post('/notifications/{id:[1-9][0-9]*}/read', [
             NotificationController::class,
             'markOne',
+        ]);
+
+    /**
+     * WZ-38: reacting to content. The kind is a request value, so it is
+     * validated in the controller; the route carries the same auth, CSRF and
+     * rate-limit boundary as the other state-changing routes.
+     */
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/writs/{id}/react', [
+            ReactionController::class,
+            'react',
         ]);
 
     /*

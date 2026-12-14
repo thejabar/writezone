@@ -10,6 +10,12 @@ class Hashtag
         return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
 
+    /**
+     * WZ-38: this page previously matched the tag against every writ, so a
+     * hashtag page listed drafts, archived and private content to any visitor.
+     * The status and visibility rule now matches what search() applies, and the
+     * result is bounded.
+     */
     public static function findWrits(
         string $tag
     ): array {
@@ -25,8 +31,11 @@ class Hashtag
                 ON u.id = w.user_id
             WHERE
                 w.content LIKE :tag ESCAPE '\\\\'
+                AND w.status = 'published'
+                AND w.visibility = 'public'
             ORDER BY
                 w.created_at DESC
+            LIMIT 200
         ");
         $stmt->execute([
             'tag' => '%#' . self::escapeLike($tag) . '%',

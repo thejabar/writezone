@@ -40,18 +40,10 @@ final class ReactionService
     public const KINDS = [self::LIKE, self::CELEBRATE, self::CURIOUS];
 
     /**
-     * subject_type => [table, owner column]. An owner has to exist for the
-     * notification path, so a subject type that has no owner is not a subject
-     * type this service accepts.
-     *
-     * @var array<string,array{0:string,1:string}>
+     * The subject map is shared with the knowledge graph: a polymorphic subject
+     * has no foreign key, so "which table" and "who owns it" are answered in one
+     * place for every service that stores a polymorphic reference.
      */
-    private const SUBJECTS = [
-        self::WRIT => ['writs', 'user_id'],
-        self::DISCUSSION => ['discussions', 'author_id'],
-        self::QUESTION => ['questions', 'author_id'],
-        self::ANSWER => ['answers', 'author_id'],
-    ];
 
     /**
      * Apply or remove a reaction. Returns the resulting kind, or null when the
@@ -188,15 +180,7 @@ final class ReactionService
     {
         self::assertSubject($subjectType);
 
-        [$table, $column] = self::SUBJECTS[$subjectType];
-        // Both values come from the closed map above, never from user input, so
-        // they are safe to inline into the SQL text.
-        $sql = sprintf('SELECT %s FROM %s WHERE id = :id LIMIT 1', $column, $table);
-
-        $stmt = Connection::getInstance()->prepare($sql);
-        $stmt->execute([':id' => $subjectId]);
-        $id = $stmt->fetchColumn();
-        return is_numeric($id) ? (int) $id : null;
+        return Subjects::ownerId($subjectType, $subjectId);
     }
 
     private static function recordEvent(
@@ -297,7 +281,7 @@ final class ReactionService
 
     private static function assertSubject(string $subjectType): void
     {
-        if (! isset(self::SUBJECTS[$subjectType])) {
+        if (! Subjects::supports($subjectType)) {
             throw new InvalidArgumentException(
                 'Unsupported reaction subject: ' . $subjectType . '.'
             );

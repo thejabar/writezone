@@ -3,160 +3,65 @@
 </h1>
 
 <?php if (! empty($notifications)): ?>
-    <form method="POST" action="/notifications/read" class="mb-3">
-        <?= csrf_field() ?>
-        <button type="submit" class="btn">Mark all read</button>
-    </form>
+    <div class="mb-3" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+        <form method="POST" action="/notifications/read">
+            <?= csrf_field() ?>
+            <button type="submit" class="btn">Mark all read</button>
+        </form>
+        <a class="btn" href="/notifications/preferences">Preferences</a>
+    </div>
+
+    <div class="mb-3" style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <a class="btn" href="/notifications" style="<?= $category === '' ? 'font-weight:700' : '' ?>">All</a>
+        <?php foreach ($categories as $slug => $type): ?>
+            <a class="btn" href="/notifications?category=<?= urlencode($slug) ?>"
+               style="<?= $category === $slug ? 'font-weight:700' : '' ?>">
+                <?= htmlspecialchars(ucwords(str_replace('_', ' ', $slug))) ?>
+            </a>
+        <?php endforeach; ?>
+    </div>
 <?php endif; ?>
+
 <?php if (empty($notifications)): ?>
     <div class="card">
-        No notifications yet.
+        <?php if ($category !== ''): ?>
+            Nothing in this category yet.
+        <?php else: ?>
+            No notifications yet.
+        <?php endif; ?>
     </div>
 <?php else: ?>
-    <?php foreach (
-        $notifications as $notification
-    ): ?>
-        <article class="card">
+    <?php foreach ($notifications as $notification): ?>
+        <article class="card" style="<?= $notification['is_read'] ? '' : 'border-left:3px solid currentColor' ?>">
             <div class="writ-content">
-                <?php if (
-                    $notification->type === 'reply_created'
-                ): ?>
-                    <strong>
-                        @<?= htmlspecialchars(
-                            $notification->handle
-                            ?? $notification->username
-                        ) ?>
-                    </strong>
-                    replied to your comment.
-                <?php elseif (
-                    $notification->type === 'user_followed'
-                ): ?>
-                    <strong>
-                        @<?= htmlspecialchars(
-                            $notification->handle
-                            ?? $notification->username
-                        ) ?>
-                    </strong>
-                    followed you.
-                <?php elseif (
-    $notification->type === 'mention_writ'
-): ?>
-    <strong>
-        @<?= htmlspecialchars(
-            $notification->handle
-            ?? $notification->username
-        ) ?>
-    </strong>
-    mentioned you in a writ.
-<?php elseif (
-    $notification->type === 'mention_comment'
-): ?>
-    <strong>
-        @<?= htmlspecialchars(
-            $notification->handle
-            ?? $notification->username
-        ) ?>
-    </strong>
-    mentioned you in a comment.
-<?php elseif (
-    $notification->type === 'mention_reply'
-): ?>
-    <strong>
-        @<?= htmlspecialchars(
-            $notification->handle
-            ?? $notification->username
-        ) ?>
-    </strong>
-    mentioned you in a reply.
-<?php elseif (
-    $notification->type === 'mention_created'
-): ?>
-    <strong>
-        @<?= htmlspecialchars(
-            $notification->handle
-            ?? $notification->username
-        ) ?>
-    </strong>
-    mentioned you.
-<?php elseif (
-    $notification->type === 'comment_created'
-): ?>
-    <strong>
-        @<?= htmlspecialchars(
-            $notification->handle
-            ?? $notification->username
-        ) ?>
-    </strong>
-    commented on your writ.
-<?php elseif (
-    $notification->type === 'writ_published'
-): ?>
-    <strong>
-        @<?= htmlspecialchars(
-            $notification->handle
-            ?? $notification->username
-        ) ?>
-    </strong>
-    published something you follow.
-<?php elseif (
-    $notification->type === 'question_asked'
-): ?>
-    <strong>
-        @<?= htmlspecialchars(
-            $notification->handle
-            ?? $notification->username
-        ) ?>
-    </strong>
-    asked a question.
-<?php elseif (
-    $notification->type === 'answer_submitted'
-): ?>
-    <strong>
-        @<?= htmlspecialchars(
-            $notification->handle
-            ?? $notification->username
-        ) ?>
-    </strong>
-    answered your question.
-<?php elseif (
-    $notification->type === 'answer_accepted'
-): ?>
-    <strong>
-        @<?= htmlspecialchars(
-            $notification->handle
-            ?? $notification->username
-        ) ?>
-    </strong>
-    accepted your answer.
-<?php elseif (
-    $notification->type === 'community_joined'
-): ?>
-    <strong>
-        @<?= htmlspecialchars(
-            $notification->handle
-            ?? $notification->username
-        ) ?>
-    </strong>
-    joined your community.
-<?php elseif (
-    $notification->type === 'writ_bookmarked'
-): ?>
-    <strong>
-        @<?= htmlspecialchars(
-            $notification->handle
-            ?? $notification->username
-        ) ?>
-    </strong>
-    bookmarked your writ.
-<?php else: ?>
-    Notification received.
-<?php endif; ?>
+                <?php if ($notification['url'] !== null): ?>
+                    <a href="<?= htmlspecialchars((string) $notification['url']) ?>">
+                        <?= htmlspecialchars((string) $notification['label']) ?>
+                    </a>
+                <?php else: ?>
+                    <?= htmlspecialchars((string) $notification['label']) ?>
+                <?php endif; ?>
             </div>
             <div class="writ-meta">
-                <?= htmlspecialchars(
-                    $notification->created_at
-                ) ?>
+                <?= htmlspecialchars((string) $notification['created_at']) ?>
+                <?php if (! $notification['is_read']): ?>
+                    &middot; <strong>unread</strong>
+                    <form method="POST" action="/notifications/<?= (int) $notification['id'] ?>/read" style="display:inline">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn">Mark read</button>
+                    </form>
+                <?php endif; ?>
             </div>
         </article>
     <?php endforeach; ?>
+
+    <?php if ($nextCursor !== null): ?>
+        <form method="GET" action="/notifications" class="mt-3">
+            <input type="hidden" name="cursor" value="<?= (int) $nextCursor ?>">
+            <?php if ($category !== ''): ?>
+                <input type="hidden" name="category" value="<?= htmlspecialchars($category) ?>">
+            <?php endif; ?>
+            <button type="submit" class="btn">Older notifications</button>
+        </form>
+    <?php endif; ?>
 <?php endif; ?>

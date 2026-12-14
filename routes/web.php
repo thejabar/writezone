@@ -291,6 +291,26 @@ return static function (Router $router): void {
         ]);
 
     /**
+     * WZ-40: notification preferences.
+     *
+     * A preference decides delivery, not permission, so it is a user's own
+     * setting rather than an administrative one.
+     */
+    $router
+        ->middleware(['auth'])
+        ->get('/notifications/preferences', [
+            NotificationController::class,
+            'preferences',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/notifications/preferences', [
+            NotificationController::class,
+            'savePreferences',
+        ]);
+
+    /**
      * WZ-38: reacting to content. The kind is a request value, so it is
      * validated in the controller; the route carries the same auth, CSRF and
      * rate-limit boundary as the other state-changing routes.

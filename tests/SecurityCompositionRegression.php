@@ -45,6 +45,7 @@ $expectedPostRoutes = [
     '/writs/{id}/react',
     '/report/{id}',
     '/moderation/{id}',
+    '/notifications/preferences',
     '/lab',
     '/lab/analyze',
 ];
@@ -69,8 +70,8 @@ foreach ($matches as $match) {
 }
 
 check_composition(
-    count($actualPostRoutes) === 21,
-    'Exactly 21 POST routes are registered'
+    count($actualPostRoutes) === 22,
+    'Exactly 22 POST routes are registered'
 );
 
 foreach ($expectedPostRoutes as $expectedRoute) {

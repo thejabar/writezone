@@ -120,6 +120,118 @@ final class NotificationService
     }
 
     /**
+     * Whether this user wants notifications of this type.
+     *
+     * The default is ON: a user who has never changed a preference receives
+     * everything, and only an explicit row muting a type stops delivery. A missing
+     * table never silently mutes anyone.
+     */
+    public static function prefers(int $userId, string $type): bool
+    {
+        try {
+            $stmt = Connection::getInstance()->prepare(
+                'SELECT enabled FROM notification_preferences
+                 WHERE user_id = :u AND type = :t LIMIT 1'
+            );
+            $stmt->execute([':u' => $userId, ':t' => $type]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        } catch (\Throwable $e) {
+            // The preferences table is not present: deliver rather than mute.
+            return true;
+        }
+
+        if (! is_array($row)) {
+            return true;
+        }
+
+        return (int) $row['enabled'] === 1;
+    }
+
+    /**
+     * A page of notifications for a user, with the actor who caused them.
+     *
+     * Cursor-paginated on the primary key rather than OFFSET, so a new
+     * notification arriving between two requests does not shift the window and
+     * make a reader miss one or see a duplicate - the same reason the timelines
+     * paginate by cursor.
+     *
+     * @return array{items:array<int,array<string,mixed>>,next_cursor:?int}
+     */
+    public static function page(int $userId, int $limit = 20, ?int $cursor = null, ?string $type = null): array
+    {
+        $limit = max(1, min($limit, 50));
+
+        $params = [':u' => $userId, ':cursor' => $cursor ?? PHP_INT_MAX];
+        $typeFilter = '';
+        if ($type !== null && $type !== '') {
+            $typeFilter = ' AND n.type = :type';
+            $params[':type'] = $type;
+        }
+
+        $stmt = Connection::getInstance()->prepare(
+            'SELECT n.id, n.actor_id, n.type, n.reference_type, n.reference_id, n.data,
+                    n.is_read, n.read_at, n.created_at,
+                    u.handle, u.username, u.display_name
+             FROM notifications n
+             LEFT JOIN users u ON u.id = n.actor_id
+             WHERE n.user_id = :u
+               AND n.id < :cursor' . $typeFilter . '
+             ORDER BY n.id DESC
+             LIMIT ' . $limit
+        );
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $stmt->execute();
+
+        $items = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $row['id'] = (int) $row['id'];
+            $row['is_read'] = (int) $row['is_read'] === 1;
+            $row['data'] = json_decode((string) ($row['data'] ?? ''), true) ?: null;
+            $items[] = $row;
+        }
+
+        $nextCursor = count($items) === $limit && $items !== []
+            ? (int) $items[count($items) - 1]['id']
+            : null;
+
+        return ['items' => $items, 'next_cursor' => $nextCursor];
+    }
+
+    /**
+     * The categories a notification centre can filter by, in a stable order.
+     *
+     * @return array<int,string>
+     */
+    public static function categories(): array
+    {
+        return [
+            'follows' => 'user_followed',
+            'engagement' => 'reaction_added',
+            'replies' => 'reply_created',
+            'mentions' => 'mention_created',
+            'publication' => 'writ_published',
+            'discussions' => 'discussion_created',
+            'questions' => 'question_asked',
+            'moderation' => 'moderation_action',
+        ];
+    }
+
+    /**
+     * The unread count for a user, exposed here so the centre's callers do not
+     * have to reach for the model.
+     */
+    public static function unreadCount(int $userId): int
+    {
+        $stmt = Connection::getInstance()->prepare(
+            'SELECT COUNT(*) FROM notifications WHERE user_id = :u AND is_read = 0'
+        );
+        $stmt->execute([':u' => $userId]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
      * Mark one notification read, scoped to its owner. Returns false when the
      * row does not exist or belongs to someone else.
      */

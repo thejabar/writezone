@@ -1,0 +1,165 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Services\EventStore;
+use Core\Database\Connection;
+use PDO;
+
+/**
+ * WZ-40 Stage 1: the bridge from the event log to notifications.
+ *
+ * WZ-38 Stage 1 built a durable event log with a claim protocol, and nothing
+ * consumed it. Every reaction, every knowledge edge and every moderation action
+ * wrote an event that nothing ever read, so the owner was never told. The write
+ * path existed and the read path did not.
+ *
+ * This dispatches pending events into notifications and settles each event:
+ * processed when a notification was produced or deliberately not, failed when the
+ * attempt raised, with the error recorded and the attempt counted. A failed event
+ * stays out of the pending set until it is retried deliberately, so one broken
+ * event cannot block every event behind it forever.
+ *
+ * A user's preferences are honoured here, not at the write path: an event is
+ * recorded either way, because a preference decides delivery, not what happened.
+ * A muted type is settled without producing a notification rather than being
+ * retried forever.
+ */
+final class NotificationDispatcher
+{
+    /**
+     * Process pending events. Returns the counts, so a caller can tell "nothing
+     * to do" from "everything failed".
+     *
+     * @return array{processed:int,notified:int,failed:int,skipped:int}
+     */
+    public static function run(int $limit = 50): array
+    {
+        $events = (new EventStore())->pending($limit);
+
+        $processed = 0;
+        $notified = 0;
+        $failed = 0;
+        $skipped = 0;
+
+        foreach ($events as $event) {
+            $id = (int) ($event['id'] ?? 0);
+            if ($id <= 0) {
+                continue;
+            }
+
+            try {
+                $notificationId = self::deliver($event);
+                if ($notificationId !== null) {
+                    $notified++;
+                } else {
+                    $skipped++;
+                }
+                (new EventStore())->markProcessed($id);
+                $processed++;
+            } catch (\Throwable $e) {
+                // A failing event is not left pending: it is marked failed with the
+                // attempt counted, so it does not block the queue and its record
+                // shows the failure.
+                (new EventStore())->markFailed($id, $e->getMessage());
+                $failed++;
+            }
+        }
+
+        return [
+            'processed' => $processed,
+            'notified' => $notified,
+            'failed' => $failed,
+            'skipped' => $skipped,
+        ];
+    }
+
+    /**
+     * Deliver one event as a notification, or return null when the user's
+     * preferences ask for none.
+     *
+     * @param array<string,mixed> $event
+     */
+    public static function deliver(array $event): ?int
+    {
+        $recipientId = (int) ($event['recipient_id'] ?? 0);
+        if ($recipientId <= 0) {
+            return null;
+        }
+
+        $type = DomainEvents::notificationType((string) ($event['name'] ?? ''));
+        if ($type === null) {
+            // An event that is not notification-worthy is settled, not retried.
+            return null;
+        }
+
+        if (! NotificationService::prefers($recipientId, $type)) {
+            return null;
+        }
+
+        return NotificationService::fromDomainEvent($event);
+    }
+
+    /**
+     * The notification types a user can control, taken from the vocabulary so a
+     * preference cannot be set for a type that cannot be delivered.
+     *
+     * @return array<int,string>
+     */
+    public static function preferenceTypes(): array
+    {
+        $types = [];
+        foreach (DomainEvents::all() as $name) {
+            $type = DomainEvents::notificationType($name);
+            if ($type !== null && ! in_array($type, $types, true)) {
+                $types[] = $type;
+            }
+        }
+        sort($types);
+        return $types;
+    }
+
+    /**
+     * @return array<string,bool> type => enabled, for the user's saved preferences
+     */
+    public static function preferencesFor(int $userId): array
+    {
+        $stmt = Connection::getInstance()->prepare(
+            'SELECT type, enabled FROM notification_preferences WHERE user_id = :u'
+        );
+        $stmt->execute([':u' => $userId]);
+
+        $saved = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $saved[(string) $row['type']] = (int) $row['enabled'] === 1;
+        }
+
+        // Every controllable type appears, so a preference page can show the
+        // default as well as the exception rather than hiding the type entirely.
+        $preferences = [];
+        foreach (self::preferenceTypes() as $type) {
+            $preferences[$type] = $saved[$type] ?? true;
+        }
+        return $preferences;
+    }
+
+    public static function setPreference(int $userId, string $type, bool $enabled): void
+    {
+        $allowed = self::preferenceTypes();
+        if (! in_array($type, $allowed, true)) {
+            throw new \InvalidArgumentException('Unknown notification type: ' . $type . '.');
+        }
+
+        Connection::getInstance()->prepare(
+            'INSERT INTO notification_preferences (user_id, type, enabled)
+             VALUES (:u, :t, :e)
+             ON DUPLICATE KEY UPDATE enabled = VALUES(enabled)'
+        )->execute([
+            ':u' => $userId,
+            ':t' => $type,
+            ':e' => $enabled ? 1 : 0,
+        ]);
+    }
+}

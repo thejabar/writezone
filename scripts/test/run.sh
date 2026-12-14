@@ -136,6 +136,7 @@ else
     run_test "Release Runner Contract" tests/ReleaseRunnerContractRegression.php
     run_test "Harness Exit Code Contract" tests/HarnessExitCodeContractRegression.php
     run_test "Q&A Engine" tests/QaEngineRegression.php
+run_test "Event Architecture" tests/EventArchitectureRegression.php
 run_test "Discussion Engine" tests/DiscussionEngineRegression.php
 run_test "Community Platform" tests/CommunityPlatformRegression.php
 run_test "Multi-Domain Journey - Creator, Follow, Discovery" tests/MultiDomainJourneyRegression.php

@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-14 · `latest verified commit`: `4ed1a43` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-14 · `latest verified commit`: `0cf372a` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---

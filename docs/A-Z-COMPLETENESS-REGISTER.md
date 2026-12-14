@@ -19,7 +19,7 @@ evidence support that status.
 Maturity never implies acceptance. The evidence column states separately what has been implemented,
 tested, CI-verified, independently reviewed and accepted, because those are different states.
 
-## Register as of 2026-12-14 (verified at `6026697`)
+## Register as of 2026-12-14 (verified at `0cf372a`)
 
 | Domain | Definition | Maturity | Verified evidence | Missing | Next action |
 |---|---|---|---|---|---|

@@ -1,0 +1,63 @@
+# WriteZone A–Z Product Completeness Register
+
+**Authority:** WZ-MASTER-ROADMAP-2027.2
+**Canonical register:** this document is the repository-resident A–Z completeness register.
+**Historical origin:** carried forward verbatim from the WZ-28 A–Z Product Capability Register
+(`D:\WriteZone-Audit\WZ-28\WZ-28-AZ-PRODUCT-CAPABILITY-REGISTER.md`), which remains preserved as
+the audit history. Domain identifiers and definitions have not been renamed, merged or redefined.
+**Status:** re-verified against the repository at `feature/wz38-knowledge-network` @ `ab200b1`.
+
+A register is a completeness control, not evidence of implementation. A domain may only become
+COMPLETE when its implementation, integration, testing, security, acceptance and required review
+evidence support that status.
+
+## Maturity vocabulary (retained from WZ-28; no competing scale)
+
+`NOT STARTED` · `DOCUMENTED` · `MINIMAL` · `PARTIAL` · `IMPLEMENTED` · `TESTED` · `CI VERIFIED` ·
+`REVIEWED` · `ACCEPTED` · `BLOCKED`
+
+Maturity never implies acceptance. The evidence column states separately what has been implemented,
+tested, CI-verified, independently reviewed and accepted, because those are different states.
+
+## Register as of 2026-12-14 (verified at `ab200b1`)
+
+| Domain | Definition | Maturity | Verified evidence | Missing | Next action |
+|---|---|---|---|---|---|
+| A Identity & access | Authentication, authorisation, RBAC, session | PARTIAL | RBAC migrations `rbac_foundation`, `rbac_scope_uniqueness`; `AuthorizationRegression`, `SessionSecurity`, `Phase3D*` all PASS on CI | password recovery, account deletion/data handling lifecycle | recovery + lifecycle; object-level authorisation end to end |
+| B Profiles | User and professional profiles | PARTIAL | `ProfileController`, `User` model, profile routes | expertise, interests, contribution history, privacy controls | profile model extensions (Stage 9) |
+| C Publishing & Writs | Drafts, versions, publish, archive, visibility | PARTIAL | `WritWorkflow`/`WritPublisher`, `writ_versions`, migration `writ_publishing_workflow`; `VerticalSlicePublishingJourneyRegression` PASS | rich media, scheduling, visibility matrix UI | scheduling + visibility matrix |
+| D Discussion | Comments, replies, mentions | PARTIAL | `CommentController`, `MentionService`, `CommentVote`; `ControllerIntegration`, `HttpIntegration` PASS | thread depth bound, per-comment references | thread model hardening |
+| E Communities | Community membership and lifecycle | PARTIAL | `CommunityService`, `communities`, `community_members`; `CommunityPlatformRegression` PASS | moderation workflows, rules, lifecycle | **Stage 7 moderation (delivered)** |
+| F Q&A | Questions and answers | CI VERIFIED | `QaService`, `questions`, `answers`, `question_followers`, accepted answers; `QaEngineRegression` PASS on CI | expertise signals | after A |
+| G Social Graph | Follow relationships | PARTIAL | `FollowController` follow + unfollow; `MultiDomainJourneyRegression` PASS | relationship types, privacy, integrity | after Stage 7 |
+| H Content Graph | Content relationships and provenance | PARTIAL | `writ_versions`, `knowledge_edges`, `KnowledgeGraphService` | provenance/citation edges beyond hashtag derivation | Stage 5 extension |
+| I Knowledge Graph | Entities, topics, relationships | CI VERIFIED | **was NOT STARTED at WZ-28**; `knowledge_edges` + `KnowledgeGraphService` + `KnowledgeGraphRegression` PASS on CI #57–#62 | entity/topic model, 2-hop UI navigation | topic taxonomy (Stage 7+) |
+| J Search & discovery | Search surfaces | CI VERIFIED | `SearchService`, `Writ::search()` visibility fixed (WZ-34), `UnifiedSearchService` over 7 domains; `UnifiedSearchRegression` PASS on CI #62 | semantic search, ranking, quality evaluation | indexing, then ranking |
+| K Feeds & recommendation | Personal and discover feeds | CI VERIFIED | `TimelineService` (following/discover/profile, cursor pagination), `Writ::feed()` visibility fixed; `TimelineRegression` PASS on CI #60 | personalisation, diversity, transparency, ranking | after recommendation data foundations |
+| L Creator OS | Creator workspace and tools | PARTIAL | `WritWorkflow` publishing history; no dedicated workspace | calendar, Master Content, variants, entitlements | Stage 8 Creator OS |
+| M Intelligence layer | AI classification, enrichment | PARTIAL | `LabController`, `PythonClassificationClient`, `A25/A26/A27` suites; `config/intelligence.php` has an `enabled` flag | summarisation, AI safety governance | safety before capability |
+| N Notifications | Notification delivery | CI VERIFIED | `notifications` table extended, `NotificationService`, `DomainEvents`, scoped dismissal; `NotificationServiceRegression` PASS on CI #58 | delivery preferences UI, real-time | Stage 9 notification centre |
+| O Trust & moderation | Reporting, moderation, appeals | PARTIAL | `authorization_audit_log` only | **reporting and moderation entirely absent** | **Stage 7 (in progress)** |
+| P Reputation | Reputation and recognition | NOT STARTED | none | all | after O; abuse resistance designed first |
+| Q Organisation / WZ-CORP | Corporate identity and governance | BLOCKED | `docs/Corporate` design baseline only | owner decision | owner decision — unchanged from WZ-28 |
+| R Administration | Administrative control centre | PARTIAL | RBAC admin surfaces | role/content admin, dashboards, feature-switch admin UI | Stage 3 feature control system |
+| S Analytics | Platform analytics | NOT STARTED | none (event store now exists as a foundation) | all analytics surfaces | after event model stabilises |
+| T APIs & integrations | Public API, webhooks, versioning | PARTIAL | internal routes only; no versioned API | public API, webhooks, versioning | approve scope first |
+| U UX & accessibility | Responsive, accessible interface | PARTIAL | Tailwind views | keyboard/screen-reader conformance audit | Stage 9 + accessibility audit |
+| V Multilingual | i18n, l10n, RTL, Unicode | NOT STARTED | none | all | framework selection, then foundations |
+| W Workflow & automation | Background and scheduled jobs | PARTIAL | queue config; `MigratorRetryRegression` | durable runner, recovery, governance | durable job runner |
+| X Security & privacy | Security controls | PARTIAL | CSRF, XSS, session, rate-limit suites PASS; CI secret handling | **R13D-07 open HIGH**; retention, isolation | R13D-07 owner exposure-window review |
+| Y Reliability & infra | Observability, DR, capacity | PARTIAL | CI green on both engines | observability, backup/restore testing, capacity | tested restore procedure |
+| Z Extensibility | Modular boundaries | PARTIAL | MVC + engines | plugin boundaries, dev docs | document; do not build speculatively |
+
+**Totals: COMPLETE 0 · ACCEPTED 0 · REVIEWED 0 · CI VERIFIED 6 · TESTED/IMPLEMENTED 13 · PARTIAL 19 ·
+MINIMAL 0 · NOT STARTED 3 · BLOCKED 1 (26).**
+
+No domain is COMPLETE and none is claimed to be.
+
+## Traceability
+
+A–Z domain → product module → task → code → test → CI → review → acceptance is maintained in
+`docs/WZ-39-MASTER-GAP-AUDIT.md` and in the task register. Domains O, P, R and S changed most
+recently: O moves to Stage 7 delivery, R to the feature-switch control system, S gains an event
+foundation, and I/K/J/N reach CI VERIFIED for the first time in WZ-38.

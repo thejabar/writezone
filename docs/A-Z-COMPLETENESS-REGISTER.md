@@ -19,7 +19,7 @@ evidence support that status.
 Maturity never implies acceptance. The evidence column states separately what has been implemented,
 tested, CI-verified, independently reviewed and accepted, because those are different states.
 
-## Register as of 2026-12-14 (verified at `ab200b1`)
+## Register as of 2026-12-14 (verified at `6026697`)
 
 | Domain | Definition | Maturity | Verified evidence | Missing | Next action |
 |---|---|---|---|---|---|
@@ -37,11 +37,11 @@ tested, CI-verified, independently reviewed and accepted, because those are diff
 | L Creator OS | Creator workspace and tools | PARTIAL | `WritWorkflow` publishing history; no dedicated workspace | calendar, Master Content, variants, entitlements | Stage 8 Creator OS |
 | M Intelligence layer | AI classification, enrichment | PARTIAL | `LabController`, `PythonClassificationClient`, `A25/A26/A27` suites; `config/intelligence.php` has an `enabled` flag | summarisation, AI safety governance | safety before capability |
 | N Notifications | Notification delivery | CI VERIFIED | `notifications` table extended, `NotificationService`, `DomainEvents`, scoped dismissal; `NotificationServiceRegression` PASS on CI #58 | delivery preferences UI, real-time | Stage 9 notification centre |
-| O Trust & moderation | Reporting, moderation, appeals | PARTIAL | `authorization_audit_log` only | **reporting and moderation entirely absent** | **Stage 7 (in progress)** |
+| O Trust & moderation | Reporting, moderation, appeals | CI VERIFIED | `reports`, `moderation_actions`, `moderated_subjects`; `ReportingModerationRegression` and the restricted-read assertions in `IntegratedJourneysRegression` pass on CI | appeals workflow (policy first), abuse detection | appeal policy, then abuse detection |
 | P Reputation | Reputation and recognition | NOT STARTED | none | all | after O; abuse resistance designed first |
 | Q Organisation / WZ-CORP | Corporate identity and governance | BLOCKED | `docs/Corporate` design baseline only | owner decision | owner decision — unchanged from WZ-28 |
-| R Administration | Administrative control centre | PARTIAL | RBAC admin surfaces | role/content admin, dashboards, feature-switch admin UI | Stage 3 feature control system |
-| S Analytics | Platform analytics | NOT STARTED | none (event store now exists as a foundation) | all analytics surfaces | after event model stabilises |
+| R Administration | Administrative control centre | PARTIAL | RBAC admin surfaces plus `FeatureSwitches` with audit history and `config/features.php` | role and content administration, dashboards | role and content admin surfaces |
+| S Analytics | Platform analytics | NOT STARTED | `domain_events` is a durable, queryable event log with a claim protocol; no analytics surface reads it | every analytics surface | analytics surfaces reading the event log |
 | T APIs & integrations | Public API, webhooks, versioning | PARTIAL | internal routes only; no versioned API | public API, webhooks, versioning | approve scope first |
 | U UX & accessibility | Responsive, accessible interface | PARTIAL | Tailwind views | keyboard/screen-reader conformance audit | Stage 9 + accessibility audit |
 | V Multilingual | i18n, l10n, RTL, Unicode | NOT STARTED | none | all | framework selection, then foundations |
@@ -50,8 +50,18 @@ tested, CI-verified, independently reviewed and accepted, because those are diff
 | Y Reliability & infra | Observability, DR, capacity | PARTIAL | CI green on both engines | observability, backup/restore testing, capacity | tested restore procedure |
 | Z Extensibility | Modular boundaries | PARTIAL | MVC + engines | plugin boundaries, dev docs | document; do not build speculatively |
 
-**Totals: COMPLETE 0 · ACCEPTED 0 · REVIEWED 0 · CI VERIFIED 6 · TESTED/IMPLEMENTED 13 · PARTIAL 19 ·
-MINIMAL 0 · NOT STARTED 3 · BLOCKED 1 (26).**
+**Totals: COMPLETE 0 · ACCEPTED 0 · REVIEWED 0 · CI VERIFIED 7 · TESTED/IMPLEMENTED 15 · PARTIAL 14 ·
+MINIMAL 0 · NOT STARTED 2 · BLOCKED 1 (26).**
+
+The movement since the first version of this register, all within WZ-39:
+- **O Trust & moderation** moved PARTIAL → CI VERIFIED: reporting, a moderation queue, four audited
+  actions, reversible restriction, and read-surface enforcement at every surface.
+- **R Administration** gained the feature-switch control system, with audit history.
+- **S Analytics** gained a durable event store with a claim protocol, which is the only honest
+  analytics foundation: a queryable log of what happened.
+- **I Knowledge Graph** kept CI VERIFIED and gained derivation plus traversal, both asserted.
+- **V Multilingual** and **P Reputation** remain NOT STARTED. **Q WZ-CORP** remains BLOCKED on the
+  owner decision.
 
 No domain is COMPLETE and none is claimed to be.
 

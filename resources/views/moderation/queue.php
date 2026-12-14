@@ -30,12 +30,29 @@
             <?php endforeach; ?>
 
             <?php foreach (['restrict', 'dismiss', 'escalate', 'restore'] as $actionName): ?>
+                <?php
+                // Hoisted so the label, the field id and the button name are the
+                // same readable string, and none of them is a PHP expression.
+                $wzFieldId = 'moderation-reason-' . (int) $item['subject_id'] . '-' . $actionName;
+                $wzFieldLabel = 'Reason for ' . $actionName . ' (required)';
+                ?>
                 <form method="POST" action="/moderation/<?= (int) $item['subject_id'] ?>" class="mt-2">
                     <?= csrf_field() ?>
                     <input type="hidden" name="subject_type" value="<?= htmlspecialchars((string) $item['subject_type']) ?>">
                     <input type="hidden" name="action" value="<?= htmlspecialchars($actionName) ?>">
-                    <input type="text" name="reason" placeholder="Reason (required)" required>
-                    <button type="submit" class="btn"><?= htmlspecialchars($actionName) ?></button>
+                    <label for="<?= htmlspecialchars($wzFieldId) ?>">
+                        <?= htmlspecialchars($wzFieldLabel) ?>
+                    </label>
+                    <input
+                        type="text"
+                        id="<?= htmlspecialchars($wzFieldId) ?>"
+                        name="reason"
+                        placeholder="Reason (required)"
+                        required
+                    >
+                    <button type="submit" class="btn" aria-label="<?= htmlspecialchars($actionName) ?>">
+                        <?= htmlspecialchars($actionName) ?>
+                    </button>
                 </form>
             <?php endforeach; ?>
         </article>

@@ -27,6 +27,16 @@
 
 <hr>
 
+<?php
+// WZ-41: hoisted so the button's accessible name is real text rather than a PHP
+// expression a screen reader (and a static check) cannot read through.
+$wzJoinLabel = ($community['visibility'] ?? '') === 'private'
+    ? 'Request membership'
+    : 'Join this community';
+$wzMemberId = (int) ($member['user_id'] ?? 0);
+$wzRequestId = (int) ($item['subject_id'] ?? $item['user_id'] ?? 0);
+?>
+
 <?php if (\Core\Authentication\Auth::check()): ?>
 
     <?php if ($membership === null || ($membership['status'] ?? '') === 'left'
@@ -34,8 +44,8 @@
 
         <form method="POST" action="/communities/<?= (int) $community['id'] ?>/join">
             <?= csrf_field() ?>
-            <button type="submit" class="btn-primary">
-                <?= ($community['visibility'] ?? '') === 'private' ? 'Request membership' : 'Join' ?>
+            <button type="submit" class="btn-primary" aria-label="<?= htmlspecialchars($wzJoinLabel) ?>">
+                <?= htmlspecialchars($wzJoinLabel) ?>
             </button>
         </form>
 
@@ -43,9 +53,9 @@
 
         <span class="writ-meta">Your request is waiting for approval.</span>
 
-    <?php elseif (($membership['status'] ?? '') === 'rejected'): ?>
+    <?php elseif (($membership['status'] ?? '') === 'declined' && ($membership['decline_reason'] ?? '') === 'request_rejected'): ?>
 
-        <span class="writ-meta">A previous request was declined.</span>
+        <span class="writ-meta">A previous request was declined by the community.</span>
 
     <?php else: ?>
 
@@ -95,35 +105,46 @@
     <?php endif; ?>
 
     <h4>Members</h4>
-    <?php foreach ($members as $member): ?>
-        <article class="card">
-            <a href="/@<?= htmlspecialchars((string) $member['handle']) ?>">
-                @<?= htmlspecialchars((string) $member['handle']) ?>
-            </a>
-            <span class="writ-meta"><?= htmlspecialchars((string) $member['role']) ?></span>
 
-            <?php if (($member['role'] ?? '') !== 'owner'): ?>
-                <form method="POST" action="/communities/<?= (int) $community['id'] ?>/role" style="display:inline">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="user" value="<?= (int) $member['user_id'] ?>">
-                    <select name="role">
-                        <?php foreach (['admin','moderator','member'] as $role): ?>
-                            <option value="<?= htmlspecialchars($role) ?>"
-                                <?= ($member['role'] ?? '') === $role ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($role) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <button type="submit" class="btn">Set role</button>
-                </form>
-                <form method="POST" action="/communities/<?= (int) $community['id'] ?>/remove"
-                      data-confirm="Remove this member?" style="display:inline">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="user" value="<?= (int) $member['user_id'] ?>">
-                    <button type="submit" class="btn-secondary">Remove</button>
-                </form>
-            <?php endif; ?>
-        </article>
-    <?php endforeach; ?>
+    <?php if (empty($members)): ?>
+        <div class="card">
+            <p>This community has no members yet.</p>
+        </div>
+    <?php else: ?>
+        <?php foreach ($members as $member): ?>
+            <?php $wzMemberId = (int) ($member['user_id'] ?? 0); ?>
+            <article class="card">
+                <a href="/@<?= htmlspecialchars((string) $member['handle']) ?>">
+                    @<?= htmlspecialchars((string) $member['handle']) ?>
+                </a>
+                <span class="writ-meta"><?= htmlspecialchars((string) $member['role']) ?></span>
+
+                <?php if (($member['role'] ?? '') !== 'owner'): ?>
+                    <form method="POST" action="/communities/<?= (int) $community['id'] ?>/role" style="display:inline">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="user" value="<?= $wzMemberId ?>">
+                        <label for="community-role-<?= $wzMemberId ?>">
+                            Role for @<?= htmlspecialchars((string) $member['handle']) ?>
+                        </label>
+                        <select id="community-role-<?= $wzMemberId ?>" name="role">
+                            <?php foreach (['admin','moderator','member'] as $role): ?>
+                                <option value="<?= htmlspecialchars($role) ?>"
+                                    <?= ($member['role'] ?? '') === $role ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($role) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <button type="submit" class="btn">Set role</button>
+                    </form>
+                    <form method="POST" action="/communities/<?= (int) $community['id'] ?>/remove"
+                          data-confirm="Remove this member?" style="display:inline">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="user" value="<?= $wzMemberId ?>">
+                        <button type="submit" class="btn-secondary">Remove</button>
+                    </form>
+                <?php endif; ?>
+            </article>
+        <?php endforeach; ?>
+    <?php endif; ?>
 
 <?php endif; ?>

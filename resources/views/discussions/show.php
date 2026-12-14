@@ -67,12 +67,17 @@
             </div>
 
             <?php if (\Core\Authentication\Auth::check()): ?>
+                <?php $wzReplyId = (int) ($reply['id'] ?? 0); ?>
                 <details>
                     <summary>Reply to this</summary>
                     <form method="POST" action="/discussions/<?= (int) $discussion['id'] ?>/reply">
                         <?= csrf_field() ?>
-                        <input type="hidden" name="parent" value="<?= (int) $reply['id'] ?>">
-                        <textarea name="body" rows="2" required maxlength="5000"></textarea>
+                        <input type="hidden" name="parent" value="<?= $wzReplyId ?>">
+                        <label for="reply-to-<?= $wzReplyId ?>">
+                            Your reply to @<?= htmlspecialchars((string) ($reply['handle'] ?? '')) ?>
+                        </label>
+                        <textarea id="reply-to-<?= $wzReplyId ?>" name="body" rows="2" required
+                                  maxlength="5000"></textarea>
                         <button type="submit" class="btn">Reply</button>
                     </form>
                 </details>

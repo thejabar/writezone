@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 namespace App\Services;
-use App\Models\Notification;
 use App\Models\User;
 class MentionService
 {
@@ -58,12 +57,17 @@ class MentionService
             if ((int) $user->id === $actorId) {
                 continue;
             }
-            Notification::create([
-                'user_id'      => (int) $user->id,
-                'actor_id'     => $actorId,
-                'type'         => $type,
-                'reference_id' => $referenceId,
-            ]);
+            NotificationService::notify(
+                (int) $user->id,
+                $type,
+                $actorId,
+                $type === 'mention_writ' ? 'writ' : 'comment',
+                $referenceId,
+                ['handle' => $handle],
+                // One mention of this recipient in this unit of work, so a
+                // re-processed mention cannot notify the same person twice.
+                'mention:' . $type . ':' . $referenceId . ':' . (int) $user->id
+            );
         }
     }
 }

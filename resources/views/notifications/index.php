@@ -68,6 +68,86 @@
         ) ?>
     </strong>
     mentioned you in a reply.
+<?php elseif (
+    $notification->type === 'mention_created'
+): ?>
+    <strong>
+        @<?= htmlspecialchars(
+            $notification->handle
+            ?? $notification->username
+        ) ?>
+    </strong>
+    mentioned you.
+<?php elseif (
+    $notification->type === 'comment_created'
+): ?>
+    <strong>
+        @<?= htmlspecialchars(
+            $notification->handle
+            ?? $notification->username
+        ) ?>
+    </strong>
+    commented on your writ.
+<?php elseif (
+    $notification->type === 'writ_published'
+): ?>
+    <strong>
+        @<?= htmlspecialchars(
+            $notification->handle
+            ?? $notification->username
+        ) ?>
+    </strong>
+    published something you follow.
+<?php elseif (
+    $notification->type === 'question_asked'
+): ?>
+    <strong>
+        @<?= htmlspecialchars(
+            $notification->handle
+            ?? $notification->username
+        ) ?>
+    </strong>
+    asked a question.
+<?php elseif (
+    $notification->type === 'answer_submitted'
+): ?>
+    <strong>
+        @<?= htmlspecialchars(
+            $notification->handle
+            ?? $notification->username
+        ) ?>
+    </strong>
+    answered your question.
+<?php elseif (
+    $notification->type === 'answer_accepted'
+): ?>
+    <strong>
+        @<?= htmlspecialchars(
+            $notification->handle
+            ?? $notification->username
+        ) ?>
+    </strong>
+    accepted your answer.
+<?php elseif (
+    $notification->type === 'community_joined'
+): ?>
+    <strong>
+        @<?= htmlspecialchars(
+            $notification->handle
+            ?? $notification->username
+        ) ?>
+    </strong>
+    joined your community.
+<?php elseif (
+    $notification->type === 'writ_bookmarked'
+): ?>
+    <strong>
+        @<?= htmlspecialchars(
+            $notification->handle
+            ?? $notification->username
+        ) ?>
+    </strong>
+    bookmarked your writ.
 <?php else: ?>
     Notification received.
 <?php endif; ?>

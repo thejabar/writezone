@@ -276,6 +276,19 @@ return static function (Router $router): void {
             'markRead',
         ]);
 
+    /**
+     * WZ-38: dismiss a single notification. The id is a positive integer so a
+     * non-numeric or negative segment cannot reach the controller, and the
+     * controller itself matches the row against the acting user, so an id
+     * belonging to someone else is a no-op rather than another user's state.
+     */
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/notifications/{id:[1-9][0-9]*}/read', [
+            NotificationController::class,
+            'markOne',
+        ]);
+
     /*
     |--------------------------------------------------------------------------
     | Intelligence Studio

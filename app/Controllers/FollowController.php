@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Models\Follow;
-use App\Models\Notification;
 use App\Models\User;
+use App\Services\NotificationService;
 use Core\Authentication\Auth;
 use Core\Http\Request;
 use Core\Http\Response;
@@ -42,12 +42,16 @@ class FollowController
                     'following_id' => (int) $targetUser->id,
                 ]);
 
-                Notification::create([
-                    'user_id'      => (int) $targetUser->id,
-                    'actor_id'     => (int) Auth::id(),
-                    'type'         => 'user_followed',
-                    'reference_id' => (int) Auth::id(),
-                ]);
+                NotificationService::notify(
+                    (int) $targetUser->id,
+                    'user_followed',
+                    (int) Auth::id(),
+                    'user',
+                    (int) Auth::id(),
+                    ['follower_id' => (int) Auth::id()],
+                    'user_followed:user:' . (int) Auth::id()
+                        . ':' . (int) $targetUser->id
+                );
             } catch (\PDOException $e) {
                 // Idempotent on concurrent duplicate insert (unique constraint).
                 if (($e->errorInfo[1] ?? null) !== 1062) {

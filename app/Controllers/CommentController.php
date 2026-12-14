@@ -2,8 +2,8 @@
 declare(strict_types=1);
 namespace App\Controllers;
 use App\Services\MentionService;
+use App\Services\NotificationService;
 use App\Models\Comment;
-use App\Models\Notification;
 use App\Models\Writ;
 use Core\Authentication\Auth;
 use Core\Authorization\Authorization;
@@ -102,12 +102,18 @@ MentionService::notifyMentions(
         if (
             (int) $parent->user_id !== (int) Auth::id()
         ) {
-            Notification::create([
-                'user_id'      => (int) $parent->user_id,
-                'actor_id'     => (int) Auth::id(),
-                'type'         => 'reply_created',
-                'reference_id' => (int) $parent->id,
-            ]);
+            NotificationService::notify(
+                (int) $parent->user_id,
+                'reply_created',
+                (int) Auth::id(),
+                'comment',
+                (int) $parent->id,
+                ['reply_id' => (int) $replyId],
+                // The unit of work is the reply: a redelivered or retried
+                // processor for this reply collapses to one notification, while
+                // two genuinely separate replies remain two notifications.
+                'reply_created:reply:' . (int) $replyId
+            );
         }
         flash(
             'success',

@@ -249,6 +249,36 @@ final class ModerationService
     }
 
     /**
+     * A SQL fragment that excludes restricted subjects of one type.
+     *
+     * This exists because recording a restriction is not the same as enforcing
+     * one. The integrated journey found the difference: a restricted writ was
+     * still returned by unified search, both timelines, the profile timeline and
+     * the hashtag surface, because restriction was stored and never applied at a
+     * read surface. Enforcement therefore lives here, next to the action that
+     * creates it, and every read surface that returns content of this subject type
+     * composes this fragment into its query.
+     *
+     * `$column` must be a fully-qualified column reference, for example
+     * `w.id`, because the subquery needs to know which row is being tested. The
+     * subject type is a closed value from the caller's own type constant, never a
+     * request value, so it is safe to inline.
+     */
+    public static function restrictionFilter(string $column, string $subjectType): string
+    {
+        if (! in_array($subjectType, self::subjects(), true)) {
+            throw new InvalidArgumentException('Unsupported moderation subject: ' . $subjectType . '.');
+        }
+
+        return " AND NOT EXISTS (
+                SELECT 1 FROM moderated_subjects ms
+                WHERE ms.subject_type = '" . $subjectType . "'
+                  AND ms.subject_id = " . $column . "
+                  AND ms.restricted = 1
+            )";
+    }
+
+    /**
      * @return array<int,array<string,mixed>>
      */
     private static function openReportsFor(string $subjectType, int $subjectId): array

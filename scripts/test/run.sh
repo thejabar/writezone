@@ -145,6 +145,7 @@ run_test "Unified Search" tests/UnifiedSearchRegression.php
 run_test "Isolated Test Database" tests/IsolatedTestDatabaseRegression.php
 run_test "Feature Switches" tests/FeatureSwitchRegression.php
 run_test "Reporting and Moderation" tests/ReportingModerationRegression.php
+run_test "Integrated Journeys" tests/IntegratedJourneysRegression.php
 run_test "Discussion Engine" tests/DiscussionEngineRegression.php
 run_test "Community Platform" tests/CommunityPlatformRegression.php
 run_test "Multi-Domain Journey - Creator, Follow, Discovery" tests/MultiDomainJourneyRegression.php

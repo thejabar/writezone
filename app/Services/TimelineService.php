@@ -54,6 +54,10 @@ final class TimelineService
     private const PUBLISHED_AND_PUBLIC = "
         w.status = 'published'
         AND w.visibility = 'public'
+        AND NOT EXISTS (
+            SELECT 1 FROM moderated_subjects ms
+            WHERE ms.subject_type = 'writ' AND ms.subject_id = w.id AND ms.restricted = 1
+        )
     ";
 
     /**

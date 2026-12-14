@@ -105,6 +105,19 @@ final class UnifiedSearchService
     }
 
     /**
+     * The moderation restriction filter for this subject type.
+     *
+     * A restriction is only real if it is enforced where content is read, so
+     * every query in this service composes this fragment. The integrated journey
+     * found the difference: a restricted writ was still returned by search when
+     * the restriction was recorded but never applied.
+     */
+    private static function restriction(string $column, string $subjectType): string
+    {
+        return ModerationService::restrictionFilter($column, $subjectType);
+    }
+
+    /**
      * @return array<int,array<string,mixed>>
      */
     private static function writs(string $pattern, int $viewer, int $limit): array
@@ -116,7 +129,8 @@ final class UnifiedSearchService
              INNER JOIN users u ON u.id = w.user_id
              WHERE w.content LIKE :p ESCAPE \'\\\\\'
                AND w.status = \'published\'
-               AND w.visibility = \'public\'
+                AND w.visibility = \'public\''
+              . self::restriction('w.id', 'writ') . '
              ORDER BY w.created_at DESC
              LIMIT :lim'
         );
@@ -145,6 +159,7 @@ final class UnifiedSearchService
                         WHERE m.user_id = :u AND m.status = 'active'))
                     OR (d.visibility = 'private' AND d.author_id = :a)
                )
+               " . self::restriction('d.id', 'discussion') . "
              ORDER BY d.created_at DESC
              LIMIT :lim"
         );
@@ -175,6 +190,7 @@ final class UnifiedSearchService
                         WHERE m.user_id = :u AND m.status = 'active'))
                     OR (q.visibility = 'private' AND q.author_id = :a)
                )
+               " . self::restriction('q.id', 'question') . "
              ORDER BY q.created_at DESC
              LIMIT :lim"
         );
@@ -211,6 +227,7 @@ final class UnifiedSearchService
                         WHERE m.user_id = :u AND m.status = 'active'))
                     OR (q.visibility = 'private' AND q.author_id = :a)
                )
+               " . self::restriction('a.id', 'answer') . "
              ORDER BY a.created_at DESC
              LIMIT :lim"
         );
@@ -237,6 +254,7 @@ final class UnifiedSearchService
                         SELECT m.community_id FROM community_members m
                         WHERE m.user_id = :u AND m.status = 'active')
                )
+               " . self::restriction('id', 'community') . "
              ORDER BY created_at DESC
              LIMIT :lim"
         );
@@ -260,6 +278,7 @@ final class UnifiedSearchService
              WHERE content LIKE :p ESCAPE '\\\\'
                AND status = 'published'
                AND visibility = 'public'
+               " . self::restriction('id', 'community') . "
              ORDER BY created_at DESC
              LIMIT :lim"
         );

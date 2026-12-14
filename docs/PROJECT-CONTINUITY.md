@@ -110,10 +110,13 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
 
 ## I. Task execution
 
-- WZ-38 S1–S6 complete and CI-verified.
-- WZ-39 Stage 0 (audit, A–Z register, continuity record) complete at `04f84e5`.
-- WZ-39 Stage 1 (clean-database testing) complete at `52fca22`.
-- **Next: WZ-39 Stage 2 — the Module and Feature Control System.**
+- **WZ-38 S1–S7** complete and CI-verified: domain events, notifications, reactions, timelines,
+  knowledge graph, unified search, reporting and moderation.
+- WZ-39 Stage 0 — audit, A–Z register, continuity record: `04f84e5`.
+- WZ-39 Stage 1 — reproducible clean-database testing: `12bf76a`.
+- WZ-39 Stage 2 — Module and Feature Control System: `5fcdced`.
+- WZ-38 Stage 7 / WZ-39 Stage 3 — reporting and moderation: `3300401`.
+- **Next: WZ-38 Stage 11 integrated journeys** (then Stage 9 frontend, Stage 10 performance).
 - 100 registered ADP roles and 16 departments are authoritative; role allocation ≠ launched workers.
   **0 workers launched.** EDEA concurrency cap remains 2.
 
@@ -128,33 +131,58 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
 
 ## K. Exact next action
 
-**Current priority: WZ-39 Stage 2 — the Module and Feature Control System.**
-`config/features.php` is a **0-byte file** and nothing reads it; the only switch-shaped code is
-`config/intelligence.php`'s single `enabled` boolean. There is no way to enable, disable, test or
-isolate any of the 18 services. This is the directive's Part D, and it must not become a second
-flag system: there is no first one, so it is built central.
+**Current priority: WZ-38 Stage 11 - integrated journeys.**
+The delivered capabilities have never been exercised end to end as one user story, which is the only
+way to prove they compose rather than merely coexist.
 
-1. `config/features.php`: the switch register with safe defaults (**fail closed** for anything
-   security-sensitive; a switch never grants permission).
-2. `app/Services/FeatureSwitches.php`: state resolution, environment overrides, dependency-aware
-   enablement, and audit recording.
-3. Migration `2026_12_14_000005_feature_switch_audit.php`: switch id, previous value, new value,
-   actor, timestamp, reason, environment, related task/incident.
-4. `tests/FeatureSwitchRegression.php`: disabled module yields no behaviour, kill switch takes
-   effect without a deploy, a dependency-disabled switch cannot be enabled, no switch grants
-   permission, audit history records every change, and security controls stay on when a module is
-   off.
-5. Verify with `bash scripts/test/run-isolated.sh` on Windows PHP 8.2.35 and WSL PHP 8.3.6, commit,
-   push, verify CI.
+1. Add `tests/IntegratedJourneysRegression.php` covering, in one session each:
+   publish -> react -> knowledge-graph edge -> the writ appears in the following timeline and in
+   unified search -> report -> moderate restrict -> the content leaves search and the timeline and
+   the owner receives the moderation event -> restore.
+2. Include the restricted-content and private-community scenarios: a restricted writ must not be
+   returned by search, the following timeline, the profile timeline or the hashtag surface; a private
+   discussion must not be returned to a non-member.
+3. Assert against the real services and the real database, as every other suite does.
+4. Verify with `bash scripts/test/run-isolated.sh` on Windows PHP 8.2.35 and WSL PHP 8.3.6, commit,
+   push, verify CI, then update this record.
+
+**Restricted content must be filtered at every read surface.** If a journey finds a leak, fix the
+read surface and add the negative assertion; do not filter in the view.
+
+**Then:** WZ-38 Stage 9 frontend integration (notification centre, reaction counts, timelines,
+knowledge-graph navigation, moderation interfaces) -> Stage 10 performance and security profiling ->
+the remaining A-Z modules in dependency order (topic taxonomy, personal library, trust and
+recognition, analytics, APIs).
 
 **Stop conditions:** any switch that bypasses authentication, authorisation or privacy checks; any
 fabricated review or test result; any CI failure that is not root-caused with evidence; any attempt
-to mark an A–Z domain COMPLETE without its acceptance evidence.
+to mark an A-Z domain COMPLETE without its acceptance evidence.
+**Current priority: WZ-38 Stage 11 - integrated journeys.**
+The delivered capabilities have never been exercised end to end as one user story, which is the only
+way to prove they compose rather than merely coexist.
 
-**Then:** WZ-38 Stage 7 reporting and moderation → Stage 9 frontend integration → Stage 10
-performance and security → Stage 11 integrated journeys → the remaining A–Z modules in dependency
-order (topic taxonomy, personal library, trust and recognition, analytics, APIs).
+1. Add `tests/IntegratedJourneysRegression.php` covering, in one session each:
+   publish -> react -> knowledge-graph edge -> the writ appears in the following timeline and in
+   unified search -> report -> moderate restrict -> the content leaves search and the timeline and
+   the owner receives the moderation event -> restore.
+2. Include the restricted-content and private-community scenarios: a restricted writ must not be
+   returned by search, the following timeline, the profile timeline or the hashtag surface; a private
+   discussion must not be returned to a non-member.
+3. Assert against the real services and the real database, as every other suite does.
+4. Verify with `bash scripts/test/run-isolated.sh` on Windows PHP 8.2.35 and WSL PHP 8.3.6, commit,
+   push, verify CI, then update this record.
 
+**Restricted content must be filtered at every read surface.** If a journey finds a leak, fix the
+read surface and add the negative assertion; do not filter in the view.
+
+**Then:** WZ-38 Stage 9 frontend integration (notification centre, reaction counts, timelines,
+knowledge-graph navigation, moderation interfaces) -> Stage 10 performance and security profiling ->
+the remaining A-Z modules in dependency order (topic taxonomy, personal library, trust and
+recognition, analytics, APIs).
+
+**Stop conditions:** any switch that bypasses authentication, authorisation or privacy checks; any
+fabricated review or test result; any CI failure that is not root-caused with evidence; any attempt
+to mark an A-Z domain COMPLETE without its acceptance evidence.
 ## L. Prohibited
 
 No production deployment, public beta, production DB modification, destructive operations against

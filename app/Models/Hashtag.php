@@ -15,6 +15,9 @@ class Hashtag
      * hashtag page listed drafts, archived and private content to any visitor.
      * The status and visibility rule now matches what search() applies, and the
      * result is bounded.
+     *
+     * WZ-39: a moderated restriction is enforced here as well - the integrated
+     * journey found a restricted writ still listed on the hashtag page.
      */
     public static function findWrits(
         string $tag
@@ -33,6 +36,11 @@ class Hashtag
                 w.content LIKE :tag ESCAPE '\\\\'
                 AND w.status = 'published'
                 AND w.visibility = 'public'
+                AND NOT EXISTS (
+                    SELECT 1 FROM moderated_subjects ms
+                    WHERE ms.subject_type = 'writ' AND ms.subject_id = w.id
+                      AND ms.restricted = 1
+                )
             ORDER BY
                 w.created_at DESC
             LIMIT 200

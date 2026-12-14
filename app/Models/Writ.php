@@ -34,7 +34,11 @@ class Writ extends Model
      * visitor of the site. The status and visibility columns were added by the
      * publishing workflow after this method was written and were never wired in
      * here, which is the same class of defect as the search() visibility gap
-     * fixed in WZ-34. A LIMIT bounds the result too.
+     * fixed in WZ-34.
+     *
+     * WZ-39: a moderated restriction is enforced here too. The integrated journey
+     * found a restricted writ still listed on the home feed, because restriction
+     * was recorded and never applied at a read surface.
      */
     public static function feed(): array
     {
@@ -44,6 +48,11 @@ class Writ extends Model
             self::authorSelect() . "
             WHERE w.status = 'published'
               AND w.visibility = 'public'
+              AND NOT EXISTS (
+                  SELECT 1 FROM moderated_subjects ms
+                  WHERE ms.subject_type = 'writ' AND ms.subject_id = w.id
+                    AND ms.restricted = 1
+              )
             ORDER BY w.created_at DESC
             LIMIT 200
         "
@@ -179,6 +188,11 @@ class Writ extends Model
             WHERE w.content LIKE :query ESCAPE '\\\\'
               AND w.status = 'published'
               AND w.visibility = 'public'
+              AND NOT EXISTS (
+                  SELECT 1 FROM moderated_subjects ms
+                  WHERE ms.subject_type = 'writ' AND ms.subject_id = w.id
+                    AND ms.restricted = 1
+              )
             ORDER BY w.created_at DESC
             LIMIT 20
         "

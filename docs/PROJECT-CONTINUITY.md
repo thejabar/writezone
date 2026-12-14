@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-14 · `latest verified commit`: `52fca22` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-14 · `latest verified commit`: `4ed1a43` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -98,7 +98,7 @@ Migrations: 11 active. Services: 18. Controllers: 13. Models: 8. Tests: 44 suite
 | WZ-38 S4 `Writ::feed()` no visibility filter | Critical functionality | FIXED at `d877612`, CI #60 | closed with evidence |
 | WZ-38 S4 `Hashtag::findWrits()` no visibility filter | Critical functionality | FIXED at `d877612` | closed with evidence |
 | WZ-38 S5 dual symmetric-edge normalisation | Test/operational | FIXED at `ab200b1`, CI #62 | closed with evidence |
-| WZ-39 S2 nested sweep dropped a parent run's database | Operational | FIXED at `52fca22` — a markerless table-bearing database is never dropped | closed with evidence |
+| WZ-39 S4 restriction recorded but never applied at a read surface | Critical functionality | FIXED at 4ed1a43 — enforced in unified search, both timelines, profile, hashtag and legacy search | closed with evidence |
 | WZ-39 S2 `config/database.php` read `$_ENV` only | Environment | FIXED at `52fca22` — getenv() is read as well | closed with evidence |
 | `wz_test_rmigprobe2` — schema, no marker, no ledger record | Data safety | **LEFT IN PLACE deliberately**; an operator must inspect it before any drop | Operator |
 | Independent review absent on PRs #2,#3,#5,#6,#7,#8 | Governance | OPEN — reviewer not a collaborator, 3× HTTP 422 | Owner decision |
@@ -115,8 +115,10 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
 - WZ-39 Stage 0 — audit, A–Z register, continuity record: `04f84e5`.
 - WZ-39 Stage 1 — reproducible clean-database testing: `12bf76a`.
 - WZ-39 Stage 2 — Module and Feature Control System: `5fcdced`.
-- WZ-38 Stage 7 / WZ-39 Stage 3 — reporting and moderation: `3300401`.
-- **Next: WZ-38 Stage 11 integrated journeys** (then Stage 9 frontend, Stage 10 performance).
+- WZ-38 Stage 7 / WZ-39 Stage 3 — reporting and moderation: 3300401.
+- WZ-38 Stage 11 / WZ-39 Stage 4 — integrated journeys, plus the restriction-enforcement fix
+  they exposed: 4ed1a43.
+- **Next: WZ-38 Stage 9 frontend integration** (notification centre, reaction counts, timelines, knowledge-graph navigation, moderation interfaces), then Stage 10 performance and security.
 - 100 registered ADP roles and 16 departments are authoritative; role allocation ≠ launched workers.
   **0 workers launched.** EDEA concurrency cap remains 2.
 

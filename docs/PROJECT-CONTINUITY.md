@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-14 · `latest verified commit`: `ab200b1` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-14 · `latest verified commit`: `52fca22` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -76,15 +76,19 @@ Migrations: 11 active. Services: 18. Controllers: 13. Models: 8. Tests: 44 suite
 ## F. Test environment
 
 - **PHP:** Windows 8.2.35 (`C:\Users\DELL\AppData\Local\Programs\PHP\php`), WSL 8.3.6. CI uses 8.2.36.
-- **Databases:** MariaDB 10.11.14 on `127.0.0.1:3306`; MySQL 8.0.46 in CI. `wz_test_phase3` is the
-  local test DB. **Five non-system databases exist and all must be preserved.**
-- **Commands:** aggregate `bash scripts/test/run.sh` from Git Bash (`C:\Program Files\Git\bin\bash.exe`);
-  migrations `WZ_ENVIRONMENT=test php migrate.php migrate`; single suite `php tests/<Name>.php`.
-- **Clean-database runner:** `scripts/test/run-isolated.sh` creates `wz_test_<runid>` per run, migrates
-  fresh, runs the aggregate, and drops only the database it created and verified it owns.
-- **Last verified results:** 45 suites, 0 failures, on both PHP 8.2.35 and 8.3.6; CI #62 success.
-- Never record secrets. Never write a config file with `Set-Content -NoNewline` (it destroyed `.env`
-  in EB-13).
+- **Databases:** MariaDB 10.11.14 on `127.0.0.1:3306`; MySQL 8.0.46 in CI.
+- **Commands:**
+  - aggregate: `bash scripts/test/run.sh` from Git Bash (`C:\Program Files\Git\bin\bash.exe`)
+  - **isolated aggregate: `bash scripts/test/run-isolated.sh`** (fresh `wz_test_r<runid>` per run,
+    migrations from scratch, proven-ownership cleanup). Use this one; it is the reliable runner.
+  - migrations: `WZ_ENVIRONMENT=test php migrate.php migrate`
+  - single suite: `php tests/<Name>.php`
+- **Never** write a config file with PowerShell `Set-Content -NoNewline` (it destroyed `.env`, EB-13).
+- **Last verified results:** isolated aggregate **46 suites, 0 failures** from a clean database;
+  ordinary aggregate also 46/46; both green on Windows PHP 8.2.35 and WSL PHP 8.3.6.
+- **Cleanup rules:** a database is dropped only when a marker inside it proves this run owns it, or
+  when it holds zero tables. `wz_test_phase3`, `wz_test_ci`, `wz_test_restore`, `wz_test_restored` and
+  `test` are never touched.
 
 ## G. Security and defects
 
@@ -94,6 +98,9 @@ Migrations: 11 active. Services: 18. Controllers: 13. Models: 8. Tests: 44 suite
 | WZ-38 S4 `Writ::feed()` no visibility filter | Critical functionality | FIXED at `d877612`, CI #60 | closed with evidence |
 | WZ-38 S4 `Hashtag::findWrits()` no visibility filter | Critical functionality | FIXED at `d877612` | closed with evidence |
 | WZ-38 S5 dual symmetric-edge normalisation | Test/operational | FIXED at `ab200b1`, CI #62 | closed with evidence |
+| WZ-39 S2 nested sweep dropped a parent run's database | Operational | FIXED at `52fca22` — a markerless table-bearing database is never dropped | closed with evidence |
+| WZ-39 S2 `config/database.php` read `$_ENV` only | Environment | FIXED at `52fca22` — getenv() is read as well | closed with evidence |
+| `wz_test_rmigprobe2` — schema, no marker, no ledger record | Data safety | **LEFT IN PLACE deliberately**; an operator must inspect it before any drop | Operator |
 | Independent review absent on PRs #2,#3,#5,#6,#7,#8 | Governance | OPEN — reviewer not a collaborator, 3× HTTP 422 | Owner decision |
 
 ## H. A–Z status
@@ -104,8 +111,9 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
 ## I. Task execution
 
 - WZ-38 S1–S6 complete and CI-verified.
-- WZ-39 Stage 0 (audit, A–Z register, continuity record) complete at the commit that adds this file.
-- WZ-39 Stage 1 (clean-database test runner) and Stage 2 (feature control system) next.
+- WZ-39 Stage 0 (audit, A–Z register, continuity record) complete at `04f84e5`.
+- WZ-39 Stage 1 (clean-database testing) complete at `52fca22`.
+- **Next: WZ-39 Stage 2 — the Module and Feature Control System.**
 - 100 registered ADP roles and 16 departments are authoritative; role allocation ≠ launched workers.
   **0 workers launched.** EDEA concurrency cap remains 2.
 
@@ -120,23 +128,32 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
 
 ## K. Exact next action
 
-**Current priority: WZ-39 Stage 1 — reproducible clean-database testing** (the directive's mandatory
-remediation, and the direct cause of two masked defects).
+**Current priority: WZ-39 Stage 2 — the Module and Feature Control System.**
+`config/features.php` is a **0-byte file** and nothing reads it; the only switch-shaped code is
+`config/intelligence.php`'s single `enabled` boolean. There is no way to enable, disable, test or
+isolate any of the 18 services. This is the directive's Part D, and it must not become a second
+flag system: there is no first one, so it is built central.
 
-1. Add `tests/support/IsolatedTestDatabase.php`: create `wz_test_<runid>`, verify ownership by name
-   pattern and by the creation record, run migrations, expose connection overrides.
-2. Add `scripts/test/run-isolated.sh`: provision, migrate, run the aggregate, drop only the owned
-   database; preserve the other five.
-3. Add `tests/IsolatedTestDatabaseRegression.php` proving: fresh database, run-id uniqueness,
-   ownership refusal for an unknown database, no drop of an unowned database, and a pass from a
-   clean state.
-4. Verify on Windows PHP 8.2.35 and WSL PHP 8.3.6, commit, push, verify CI.
+1. `config/features.php`: the switch register with safe defaults (**fail closed** for anything
+   security-sensitive; a switch never grants permission).
+2. `app/Services/FeatureSwitches.php`: state resolution, environment overrides, dependency-aware
+   enablement, and audit recording.
+3. Migration `2026_12_14_000005_feature_switch_audit.php`: switch id, previous value, new value,
+   actor, timestamp, reason, environment, related task/incident.
+4. `tests/FeatureSwitchRegression.php`: disabled module yields no behaviour, kill switch takes
+   effect without a deploy, a dependency-disabled switch cannot be enabled, no switch grants
+   permission, audit history records every change, and security controls stay on when a module is
+   off.
+5. Verify with `bash scripts/test/run-isolated.sh` on Windows PHP 8.2.35 and WSL PHP 8.3.6, commit,
+   push, verify CI.
 
-**Stop conditions:** any suite that passes only with accumulated history; any attempt to drop a
-database that does not match `wz_test_<runid>`; any CI failure that is not root-caused with evidence.
+**Stop conditions:** any switch that bypasses authentication, authorisation or privacy checks; any
+fabricated review or test result; any CI failure that is not root-caused with evidence; any attempt
+to mark an A–Z domain COMPLETE without its acceptance evidence.
 
-**Then:** WZ-39 Stage 2 feature control system → WZ-38 Stage 7 reporting/moderation → Stage 9
-frontend → Stage 10 performance/security → Stage 11 journeys.
+**Then:** WZ-38 Stage 7 reporting and moderation → Stage 9 frontend integration → Stage 10
+performance and security → Stage 11 integrated journeys → the remaining A–Z modules in dependency
+order (topic taxonomy, personal library, trust and recognition, analytics, APIs).
 
 ## L. Prohibited
 

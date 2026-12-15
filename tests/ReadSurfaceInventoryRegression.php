@@ -18,6 +18,7 @@ declare(strict_types=1);
 define('BASE_PATH', dirname(__DIR__));
 require BASE_PATH . '/vendor/autoload.php';
 
+use App\Models\Bookmark;
 use App\Models\Hashtag;
 use App\Models\User;
 use App\Models\Writ;
@@ -366,6 +367,61 @@ try {
         $qVisibleBefore && ! $qVisibleAfter,
         'R20', 'The unanswered-questions surface excludes a restricted question',
         ['before' => $qVisibleBefore, 'after' => $qVisibleAfter]
+    );
+
+    // ---- R21 the legacy hashtag search enforces the same rules ------------------------------
+    // WZ-AZ-02 / T-02: the legacy /search path builds its hashtag suggestions
+    // from every writ's content with no status, visibility or restriction
+    // clause, so a tag whose only sources are restricted or unpublished writs
+    // was still suggested. This mirrors R19 for the legacy path, and adds the
+    // draft dimension: the tag's sources here are one published writ (soon
+    // restricted) and one draft that is never published. Both halves are
+    // asserted - the tag appears while a source is visible, and is gone once
+    // every source is excluded - and the shared $tag, carried by the peer
+    // writ, proves the filter does not simply empty the result.
+    $legacyTag = 'wzls' . $run;
+    $legacyPub = $workflow->createDraft((int) $author, 'A published writ about #' . $legacyTag . ' that will be restricted');
+    $legacyPubId = (int) $legacyPub['id'];
+    $workflow->publish($legacyPubId, (int) $author, WritWorkflow::VISIBILITY_PUBLIC);
+    $legacyDraft = $workflow->createDraft((int) $author, 'A draft about #' . $legacyTag . ' that is never published');
+
+    $legacyBefore = in_array($legacyTag, Hashtag::search($legacyTag), true);
+    ModerationService::restrict('writ', $legacyPubId, (int) $moderator, 'Spam under current policy');
+    $legacyAfter = in_array($legacyTag, Hashtag::search($legacyTag), true);
+    $legacyPeerStill = in_array($tag, Hashtag::search($tag), true);
+
+    record(
+        $legacyBefore && ! $legacyAfter && $legacyPeerStill,
+        'R21', 'The legacy hashtag search drops tags whose sources are restricted or unpublished',
+        [
+            'before' => $legacyBefore,
+            'after' => $legacyAfter,
+            'peer_tag_still_suggested' => $legacyPeerStill,
+        ]
+    );
+
+    // ---- R22 the bookmark list excludes restricted and unpublished writs ----------------------
+    // WZ-AZ-02 / T-02: Bookmark::forUser() listed every bookmarked writ with no
+    // status or restriction clause. The bookmarks here are fixtures for the
+    // realistic scenario - saved while the content was visible, then the
+    // content was restricted or is an unpublished draft. All three are asserted
+    // for the same viewer, including the owner: the peer writ (published,
+    // unrestricted) stays listed, the restricted writ and the draft do not.
+    Bookmark::create(['user_id' => (int) $author, 'writ_id' => $peerWrit]);
+    Bookmark::create(['user_id' => (int) $author, 'writ_id' => $legacyPubId]);
+    Bookmark::create(['user_id' => (int) $author, 'writ_id' => (int) $legacyDraft['id']]);
+
+    $bookmarkIds = array_map(static fn ($w) => (int) $w->id, Bookmark::forUser((int) $author));
+    record(
+        in_array($peerWrit, $bookmarkIds, true)
+        && ! in_array($legacyPubId, $bookmarkIds, true)
+        && ! in_array((int) $legacyDraft['id'], $bookmarkIds, true),
+        'R22', 'The bookmark list excludes restricted and unpublished writs',
+        [
+            'peer_listed' => in_array($peerWrit, $bookmarkIds, true),
+            'restricted_listed' => in_array($legacyPubId, $bookmarkIds, true),
+            'draft_listed' => in_array((int) $legacyDraft['id'], $bookmarkIds, true),
+        ]
     );
 } catch (Throwable $e) {
     record(false, 'R-EXCEPTION', 'Harness exception: ' . $e->getMessage(), [

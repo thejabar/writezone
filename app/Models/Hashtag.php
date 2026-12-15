@@ -52,14 +52,29 @@ class Hashtag
             PDO::FETCH_OBJ
         );
     }
+    /**
+     * WZ-AZ-02 / T-02: this method is the legacy /search path's hashtag
+     * suggestion source, and it scanned every writ's content with no status,
+     * visibility or restriction clause - so a tag whose only sources were
+     * drafts, private, archived or restricted writs was still suggested. The
+     * rule now matches findWrits() and the unified hashtag domain: a tag is
+     * suggested only when a published, public, unrestricted writ carries it.
+     */
     public static function search(
         string $query
     ): array {
         $pdo = Connection::getInstance();
         $stmt = $pdo->prepare("
-            SELECT content
-            FROM writs
-            WHERE content LIKE :query ESCAPE '\\\\'
+            SELECT w.content
+            FROM writs w
+            WHERE w.content LIKE :query ESCAPE '\\\\'
+                AND w.status = 'published'
+                AND w.visibility = 'public'
+                AND NOT EXISTS (
+                    SELECT 1 FROM moderated_subjects ms
+                    WHERE ms.subject_type = 'writ' AND ms.subject_id = w.id
+                      AND ms.restricted = 1
+                )
         ");
         $stmt->execute([
             'query' => '%' . self::escapeLike($query) . '%',

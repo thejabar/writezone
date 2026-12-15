@@ -65,6 +65,16 @@ negative assertion is.
 | 28 | Knowledge graph — traversal (ids) | identifiers | `KnowledgeGraphService::related()` | n/a — identifiers only, deliberately not a read surface | none | ReadSurfaceInventoryRegression R16 (asserts it does not leak content) |
 | 29 | Knowledge graph — edges | mixed | `KnowledgeGraphService::edges()` | none — edge metadata only, no content | none | ReadSurfaceInventoryRegression R17 (asserts no content field) |
 | 30 | Writ page — related panel | writ | `KnowledgeController::related` → relatedContent() | inherited from surface 27 via the service | knowledge_graph.enabled | HttpJourneyRegression |
+| 31 | Legacy /search — hashtag suggestions | writ | `Hashtag::search()` via `SearchService::searchHashtags()` | published + public | NOT EXISTS on moderated_subjects | ReadSurfaceInventoryRegression R21 |
+| 32 | Bookmark list | writ | `Bookmark::forUser()` | published — restricted and unpublished excluded for every viewer, owner included | NOT EXISTS on moderated_subjects | ReadSurfaceInventoryRegression R22 |
+
+Surfaces 31 and 32 were **found unregistered** during WZ-AZ-02/T-02 and are the reason both leaked:
+an unregistered surface escapes the enforcement discipline this inventory exists to impose. Both are
+now filtered at the query and asserted negatively. One nuance is deliberately deferred and recorded
+here rather than silently decided: the bookmark list does not yet apply community/private visibility
+per viewer (a member's bookmark of community content, viewed after leaving the community). That
+requires the canSee() integration the T-01 visibility-model decision governs, so it is recorded as
+open there and not claimed as enforced.
 
 ## Surfaces that do not yet exist
 

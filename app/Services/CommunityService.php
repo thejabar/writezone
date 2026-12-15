@@ -7,6 +7,7 @@ namespace App\Services;
 use Core\Database\Connection;
 use PDO;
 use RuntimeException;
+use Throwable;
 
 /**
  * WZ-36: the community platform.

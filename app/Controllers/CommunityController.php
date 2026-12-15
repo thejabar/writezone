@@ -9,6 +9,7 @@ use App\Services\FeatureSwitches;
 use Core\Authentication\Auth;
 use Core\Http\Request;
 use Core\Http\Response;
+use PDO;
 use RuntimeException;
 
 /**

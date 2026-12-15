@@ -6,14 +6,19 @@ use App\Controllers\AuthController;
 use App\Controllers\BookmarkController;
 use App\Controllers\CommentController;
 use App\Controllers\CommentVoteController;
+use App\Controllers\CommunityController;
+use App\Controllers\DiscussionController;
 use App\Controllers\FollowController;
 use App\Controllers\HashtagController;
 use App\Controllers\HomeController;
 use App\Controllers\LabController;
 use App\Controllers\NotificationController;
 use App\Controllers\ProfileController;
+use App\Controllers\QaController;
 use App\Controllers\ReactionController;
+use App\Controllers\ReportController;
 use App\Controllers\SearchController;
+use App\Controllers\TimelineController;
 use App\Controllers\WritController;
 use Core\Http\Request;
 use Core\Routing\Router;
@@ -662,14 +667,14 @@ return static function (Router $router): void {
      * boundary real.
      */
     $router
-        ->middleware(['auth', 'ratelimit', 'csrf', \App\Middleware\ContentModerationMiddleware::class])
+        ->middleware(['auth', 'ratelimit', 'csrf', 'moderate'])
         ->get('/moderation', [
             ReportController::class,
             'queue',
         ]);
 
     $router
-        ->middleware(['auth', 'ratelimit', 'csrf', \App\Middleware\ContentModerationMiddleware::class])
+        ->middleware(['auth', 'ratelimit', 'csrf', 'moderate'])
         ->post('/moderation/{id}', [
             ReportController::class,
             'action',

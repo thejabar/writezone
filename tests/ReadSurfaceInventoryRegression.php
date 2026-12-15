@@ -310,6 +310,63 @@ try {
     record(FeatureGate::allows('knowledge_graph.enabled') === false, 'R18',
         'A disabled knowledge graph is refused by the gate rather than rendered empty');
     FeatureSwitches::set('knowledge_graph.enabled', true, (int) $moderator, 'WZ-41 test: restore graph', 'WZ-41-S9');
+
+    // ---- R19 the unified-search hashtag domain enforces the restriction ------------------------------
+    // WZ-AZ-02: the hashtag aggregate is computed from writ content, and it composed
+    // the restriction filter with the wrong subject type ('community' against a writs
+    // query), so a restricted writ's tag was never excluded. The shared $tag above is
+    // carried by a peer writ, so it cannot show the exclusion; this uses a tag no other
+    // writ carries, and restricting its only source must remove it from the aggregate.
+    // It asserts both halves of the fix: the tag is present while the source is visible,
+    // and gone once the source is restricted.
+    $uniqueTag = 'wzhu' . $run;
+    $taggedDraft = $workflow->createDraft((int) $author, 'A writ tagged #' . $uniqueTag . ' and nothing else');
+    $workflow->publish((int) $taggedDraft['id'], (int) $author, WritWorkflow::VISIBILITY_PUBLIC);
+    $taggedWrit = (int) $taggedDraft['id'];
+
+    $tagsBefore = array_column(
+        UnifiedSearchService::search($uniqueTag, (int) $viewer, null, 10)['hashtags'] ?? [],
+        'tag'
+    );
+    $tagVisibleBefore = in_array($uniqueTag, $tagsBefore, true);
+
+    ModerationService::restrict('writ', $taggedWrit, (int) $moderator, 'Spam under current policy');
+
+    $tagsAfter = array_column(
+        UnifiedSearchService::search($uniqueTag, (int) $viewer, null, 10)['hashtags'] ?? [],
+        'tag'
+    );
+    $tagVisibleAfter = in_array($uniqueTag, $tagsAfter, true);
+
+    record(
+        $tagVisibleBefore && ! $tagVisibleAfter,
+        'R19', 'The hashtag domain drops a tag whose only source is a restricted writ',
+        ['before' => $tagVisibleBefore, 'after' => $tagVisibleAfter]
+    );
+
+    // ---- R20 the unanswered-questions surface enforces the restriction ------------------------------
+    // WZ-AZ-02: QaService::unanswered() had no restriction clause, so a restricted,
+    // unanswered, public question kept appearing on /questions/unanswered. A fresh
+    // question (status defaults to 'open', answer_count to 0) is used so the
+    // restriction can be observed before and after.
+    $unansweredQ = (int) $qa->ask(
+        (int) $author, 'An unanswered question about ' . $phrase, 'body ' . $phrase,
+        visibility: 'public'
+    )['id'];
+
+    $unansweredBefore = array_map('intval', array_column($qa->unanswered((int) $viewer, 50), 'id'));
+    $qVisibleBefore = in_array($unansweredQ, $unansweredBefore, true);
+
+    ModerationService::restrict('question', $unansweredQ, (int) $moderator, 'Spam under current policy');
+
+    $unansweredAfter = array_map('intval', array_column($qa->unanswered((int) $viewer, 50), 'id'));
+    $qVisibleAfter = in_array($unansweredQ, $unansweredAfter, true);
+
+    record(
+        $qVisibleBefore && ! $qVisibleAfter,
+        'R20', 'The unanswered-questions surface excludes a restricted question',
+        ['before' => $qVisibleBefore, 'after' => $qVisibleAfter]
+    );
 } catch (Throwable $e) {
     record(false, 'R-EXCEPTION', 'Harness exception: ' . $e->getMessage(), [
         'exception' => $e::class, 'message' => $e->getMessage(),

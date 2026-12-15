@@ -166,7 +166,12 @@ final class QaService
         $pdo = Connection::getInstance();
         $stmt = $pdo->prepare(
             "SELECT q.* FROM questions q WHERE q.status = 'open' AND q.answer_count = 0
-              AND (q.visibility = 'public' OR q.author_id = :u)
+              AND NOT EXISTS (
+                    SELECT 1 FROM moderated_subjects ms
+                    WHERE ms.subject_type = 'question' AND ms.subject_id = q.id
+                      AND ms.restricted = 1
+                )
+                AND (q.visibility = 'public' OR q.author_id = :u)
              ORDER BY q.created_at DESC LIMIT :lim"
         );
         $stmt->bindValue(':u', $actingUserId, PDO::PARAM_INT);

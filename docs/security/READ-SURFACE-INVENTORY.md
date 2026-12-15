@@ -43,7 +43,7 @@ negative assertion is.
 | 6 | Unified search — questions | question | `UnifiedSearchService::questions()` | question visibility SQL | restrictionFilter('q.id','question') | CommunityDiscussionQaIntegration S1 |
 | 7 | Unified search — answers | answer | `UnifiedSearchService::answers()` | question visibility joins through | restrictionFilter('a.id','answer') | UnifiedSearchRegression S12/S13 |
 | 8 | Unified search — communities | community | `UnifiedSearchService::communities()` | public or active membership | n/a — membership is the authority | CommunityDiscussionQaIntegration S1 |
-| 9 | Unified search — hashtags | writ | `UnifiedSearchService::hashtags()` | published + public | restrictionFilter on source writs | IntegratedJourneysRegression J8 |
+| 9 | Unified search — hashtags | writ | `UnifiedSearchService::hashtags()` | published + public | restrictionFilter('writs.id','writ') on source writs | ReadSurfaceInventoryRegression R19 |
 | 10 | Following timeline | writ | `TimelineService::following()` | follows + published + public | PUBLISHED_AND_PUBLIC constant | TimelineRegression J2/J3 |
 | 11 | Discover timeline | writ | `TimelineService::discover()` | published + public | PUBLISHED_AND_PUBLIC constant | TimelineRegression T1/T2 |
 | 12 | Profile timeline | writ | `TimelineService::profile()` | published + public | PUBLISHED_AND_PUBLIC constant | TimelineRegression T10 |
@@ -54,7 +54,7 @@ negative assertion is.
 | 17 | Question list | question | `QaService::listVisible()` | question visibility SQL | NOT EXISTS on moderated_subjects | QaEngineRegression |
 | 18 | Question detail | question | `QaService::findVisible()` | question visibility SQL | NOT EXISTS on moderated_subjects | CommunityDiscussionQaIntegration Q1 |
 | 19 | Answers | answer | `QaService::answers()` | question visibility via findVisible | inherited via findVisible gate | QaEngineRegression |
-| 20 | Unanswered questions | question | `QaService::unanswered()` | published + visibility SQL | NOT EXISTS on moderated_subjects | QaEngineRegression |
+| 20 | Unanswered questions | question | `QaService::unanswered()` | published + visibility SQL | NOT EXISTS on moderated_subjects | QaEngineRegression; ReadSurfaceInventoryRegression R20 |
 | 21 | Community discovery | community | `CommunityService::discover()` | public or active membership | n/a — membership is the authority | CommunityDiscussionQaIntegration C1 |
 | 22 | Community profile | community | `CommunityService::find()` + canSee() | canSee() is the single authority | n/a | CommunityDiscussionQaIntegration C4 |
 | 23 | Community members | member | `CommunityService::members()` | canSee() | n/a | CommunityDiscussionQaIntegration C9 |

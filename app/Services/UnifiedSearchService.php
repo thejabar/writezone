@@ -278,7 +278,7 @@ final class UnifiedSearchService
              WHERE content LIKE :p ESCAPE '\\\\'
                AND status = 'published'
                AND visibility = 'public'
-               " . self::restriction('id', 'community') . "
+               " . self::restriction('writs.id', 'writ') . "
              ORDER BY created_at DESC
              LIMIT :lim"
         );
@@ -289,7 +289,7 @@ final class UnifiedSearchService
         $tags = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
             foreach (HashtagService::extractTags((string) $row['content']) as $tag) {
-                if (stripos($tag, $pattern) !== false || stripos($tag, ltrim($pattern, '%')) !== false) {
+                if (stripos($tag, $pattern) !== false || stripos($tag, trim($pattern, '%')) !== false) {
                     $tags[$tag] = true;
                 }
             }

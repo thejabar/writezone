@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-15 · `latest verified commit`: `3b49de5` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-15 · `latest verified commit`: `fb8d5df` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -139,6 +139,9 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
 - WZ-AZ-04 - T-03/T-04: reactions/notifications and the ungated write
   paths gated at the controllers; 64 real-HTTP assertions incl. the
   state-unchanged proof; leave stays ungated (trap principle): `3b49de5`.
+- WZ-AZ-05 - T-02: legacy hashtag search and bookmark list filtered at
+  the query; R21/R22 assert both. Both surfaces had been unregistered,
+  which is why they leaked; now inventory surfaces 31/32: `fb8d5df`.
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -165,9 +168,10 @@ keeps the gap to one commit instead of several.
 **Current priority: WZ-AZ Completion Programme.** WZ-AZ-00 audit is complete; WZ-AZ-01
 (manifest reconciliation + TestManifestCoverageRegression), WZ-AZ-02 (two read-surface
 restriction leaks closed, R19/R20), WZ-AZ-03 (T-08: A-Z register summary reconciled
-with its table, pinned by AZRegisterReconciliationRegression) and WZ-AZ-04 (T-03/T-04:
+with its table, pinned by AZRegisterReconciliationRegression), WZ-AZ-04 (T-03/T-04:
 the view-only switches and the ungated write paths gated at the controllers, proven
-over real HTTP) are committed and CI-verified. Master report and full task register:
+over real HTTP) and WZ-AZ-05 (T-02: legacy hashtag search and bookmark list
+filtered, R21/R22) are committed and CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
 
@@ -195,11 +199,11 @@ WZ-41 acceptance criteria that are NOT met, with reasons:
 Owner decision required on both. Neither is an engineering gap that can be closed by writing
 code: one needs an approved dependency, the other needs an authorised reviewer.
 
-**Then (WZ-AZ task register, master report section 12):** T-08 and T-03/T-04 are done
-(`dc0c651`, `3b49de5`); next T-02 (legacy hashtag + bookmark filtering), then T-01 once
-the owner restates the writ-detail visibility policy - the 2026-12-15 directive granted
-it, but the text was not preserved in any file, so it must not be inferred; then T-16
-(dangling QA edit routes) and T-15 (shell-agnostic suites); then Creator
+**Then (WZ-AZ task register, master report section 12):** T-08, T-03/T-04 and T-02 are
+done (`dc0c651`, `3b49de5`, `fb8d5df`); next T-01 once the owner restates the writ-detail
+visibility policy - granted on 2026-12-15, but the text was not preserved in any file, so
+it must not be inferred and is awaited; then `Writ::findWithAuthor()` (the last unfiltered
+projection), T-16 (dangling QA edit routes) and T-15 (shell-agnostic suites); then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in
 docs/security/READ-SURFACE-INVENTORY.md and by the SWITCH-STATUS line of

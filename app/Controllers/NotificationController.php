@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Models\Notification;
+use App\Services\FeatureGate;
 use App\Services\NotificationDispatcher;
 use App\Services\NotificationService;
 use App\Services\NotificationLinks;
@@ -14,9 +15,22 @@ use Core\Http\Response;
 
 class NotificationController
 {
+    /**
+     * WZ-AZ-03 / T-03: notifications were view-only - navigation hid the entry
+     * but the routes themselves were reachable, so the switch was bypassable by
+     * direct URL. Every action in this controller is now gated by
+     * notifications.enabled through FeatureGate, which fails closed. The
+     * dispatcher still creates notifications while the switch is off; that is a
+     * separate layer and is recorded, not silently changed here.
+     */
     public function index(
         Request $request
     ): string {
+        $blocked = FeatureGate::require('notifications.enabled', $request);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+
         $userId = (int) Auth::id();
         $category = trim((string) $request->input('category', ''));
         $cursor = $request->input('cursor') !== null && $request->input('cursor') !== ''
@@ -50,6 +64,12 @@ class NotificationController
     public function markRead(
         Request $request
     ): void {
+        $blocked = FeatureGate::require('notifications.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         Notification::markAllRead(
             (int) Auth::id()
         );
@@ -67,6 +87,12 @@ class NotificationController
         Request $request,
         string $id
     ): void {
+        $blocked = FeatureGate::require('notifications.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         NotificationService::markRead(
             (int) $id,
             (int) Auth::id()
@@ -82,6 +108,11 @@ class NotificationController
      */
     public function preferences(Request $request): string
     {
+        $blocked = FeatureGate::require('notifications.enabled', $request);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+
         $userId = (int) Auth::id();
 
         return view(
@@ -94,6 +125,12 @@ class NotificationController
 
     public function savePreferences(Request $request): void
     {
+        $blocked = FeatureGate::require('notifications.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         $userId = (int) Auth::id();
 
         // Every controllable type is submitted, so a checkbox left unchecked is

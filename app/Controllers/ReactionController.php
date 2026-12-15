@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Services\FeatureGate;
 use App\Services\ReactionService;
 use Core\Authentication\Auth;
 use Core\Http\Request;
@@ -25,6 +26,17 @@ class ReactionController
         Request $request,
         string $id
     ): void {
+        // WZ-AZ-03 / T-03: reactions are a switchable capability and this route
+        // is its interface, so the gate belongs here and not only in navigation:
+        // a direct POST while the switch is off must not create a reaction.
+        // FeatureGate fails closed, and a blocked action redirects to the writs
+        // index rather than rendering an error page for a state change.
+        $blocked = FeatureGate::require('reactions.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/writs');
+            return;
+        }
+
         $writ = \App\Models\Writ::findByPublicId($id);
 
         if (! $writ) {

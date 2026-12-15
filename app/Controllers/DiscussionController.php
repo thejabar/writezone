@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Services\CommunityService;
 use App\Services\DiscussionService;
+use App\Services\FeatureGate;
 use App\Services\FeatureSwitches;
 use Core\Authentication\Auth;
 use Core\Http\Request;
@@ -101,6 +102,15 @@ class DiscussionController
 
     public function store(Request $request, string $id = ''): void
     {
+        // WZ-AZ-03 / T-04: starting a discussion is the capability the
+        // discussions switch governs; the read surfaces were already gated and
+        // the write surface was the bypass.
+        $blocked = FeatureGate::require('discussions.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         $this->requireAuth();
         $service = new DiscussionService();
 
@@ -147,6 +157,13 @@ class DiscussionController
 
     public function reply(Request $request, string $id): void
     {
+        // WZ-AZ-03 / T-04: replying is a discussions-module action.
+        $blocked = FeatureGate::require('discussions.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         $this->requireAuth();
         $service = new DiscussionService();
 
@@ -168,6 +185,12 @@ class DiscussionController
 
     public function editForm(Request $request, string $id): string
     {
+        // WZ-AZ-03 / T-04: editing is a discussions-module action.
+        $blocked = FeatureGate::require('discussions.enabled', $request);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+
         $service = new DiscussionService();
         $discussion = $service->findVisible((int) $id, (int) Auth::id());
 
@@ -183,6 +206,13 @@ class DiscussionController
 
     public function update(Request $request, string $id): void
     {
+        // WZ-AZ-03 / T-04: updating is a discussions-module action.
+        $blocked = FeatureGate::require('discussions.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         $service = new DiscussionService();
         try {
             $service->edit(

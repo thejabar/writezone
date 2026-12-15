@@ -114,6 +114,15 @@ class WritController
         string $id
     ): string {
 
+        // WZ-AZ-03 / T-04: editing is an action the publishing switch governs,
+        // exactly as creating is; only reading stays available while it is off,
+        // per the principle stated on create(): a switch disables the action,
+        // not the archive.
+        $blocked = FeatureGate::require('publishing.enabled', $request);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+
         $writ = Writ::findByPublicId($id);
 
         if (! $writ) {
@@ -139,6 +148,13 @@ class WritController
         Request $request,
         string $id
     ): void {
+
+        // WZ-AZ-03 / T-04: the publishing gate, as on create() and store().
+        $blocked = FeatureGate::require('publishing.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/writs');
+            return;
+        }
 
         $writ = Writ::findByPublicId($id);
 
@@ -205,6 +221,15 @@ class WritController
         Request $request,
         string $id
     ): void {
+
+        // WZ-AZ-03 / T-04: deletion is a publishing-module action and is gated
+        // with it. Reading the archive remains available while publishing is
+        // off; removing content is an action, and actions fail closed.
+        $blocked = FeatureGate::require('publishing.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/writs');
+            return;
+        }
 
         $writ = Writ::findByPublicId($id);
 

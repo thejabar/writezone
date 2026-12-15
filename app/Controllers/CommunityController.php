@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Services\CommunityService;
+use App\Services\FeatureGate;
 use App\Services\FeatureSwitches;
 use Core\Authentication\Auth;
 use Core\Http\Request;
@@ -63,6 +64,16 @@ class CommunityController
 
     public function store(Request $request): void
     {
+        // WZ-AZ-03 / T-04: creating a community is the capability the
+        // communities switch governs. The gate precedes authentication because
+        // availability is a precondition for the action to exist at all, and it
+        // fails closed through FeatureGate.
+        $blocked = FeatureGate::require('communities.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         if (! Auth::check()) {
             Response::redirect('/login');
             return;
@@ -130,6 +141,13 @@ class CommunityController
 
     public function join(Request $request, string $id): void
     {
+        // WZ-AZ-03 / T-04: membership requests are a communities-module action.
+        $blocked = FeatureGate::require('communities.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         $this->requireAuth();
         $service = new CommunityService();
 
@@ -155,6 +173,12 @@ class CommunityController
 
     public function leave(Request $request, string $id): void
     {
+        // WZ-AZ-03 / T-04: deliberately NOT gated. Leaving is the exit path of
+        // a relationship the user is already in, and the FollowController
+        // unfollow precedent states the principle: a capability switch must not
+        // trap a user in a membership they cannot leave. The same reasoning
+        // that keeps unfollow available while social.follow is off keeps leave
+        // available while communities.enabled is off.
         $this->requireAuth();
         $service = new CommunityService();
         try {
@@ -172,6 +196,13 @@ class CommunityController
      */
     public function approve(Request $request, string $id): void
     {
+        // WZ-AZ-03 / T-04: membership decisions are communities-module actions.
+        $blocked = FeatureGate::require('communities.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         $this->requireAuth();
         $service = new CommunityService();
         try {
@@ -185,6 +216,13 @@ class CommunityController
 
     public function reject(Request $request, string $id): void
     {
+        // WZ-AZ-03 / T-04: membership decisions are communities-module actions.
+        $blocked = FeatureGate::require('communities.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         $this->requireAuth();
         $service = new CommunityService();
         try {
@@ -198,6 +236,13 @@ class CommunityController
 
     public function setRole(Request $request, string $id): void
     {
+        // WZ-AZ-03 / T-04: role management is a communities-module action.
+        $blocked = FeatureGate::require('communities.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         $this->requireAuth();
         $service = new CommunityService();
         try {
@@ -216,6 +261,13 @@ class CommunityController
 
     public function removeMember(Request $request, string $id): void
     {
+        // WZ-AZ-03 / T-04: member removal is a communities-module action.
+        $blocked = FeatureGate::require('communities.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         $this->requireAuth();
         $service = new CommunityService();
         try {
@@ -229,6 +281,12 @@ class CommunityController
 
     public function editForm(Request $request, string $id): string
     {
+        // WZ-AZ-03 / T-04: editing is a communities-module action.
+        $blocked = FeatureGate::require('communities.enabled', $request);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+
         $service = new CommunityService();
         $community = $service->find((int) $id);
         if ($community === null || ! Auth::check() || ! $this->canManage($service, (int) $id, (int) Auth::id())) {
@@ -241,6 +299,13 @@ class CommunityController
 
     public function update(Request $request, string $id): void
     {
+        // WZ-AZ-03 / T-04: updating is a communities-module action.
+        $blocked = FeatureGate::require('communities.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         $this->requireAuth();
         $service = new CommunityService();
         try {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Services\CommunityService;
+use App\Services\FeatureGate;
 use App\Services\FeatureSwitches;
 use App\Services\QaService;
 use Core\Authentication\Auth;
@@ -108,6 +109,15 @@ class QaController
 
     public function store(Request $request, string $id = ''): void
     {
+        // WZ-AZ-03 / T-04: asking is the capability the qa switch governs; the
+        // read and form surfaces were already gated and the write surface was
+        // the bypass.
+        $blocked = FeatureGate::require('qa.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         $this->requireAuth();
         $service = new QaService();
 
@@ -156,6 +166,13 @@ class QaController
 
     public function answer(Request $request, string $id): void
     {
+        // WZ-AZ-03 / T-04: answering is a qa-module action.
+        $blocked = FeatureGate::require('qa.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         $this->requireAuth();
         $service = new QaService();
 
@@ -174,6 +191,13 @@ class QaController
      */
     public function accept(Request $request, string $id): void
     {
+        // WZ-AZ-03 / T-04: accepting an answer is a qa-module action.
+        $blocked = FeatureGate::require('qa.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         $this->requireAuth();
         $service = new QaService();
 
@@ -189,6 +213,15 @@ class QaController
 
     public function follow(Request $request, string $id): void
     {
+        // WZ-AZ-03 / T-04: following a question is a qa-module action. Unlike
+        // the user-follow exit path, question following has no unfollow route,
+        // so there is no trap to preserve by leaving it open; the gate applies.
+        $blocked = FeatureGate::require('qa.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+
         $this->requireAuth();
         try {
             (new QaService())->follow((int) $id, (int) Auth::id());

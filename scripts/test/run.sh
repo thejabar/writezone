@@ -164,6 +164,7 @@ run_test "Writ Publishing Workflow" tests/WritPublishingWorkflowRegression.php
 run_test "HTTP Journey" tests/HttpJourneyRegression.php
 run_test "Test Manifest Coverage" tests/TestManifestCoverageRegression.php
 run_test "A-Z Register Reconciliation" tests/AZRegisterReconciliationRegression.php
+run_test "Feature Switch Route Enforcement" tests/FeatureSwitchRouteEnforcementRegression.php
     run_test "Notification HTTP Semantics" tests/NotificationHttpSemanticsRegression.php
     run_test "Controller Integration" tests/ControllerIntegrationRegression.php
     run_test "RBAC Foundation" tests/RbacFoundationRegression.php

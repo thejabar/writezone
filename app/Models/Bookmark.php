@@ -28,12 +28,17 @@ class Bookmark extends Model
     /**
      * WZ-AZ-02 / T-02: the bookmark list joined every bookmarked writ with no
      * status or restriction clause, so content restricted after being
-     * bookmarked - and unpublished drafts, which should never have been
-     * listable - stayed on the list. Restricted and unpublished content is
-     * excluded for every viewer, including the bookmark's owner. The
-     * owner-visibility nuance for community/private content is deferred to the
-     * T-01 visibility model and recorded in the read-surface inventory rather
-     * than silently decided here.
+     * bookmarked - and unpublished drafts - stayed on the list.
+     *
+     * WZ-AZ-06 / T-01: the list now applies the full authoritative writ access
+     * policy per viewer, so a bookmark can never become a back door: the
+     * bookmark's owner sees a bookmarked writ only if they could read it
+     * anyway - their own writ in any state, or anyone's published public or
+     * unlisted writ. Restricted content is excluded for every viewer. The
+     * community-visibility nuance T-02 deferred is resolved by a finding, not
+     * a decision: the writ schema has no community visibility (community-
+     * scoped content is discussions and questions, governed by canSee()), so
+     * there is no community branch for this surface to compose.
      */
     public static function forUser(
         int $userId
@@ -51,7 +56,10 @@ class Bookmark extends Model
              INNER JOIN users u
                 ON u.id = w.user_id
              WHERE b.user_id = ?
-               AND w.status = \'published\'
+               AND (
+                     w.user_id = ?
+                  or (w.status = \'published\' and w.visibility in (\'public\', \'unlisted\'))
+               )
                AND NOT EXISTS (
                    SELECT 1 FROM moderated_subjects ms
                    WHERE ms.subject_type = \'writ\' AND ms.subject_id = w.id
@@ -59,7 +67,7 @@ class Bookmark extends Model
                )
              ORDER BY b.created_at DESC'
         );
-        $stmt->execute([$userId]);
+        $stmt->execute([$userId, $userId]);
         return $stmt->fetchAll(
             PDO::FETCH_OBJ
         );

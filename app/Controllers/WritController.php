@@ -95,10 +95,18 @@ class WritController
         string $id
     ): string {
 
-        $writ = Writ::findByPublicId($id);
+        // WZ-AZ-06 / T-01: the detail page resolves through the one
+        // authoritative writ access policy. Content the viewer may not read -
+        // somebody else's draft, private or archived writ, or anything a
+        // moderation restriction covers - is a 404 that does not distinguish
+        // hidden from nonexistent, the convention the other privacy-preserving
+        // not-found pages follow. Before this stage the page served whatever
+        // findByPublicId() returned, drafts and restricted content included.
+        $writ = Writ::viewableByPublicId($id, (int) Auth::id());
 
         if (! $writ) {
-            return 'Writ not found.';
+            http_response_code(404);
+            return view('writs.missing', []);
         }
 
         return view('writs.show', [

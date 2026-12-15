@@ -127,6 +127,15 @@ class Writ extends Model
         return $code;
     }
 
+    /**
+     * Raw lookup by numeric id. NOT a read surface: this returns any writ in
+     * any state, so it is for management and ownership flows (the owner's edit
+     * form, update, delete, redirect resolution) where visibility is not the
+     * question and the authorisation layer decides. Every user-facing read of
+     * a single writ goes through viewable()/viewableByPublicId() instead -
+     * WZ-AZ-06 / T-01 records the defect class: a projection with no policy
+     * composed into it is a read surface waiting to leak.
+     */
     public static function findWithAuthor(
         int $id
     ): ?object {
@@ -147,6 +156,11 @@ class Writ extends Model
         return $stmt->fetchObject() ?: null;
     }
 
+    /**
+     * Raw lookup by public identifier. NOT a read surface - same reasoning as
+     * findWithAuthor(): ownership checks and management flows may need the row
+     * regardless of state; reads go through viewableByPublicId().
+     */
     public static function findByPublicId(
         string $publicId
     ): ?object {
@@ -163,6 +177,103 @@ class Writ extends Model
         $stmt->execute([
             'public_id' => $publicId,
         ]);
+
+        return $stmt->fetchObject() ?: null;
+    }
+
+    /**
+     * WZ-AZ-06 / T-01: the single authoritative writ access policy.
+     *
+     * Every user-facing read of a single writ - the detail page, the bookmark
+     * list, the comment and reaction targets, the related-content panel -
+     * resolves through this policy, so the visibility decision lives in exactly
+     * one place. Controllers and views make no visibility decision of their
+     * own. The listing surfaces (feed, profile registry, search, timelines,
+     * hashtag pages) keep their own published+public+unrestricted queries:
+     * a listing answers a stricter question - it may only ever contain content
+     * that is public to everyone - and the non-owner branch of this policy is
+     * deliberately more permissive, because unlisted content stays link-only.
+     *
+     * The policy, branch by branch, and where each comes from:
+     *
+     *  - A moderated restriction hides the writ from EVERYONE, the author
+     *    included. That is the convention the discussion and question surfaces
+     *    already enforce (read-surface R9/R11: "excludes ... from its own
+     *    author"), and the programme directive is explicit that restricted
+     *    content must not become accessible through ordinary ownership.
+     *    Explicit moderation access is the moderation queue - role-gated and
+     *    audited - and is deliberately NOT a branch of this policy.
+     *  - The author may read their own writ in any state: draft, private,
+     *    unlisted, archived. Owners keep draft access; that is the standing
+     *    owner-visibility requirement.
+     *  - Anyone, anonymous included, may read a published writ whose
+     *    visibility is 'public'.
+     *  - A published 'unlisted' writ is readable by anyone holding its public
+     *    id and is listed nowhere: every listing surface in this codebase
+     *    requires visibility='public', which is the existing convention this
+     *    policy completes. This reading of "unlisted" (link-accessible, not
+     *    discoverable) is the interpretation recorded in the read-surface
+     *    inventory, flagged for owner review.
+     *  - The writ schema has no 'community' visibility - community-scoped
+     *    content is discussions and questions, whose visibility CommunityService
+     *    ::canSee() and their own SQL decide - so there is no community branch
+     *    to implement here, and inventing one would be a schema decision, not
+     *    an access fix.
+     *  - Everything else - somebody else's draft, private or archived writ -
+     *    is null, and the calling surface answers with a 404 that does not
+     *    distinguish hidden from nonexistent (concealment).
+     *
+     * $viewerId is (int) Auth::id(); anonymous is 0, and no writ has user_id 0
+     * (the column is a foreign key to users), so the owner branch can never
+     * match an anonymous viewer.
+     */
+    public static function viewable(
+        int $writId,
+        int $viewerId
+    ): ?object {
+        return self::viewableWhere('w.id = :key', ['key' => $writId, 'viewer' => $viewerId]);
+    }
+
+    /**
+     * The same authoritative policy, keyed by the public identifier routes
+     * carry. See viewable() for the policy itself.
+     */
+    public static function viewableByPublicId(
+        string $publicId,
+        int $viewerId
+    ): ?object {
+        return self::viewableWhere('w.public_id = :key', ['key' => $publicId, 'viewer' => $viewerId]);
+    }
+
+    /**
+     * The policy SQL in one place. The key column is an internal literal,
+     * never user input; the values are bound.
+     *
+     * @param array<string,int|string> $params
+     */
+    private static function viewableWhere(
+        string $keyCondition,
+        array $params
+    ): ?object {
+        $pdo = Connection::getInstance();
+
+        $stmt = $pdo->prepare(
+            self::authorSelect() . "
+            WHERE {$keyCondition}
+              AND (
+                    w.user_id = :viewer
+                 or (w.status = 'published' and w.visibility in ('public', 'unlisted'))
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM moderated_subjects ms
+                  WHERE ms.subject_type = 'writ' AND ms.subject_id = w.id
+                    AND ms.restricted = 1
+              )
+            LIMIT 1
+        "
+        );
+
+        $stmt->execute($params);
 
         return $stmt->fetchObject() ?: null;
     }

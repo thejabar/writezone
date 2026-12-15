@@ -20,10 +20,16 @@ use Core\Http\Request;
  * 503 rather than an empty panel, because an empty panel is indistinguishable
  * from a writ with no related content.
  *
- * The restriction rule is enforced inside `KnowledgeGraphService::relatedContent()`,
- * not here. A controller that filtered after retrieval would be a second
- * visibility decision, which is the thing the read-surface inventory exists to
- * prevent.
+ * The restriction rule for the related items is enforced inside
+ * `KnowledgeGraphService::relatedContent()`, not here. A controller that
+ * filtered after retrieval would be a second visibility decision, which is the
+ * thing the read-surface inventory exists to prevent.
+ *
+ * WZ-AZ-06 / T-01: the ORIGIN writ is resolved through the one authoritative
+ * writ access policy, so a related panel for content the viewer cannot read
+ * does not confirm that the content exists. This is the same policy the detail
+ * page uses - not a second decision - and the 404 uses the existing
+ * privacy-preserving knowledge.missing view.
  */
 class KnowledgeController
 {
@@ -36,7 +42,7 @@ class KnowledgeController
             return $blocked;
         }
 
-        $writ = Writ::findByPublicId($id);
+        $writ = Writ::viewableByPublicId($id, (int) Auth::id());
         if (! $writ) {
             http_response_code(404);
             return view('knowledge.missing', []);

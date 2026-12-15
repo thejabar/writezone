@@ -37,7 +37,10 @@ class ReactionController
             return;
         }
 
-        $writ = \App\Models\Writ::findByPublicId($id);
+        // WZ-AZ-06 / T-01: reacting is an interaction with readable content.
+        // The authoritative writ access policy decides what may be reacted to;
+        // a writ the viewer cannot read takes the same not-found path.
+        $writ = \App\Models\Writ::viewableByPublicId($id, (int) Auth::id());
 
         if (! $writ) {
             flash('error', 'Writ not found.');

@@ -64,17 +64,47 @@ negative assertion is.
 | 27 | Knowledge graph — related content | writ | `KnowledgeGraphService::relatedContent()` | published + public, and the same NOT EXISTS restriction filter composed in the hydration query | none beyond visibility | ReadSurfaceInventoryRegression R15 |
 | 28 | Knowledge graph — traversal (ids) | identifiers | `KnowledgeGraphService::related()` | n/a — identifiers only, deliberately not a read surface | none | ReadSurfaceInventoryRegression R16 (asserts it does not leak content) |
 | 29 | Knowledge graph — edges | mixed | `KnowledgeGraphService::edges()` | none — edge metadata only, no content | none | ReadSurfaceInventoryRegression R17 (asserts no content field) |
-| 30 | Writ page — related panel | writ | `KnowledgeController::related` → relatedContent() | inherited from surface 27 via the service | knowledge_graph.enabled | HttpJourneyRegression |
+| 30 | Writ page — related panel | writ | `KnowledgeController::related` → relatedContent() | the origin writ resolves through the surface-33 policy (hidden origin → 404); related items inherit surface 27 | knowledge_graph.enabled | HttpJourneyRegression; ReadSurfaceInventoryRegression R28 |
 | 31 | Legacy /search — hashtag suggestions | writ | `Hashtag::search()` via `SearchService::searchHashtags()` | published + public | NOT EXISTS on moderated_subjects | ReadSurfaceInventoryRegression R21 |
-| 32 | Bookmark list | writ | `Bookmark::forUser()` | published — restricted and unpublished excluded for every viewer, owner included | NOT EXISTS on moderated_subjects | ReadSurfaceInventoryRegression R22 |
+| 32 | Bookmark list | writ | `Bookmark::forUser()` | the authoritative writ access policy per viewer: the viewer's own writ in any state, or anyone's published public/unlisted writ | NOT EXISTS on moderated_subjects | ReadSurfaceInventoryRegression R22/R27 |
+| 33 | Writ detail page | writ | `WritController::show` → `Writ::viewableByPublicId()` | the authoritative writ access policy: owner any state; published public/unlisted anyone; restricted hidden from everyone | NOT EXISTS on moderated_subjects inside the policy | ReadSurfaceInventoryRegression R23–R26, R28; HttpJourneyRegression (nonexistent writ 404) |
 
 Surfaces 31 and 32 were **found unregistered** during WZ-AZ-02/T-02 and are the reason both leaked:
 an unregistered surface escapes the enforcement discipline this inventory exists to impose. Both are
-now filtered at the query and asserted negatively. One nuance is deliberately deferred and recorded
-here rather than silently decided: the bookmark list does not yet apply community/private visibility
-per viewer (a member's bookmark of community content, viewed after leaving the community). That
-requires the canSee() integration the T-01 visibility-model decision governs, so it is recorded as
-open there and not claimed as enforced.
+now filtered at the query and asserted negatively.
+
+Surface 33 — the writ detail page — was **unregistered and unenforced** until WZ-AZ-06/T-01: it
+served whatever `findByPublicId()` returned, so a valid public_id reached drafts, private, archived
+and restricted content. WZ-AZ-06 established `Writ::viewable()` / `viewableByPublicId()` as the one
+authoritative writ access policy and routed the detail page, the bookmark list, the comment and
+reaction targets, and the related-content panel through it. The same stage closed the bookmark
+back-door (a bookmark of content the viewer cannot read is refused at save and dropped from the
+list) and resolved the nuance T-02 deferred: the writ schema has **no community visibility** —
+community-scoped content is discussions and questions, governed by `CommunityService::canSee()` —
+so there is no community branch for the writ policy to compose, and inventing one would be a schema
+decision, not an access fix.
+
+**Policy decisions recorded, not hidden (WZ-AZ-06):**
+
+- *Unlisted* is read as **link-accessible, listed nowhere**: readable by anyone holding the public_id
+  (the detail page, bookmark list, comments, reactions), excluded from every listing surface (which
+  all require `visibility='public'`). This is the interpretation the codebase convention implies; it
+  is flagged here for owner review.
+- **Restricted content is hidden from everyone, the author included** — the convention R9/R11 already
+  enforce for discussions and questions. Ownership and administration do not reopen it. Explicit
+  moderation access is the moderation queue: role-gated and audited, and deliberately not a branch
+  of the writ policy.
+- The writ detail page answers with a **404 that does not distinguish hidden from nonexistent**
+  (`writs.missing`), the convention the community, discussion and question not-found pages set.
+- `findByPublicId()` / `findWithAuthor()` remain as **raw lookups for management and ownership
+  flows** (the owner's edit form, update, delete, redirect resolution) and are documented as not
+  read surfaces. The remaining `findWithAuthor()` uses in comment update/delete resolve a redirect
+  destination only; the destination enforces.
+- **Version history has no HTTP read surface** (`WritWorkflow::versions()` is service-level with an
+  author guard, asserted by PW-08); **media/attachments and a public API have no surfaces at all**.
+  When any of them is built, it enters this inventory first.
+- Notification links resolve to a writ URL by raw lookup; the **destination enforces** (a link to
+  hidden content lands on the 404), which keeps one decision point rather than two.
 
 ## Surfaces that do not yet exist
 

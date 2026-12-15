@@ -400,13 +400,19 @@ try {
         ]
     );
 
-    // ---- R22 the bookmark list excludes restricted and unpublished writs ----------------------
+    // ---- R22 the bookmark list excludes restricted content for every viewer -------------------
     // WZ-AZ-02 / T-02: Bookmark::forUser() listed every bookmarked writ with no
-    // status or restriction clause. The bookmarks here are fixtures for the
-    // realistic scenario - saved while the content was visible, then the
-    // content was restricted or is an unpublished draft. All three are asserted
-    // for the same viewer, including the owner: the peer writ (published,
-    // unrestricted) stays listed, the restricted writ and the draft do not.
+    // status or restriction clause. WZ-AZ-06 / T-01 replaced that interim rule
+    // with the authoritative writ access policy applied per viewer, and one
+    // half of the original assertion is SUPERSEDED, not weakened: the owner's
+    // own unpublished writ is now listed for the owner, because "owner access
+    // to drafts" is an explicit T-01 requirement and the bookmark list must
+    // not become a second, conflicting visibility decision. The owner branch
+    // is asserted by R23 and R27; the non-owner exclusion of drafts and
+    // private content is asserted behaviourally by R27. What stands unchanged
+    // and is asserted here: restricted content is excluded for EVERY viewer -
+    // the author's own bookmark of a restricted writ is not listed - and
+    // public content stays listed.
     Bookmark::create(['user_id' => (int) $author, 'writ_id' => $peerWrit]);
     Bookmark::create(['user_id' => (int) $author, 'writ_id' => $legacyPubId]);
     Bookmark::create(['user_id' => (int) $author, 'writ_id' => (int) $legacyDraft['id']]);
@@ -415,13 +421,152 @@ try {
     record(
         in_array($peerWrit, $bookmarkIds, true)
         && ! in_array($legacyPubId, $bookmarkIds, true)
-        && ! in_array((int) $legacyDraft['id'], $bookmarkIds, true),
-        'R22', 'The bookmark list excludes restricted and unpublished writs',
+        && in_array((int) $legacyDraft['id'], $bookmarkIds, true),
+        'R22', "The bookmark list excludes restricted content for every viewer including the owner; the owner's own draft is listed under the T-01 owner branch (R27 asserts the non-owner exclusions)",
         [
             'peer_listed' => in_array($peerWrit, $bookmarkIds, true),
             'restricted_listed' => in_array($legacyPubId, $bookmarkIds, true),
-            'draft_listed' => in_array((int) $legacyDraft['id'], $bookmarkIds, true),
+            'own_draft_listed' => in_array((int) $legacyDraft['id'], $bookmarkIds, true),
         ]
+    );
+
+    // ---- R23-R28 the writ detail access policy (WZ-AZ-06 / T-01) ----------------------------
+    // The detail page served whatever findByPublicId() returned, so a valid
+    // public_id was enough to read a draft, a private writ or restricted
+    // content. These assertions pin the one authoritative policy the page -
+    // and every other single-writ read surface - now resolves through: the
+    // owner keeps every state, public is open to everyone, unlisted is
+    // link-only, restricted is hidden from everyone including the author, and
+    // a bookmark can never become a back door.
+    $t01Draft = $workflow->createDraft((int) $author, 'A draft about ' . $phrase . ' never published');
+    $t01DraftId = (int) $t01Draft['id'];
+
+    $t01Private = $workflow->createDraft((int) $author, 'A private writ about ' . $phrase);
+    $workflow->publish((int) $t01Private['id'], (int) $author, WritWorkflow::VISIBILITY_PRIVATE);
+    $t01PrivateId = (int) $t01Private['id'];
+
+    $t01Archived = $workflow->createDraft((int) $author, 'An archived writ about ' . $phrase);
+    $workflow->publish((int) $t01Archived['id'], (int) $author, WritWorkflow::VISIBILITY_PUBLIC);
+    $workflow->archive((int) $t01Archived['id'], (int) $author);
+    $t01ArchivedId = (int) $t01Archived['id'];
+
+    $t01Unlisted = $workflow->createDraft((int) $author, 'An unlisted writ carrying the phrase ' . $run . ' and nothing else');
+    $workflow->publish((int) $t01Unlisted['id'], (int) $author, WritWorkflow::VISIBILITY_UNLISTED);
+    $t01UnlistedId = (int) $t01Unlisted['id'];
+
+    $t01ViewerPrivate = $workflow->createDraft((int) $viewer, 'A private writ of the viewer about ' . $phrase);
+    $workflow->publish((int) $t01ViewerPrivate['id'], (int) $viewer, WritWorkflow::VISIBILITY_PRIVATE);
+    $t01ViewerPrivateId = (int) $t01ViewerPrivate['id'];
+
+    $publicIdOf = static function (int $writId) use ($pdo): string {
+        $stmt = $pdo->prepare('SELECT public_id FROM writs WHERE id = :i');
+        $stmt->execute([':i' => $writId]);
+        return (string) $stmt->fetchColumn();
+    };
+
+    // R23: the owner branch - every state of the author's own writ.
+    record(
+        Writ::viewable($t01DraftId, (int) $author) !== null
+        && Writ::viewable($t01PrivateId, (int) $author) !== null
+        && Writ::viewable($t01ArchivedId, (int) $author) !== null
+        && Writ::viewable($t01UnlistedId, (int) $author) !== null,
+        'R23', 'The author keeps access to their own draft, private, archived and unlisted writs',
+        []
+    );
+
+    // R24: the negative half - somebody else's non-public content, by id and
+    // by public_id, for a non-owner and for an anonymous viewer.
+    record(
+        Writ::viewable($t01DraftId, (int) $viewer) === null
+        && Writ::viewable($t01PrivateId, (int) $viewer) === null
+        && Writ::viewable($t01ArchivedId, (int) $viewer) === null
+        && Writ::viewableByPublicId($publicIdOf($t01DraftId), (int) $viewer) === null
+        && Writ::viewableByPublicId($publicIdOf($t01PrivateId), 0) === null
+        && Writ::viewableByPublicId($publicIdOf($t01ArchivedId), 0) === null,
+        'R24', "Somebody else's draft, private or archived writ is invisible to non-owners and to anonymous viewers",
+        []
+    );
+
+    // R25: public is open to everyone; a restriction hides from everyone, the
+    // author included - the R9/R11 convention applied to the writ policy.
+    $t01PublicOpen = Writ::viewable($peerWrit, (int) $viewer) !== null
+        && Writ::viewableByPublicId($publicIdOf($peerWrit), 0) !== null;
+    $t01RestrictedHidden = Writ::viewable($restrictedWrit, (int) $author) === null
+        && Writ::viewable($restrictedWrit, (int) $viewer) === null
+        && Writ::viewableByPublicId($publicIdOf($restrictedWrit), 0) === null;
+    record(
+        $t01PublicOpen && $t01RestrictedHidden,
+        'R25', 'A published public writ is readable by everyone, and a restricted writ is hidden from everyone including its author',
+        ['public_open' => $t01PublicOpen, 'restricted_hidden' => $t01RestrictedHidden]
+    );
+
+    // R26: unlisted is link-accessible and listed nowhere - the reading
+    // recorded in the inventory - while the public peer stays listed, so the
+    // filter cannot be vacuously true.
+    $t01UnlistedLink = Writ::viewableByPublicId($publicIdOf($t01UnlistedId), (int) $viewer) !== null;
+    $t01ByUserIds = array_map(static fn ($w) => (int) $w->id, Writ::byUser((int) $author));
+    $t01FeedIds = array_map(static fn ($w) => (int) $w->id, Writ::feed());
+    $t01SearchIds = array_map(static fn ($w) => (int) $w->id, Writ::search('the phrase ' . $run));
+    record(
+        $t01UnlistedLink
+        && ! in_array($t01UnlistedId, $t01ByUserIds, true)
+        && ! in_array($t01UnlistedId, $t01FeedIds, true)
+        && ! in_array($t01UnlistedId, $t01SearchIds, true)
+        && in_array($peerWrit, $t01ByUserIds, true),
+        'R26', 'An unlisted writ is readable by direct link and listed nowhere, while its public peer stays listed',
+        [
+            'link_readable' => $t01UnlistedLink,
+            'in_registry' => in_array($t01UnlistedId, $t01ByUserIds, true),
+            'in_feed' => in_array($t01UnlistedId, $t01FeedIds, true),
+            'in_search' => in_array($t01UnlistedId, $t01SearchIds, true),
+        ]
+    );
+
+    // R27: a bookmark is never a back door. The rows here simulate bookmarks
+    // made while the content was reachable; the list must still drop what the
+    // policy now excludes, and keep what it allows - including the viewer's
+    // own private writ, which the owner branch permits.
+    Bookmark::create(['user_id' => (int) $viewer, 'writ_id' => $peerWrit]);
+    Bookmark::create(['user_id' => (int) $viewer, 'writ_id' => $t01PrivateId]);
+    Bookmark::create(['user_id' => (int) $viewer, 'writ_id' => $t01DraftId]);
+    Bookmark::create(['user_id' => (int) $viewer, 'writ_id' => $t01ViewerPrivateId]);
+    $t01BookmarkIds = array_map(static fn ($w) => (int) $w->id, Bookmark::forUser((int) $viewer));
+    record(
+        in_array($peerWrit, $t01BookmarkIds, true)
+        && in_array($t01ViewerPrivateId, $t01BookmarkIds, true)
+        && ! in_array($t01PrivateId, $t01BookmarkIds, true)
+        && ! in_array($t01DraftId, $t01BookmarkIds, true),
+        'R27', "The bookmark list applies the policy per viewer: public content and the viewer's own private writ stay; somebody else's private and draft content drop out",
+        [
+            'public_listed' => in_array($peerWrit, $t01BookmarkIds, true),
+            'own_private_listed' => in_array($t01ViewerPrivateId, $t01BookmarkIds, true),
+            'foreign_private_listed' => in_array($t01PrivateId, $t01BookmarkIds, true),
+            'foreign_draft_listed' => in_array($t01DraftId, $t01BookmarkIds, true),
+        ]
+    );
+
+    // R28: every single-writ read surface resolves through the authoritative
+    // policy. The behavioural assertions above carry the weight; this one
+    // catches a surface reverting to the raw lookup without failing an
+    // unrelated assertion.
+    $t01Surfaces = [
+        'WritController' => 'app/Controllers/WritController.php',
+        'CommentController' => 'app/Controllers/CommentController.php',
+        'BookmarkController' => 'app/Controllers/BookmarkController.php',
+        'ReactionController' => 'app/Controllers/ReactionController.php',
+        'KnowledgeController' => 'app/Controllers/KnowledgeController.php',
+    ];
+    $t01WithoutPolicy = [];
+    foreach ($t01Surfaces as $t01Name => $t01Path) {
+        $t01Src = (string) file_get_contents(BASE_PATH . '/' . $t01Path);
+        if (! str_contains($t01Src, 'viewableByPublicId') && ! str_contains($t01Src, 'Writ::viewable(')) {
+            $t01WithoutPolicy[] = $t01Name;
+        }
+    }
+    record(
+        $t01WithoutPolicy === [],
+        'R28', 'Every single-writ read surface resolves through the authoritative access policy',
+        ['without_policy' => $t01WithoutPolicy]
     );
 } catch (Throwable $e) {
     record(false, 'R-EXCEPTION', 'Harness exception: ' . $e->getMessage(), [

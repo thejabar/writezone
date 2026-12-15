@@ -16,7 +16,11 @@ class CommentController
         Request $request,
         string $id
     ): void {
-        $writ = Writ::findByPublicId($id);
+        // WZ-AZ-06 / T-01: commenting is an interaction with readable content.
+        // The authoritative writ access policy decides what may be commented
+        // on; a writ the viewer cannot read is refused on the same path as a
+        // missing one.
+        $writ = Writ::viewableByPublicId($id, (int) Auth::id());
         if (! $writ) {
             flash('error', 'Writ not found.');
             Response::redirect('/writs');
@@ -62,8 +66,12 @@ class CommentController
             Response::redirect('/writs');
             return;
         }
-        $writ = Writ::findWithAuthor(
-            (int) $parent->writ_id
+        // WZ-AZ-06 / T-01: the reply target is resolved through the
+        // authoritative writ access policy, not the raw projection: replying
+        // into a writ the viewer cannot read is refused.
+        $writ = Writ::viewable(
+            (int) $parent->writ_id,
+            (int) Auth::id()
         );
         if (! $writ) {
             flash(

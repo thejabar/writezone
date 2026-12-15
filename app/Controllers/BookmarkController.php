@@ -12,8 +12,13 @@ class BookmarkController
         Request $request,
         string $id
     ): void {
-        $writ = Writ::findByPublicId($id);
+        // WZ-AZ-06 / T-01: a bookmark must never grant access to content the
+        // user cannot otherwise read. The save is refused for anything the
+        // authoritative writ access policy does not give this viewer, and the
+        // refusal is indistinguishable from the not-found path.
+        $writ = Writ::viewableByPublicId($id, (int) Auth::id());
         if (! $writ) {
+            flash('error', 'Writ not found.');
             Response::redirect('/writs');
             return;
         }

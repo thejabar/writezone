@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-15 · `latest verified commit`: `1070a20` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-15 · `latest verified commit`: `89b9553` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -110,17 +110,29 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
 
 ## I. Task execution
 
-- **WZ-38 S1–S7** complete and CI-verified: domain events, notifications, reactions, timelines,
   knowledge graph, unified search, reporting and moderation.
-- WZ-39 Stage 0 — audit, A–Z register, continuity record: `04f84e5`.
-- WZ-39 Stage 1 — reproducible clean-database testing: `12bf76a`.
-- WZ-39 Stage 2 — Module and Feature Control System: `5fcdced`.
-- WZ-38 Stage 7 / WZ-39 Stage 3 — reporting and moderation: 3300401.
-- WZ-38 Stage 11 / WZ-39 Stage 4 — integrated journeys, plus the restriction-enforcement fix
-  they exposed: 4ed1a43.
-- **Next: WZ-38 Stage 9 frontend integration** (notification centre, reaction counts, timelines, knowledge-graph navigation, moderation interfaces), then Stage 10 performance and security.
-- 100 registered ADP roles and 16 departments are authoritative; role allocation ≠ launched workers.
-  **0 workers launched.** EDEA concurrency cap remains 2.
+- WZ-39 Stage 0 - audit, A-Z register, continuity record: `04f84e5`.
+- WZ-39 Stage 1 - reproducible clean-database testing: `12bf76a`.
+- WZ-39 Stage 2 - Module and Feature Control System: `5fcdced`.
+- WZ-38 Stage 7 / WZ-39 Stage 3 - reporting and moderation: `3300401`.
+- WZ-38 Stage 11 / WZ-39 Stage 4 - integrated journeys, plus the restriction-enforcement fix
+  they exposed: `4ed1a43`.
+- WZ-40 S1-S5 - notification centre + event dispatcher, timelines/reactions/unfollow/reporting
+  interfaces, end-to-end journeys, measured performance baseline, continuity: `0070963`,
+  `cbe674f`, `fd890a6`, `0cf372a`, `219335f`.
+- WZ-41 S1 - community governance completion, community/discussion/Q&A interfaces: `da5d907`.
+- WZ-41 S2 - accessibility assurance and the three defects it closed: `1070a02`.
+- WZ-41 continuation S1 - feature-switch interface integration and the read-surface control:
+  `0b5aa9d`.
+- WZ-41 continuation S2 - HTTP journeys, performance comparison, the namespace control:
+  `ce3240a`.
+- WZ-41 continuation S3 - case-sensitive path fix CI caught: `89b9553`.
+- **A reporting correction is recorded here, not buried:** several WZ-40 and WZ-41 commit
+  messages stated that sections I and K of this record had been updated. They had not - the
+  edit anchors did not match and the silent no-op went unnoticed. The record is now current.
+  A commit message that describes a change must be checked against the file it describes.
+- 100 registered ADP roles and 16 departments are authoritative; role allocation equals zero
+  launched workers. **0 workers launched.** EDEA concurrency cap remains 2.
 
 ## J. Decisions
 
@@ -132,55 +144,35 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   external publishing scope; mobile framework selection (evidence-based only).
 
 ## K. Exact next action
+**Current priority: WZ-41 closeout and the owner decision on its two blocked items.**
 
-**Current priority: WZ-38 Stage 11 - integrated journeys.**
-The delivered capabilities have never been exercised end to end as one user story, which is the only
-way to prove they compose rather than merely coexist.
+WZ-41 acceptance criteria that are met: community discovery and membership work end to end;
+discussion and reply interfaces work end to end; Q&A works end to end; community visibility is
+enforced through CommunityService::canSee(); moderation and reporting are connected to the
+workflow; notifications are delivered through the existing event infrastructure; search results
+respect visibility and restrictions; 13 of 21 registered feature switches are integrated into
+interfaces; tests pass on Windows and WSL from a fresh database; changes are committed, pushed
+and CI-verified.
 
-1. Add `tests/IntegratedJourneysRegression.php` covering, in one session each:
-   publish -> react -> knowledge-graph edge -> the writ appears in the following timeline and in
-   unified search -> report -> moderate restrict -> the content leaves search and the timeline and
-   the owner receives the moderation event -> restore.
-2. Include the restricted-content and private-community scenarios: a restricted writ must not be
-   returned by search, the following timeline, the profile timeline or the hashtag surface; a private
-   discussion must not be returned to a non-member.
-3. Assert against the real services and the real database, as every other suite does.
-4. Verify with `bash scripts/test/run-isolated.sh` on Windows PHP 8.2.35 and WSL PHP 8.3.6, commit,
-   push, verify CI, then update this record.
+WZ-41 acceptance criteria that are NOT met, with reasons:
 
-**Restricted content must be filtered at every read surface.** If a journey finds a leak, fix the
-read surface and add the negative assertion; do not filter in the view.
+1. **Browser-level journeys - BLOCKED.** No browser binary exists on this machine (no chrome,
+   chromium, chromedriver, firefox or geckodriver on PATH, and no composer dev dependency
+   provides one), and installing one is an unapproved dependency change. The journeys are
+   verified over real HTTP instead (tests/HttpJourneyRegression.php, 23 assertions), which is
+   not the same claim. Keyboard-only traversal, screen-reader output and measured contrast
+   remain unverified and are not claimed.
+2. **Independent review - BLOCKED.** 0 reviews on PRs #2, #3, #5, #6, #7 and #8, and 0 on the
+   WZ-38/WZ-39/WZ-40/WZ-41 branch. The verified reviewer is not a collaborator.
 
-**Then:** WZ-38 Stage 9 frontend integration (notification centre, reaction counts, timelines,
-knowledge-graph navigation, moderation interfaces) -> Stage 10 performance and security profiling ->
-the remaining A-Z modules in dependency order (topic taxonomy, personal library, trust and
-recognition, analytics, APIs).
+Owner decision required on both. Neither is an engineering gap that can be closed by writing
+code: one needs an approved dependency, the other needs an authorised reviewer.
 
-**Stop conditions:** any switch that bypasses authentication, authorisation or privacy checks; any
-fabricated review or test result; any CI failure that is not root-caused with evidence; any attempt
-to mark an A-Z domain COMPLETE without its acceptance evidence.
-**Current priority: WZ-38 Stage 11 - integrated journeys.**
-The delivered capabilities have never been exercised end to end as one user story, which is the only
-way to prove they compose rather than merely coexist.
-
-1. Add `tests/IntegratedJourneysRegression.php` covering, in one session each:
-   publish -> react -> knowledge-graph edge -> the writ appears in the following timeline and in
-   unified search -> report -> moderate restrict -> the content leaves search and the timeline and
-   the owner receives the moderation event -> restore.
-2. Include the restricted-content and private-community scenarios: a restricted writ must not be
-   returned by search, the following timeline, the profile timeline or the hashtag surface; a private
-   discussion must not be returned to a non-member.
-3. Assert against the real services and the real database, as every other suite does.
-4. Verify with `bash scripts/test/run-isolated.sh` on Windows PHP 8.2.35 and WSL PHP 8.3.6, commit,
-   push, verify CI, then update this record.
-
-**Restricted content must be filtered at every read surface.** If a journey finds a leak, fix the
-read surface and add the negative assertion; do not filter in the view.
-
-**Then:** WZ-38 Stage 9 frontend integration (notification centre, reaction counts, timelines,
-knowledge-graph navigation, moderation interfaces) -> Stage 10 performance and security profiling ->
-the remaining A-Z modules in dependency order (topic taxonomy, personal library, trust and
-recognition, analytics, APIs).
+**Then:** knowledge-graph navigation (traversal exists and returns identifiers only, so it is not
+yet a read surface), Creator OS frontend, topic taxonomy, personal knowledge library, trust and
+recognition, analytics surfaces, public API and webhooks, and the remaining A-Z modules, in
+dependency order. Eight feature switches have no interface to integrate with yet and are named
+in docs/security/READ-SURFACE-INVENTORY.md rather than counted as integrated.
 
 **Stop conditions:** any switch that bypasses authentication, authorisation or privacy checks; any
 fabricated review or test result; any CI failure that is not root-caused with evidence; any attempt

@@ -152,6 +152,8 @@ run_test "End-to-End Journeys" tests/EndToEndJourneyRegression.php
 run_test "Performance Baseline" tests/PerformanceBaselineRegression.php
 run_test "Community, Discussion and Q&A" tests/CommunityDiscussionQaIntegrationRegression.php
 run_test "Accessibility Assurance" tests/AccessibilityAssuranceRegression.php
+run_test "Feature Switch Interface Integration" tests/FeatureSwitchInterfaceIntegrationRegression.php
+run_test "Read Surface Inventory" tests/ReadSurfaceInventoryRegression.php
 run_test "Discussion Engine" tests/DiscussionEngineRegression.php
 run_test "Community Platform" tests/CommunityPlatformRegression.php
 run_test "Multi-Domain Journey - Creator, Follow, Discovery" tests/MultiDomainJourneyRegression.php

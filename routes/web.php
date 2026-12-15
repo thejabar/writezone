@@ -78,9 +78,19 @@ return static function (Router $router): void {
     |--------------------------------------------------------------------------
     */
 
+    /**
+     * WZ-41 Stage 9: the dashboard is an administrative surface, and
+     * admin.enabled governs whether it is available at all. The auth middleware
+     * decides who may sign in; this switch decides whether the capability exists.
+     * Neither is the other.
+     */
     $router
         ->middleware('auth')
         ->get('/dashboard', function (Request $request) {
+            $blocked = \App\Services\FeatureGate::require('admin.enabled', $request);
+            if ($blocked !== null) {
+                return $blocked;
+            }
             return view('dashboard.index');
         });
 

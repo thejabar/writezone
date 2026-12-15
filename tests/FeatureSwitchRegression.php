@@ -253,18 +253,26 @@ try {
     );
 
     // ---- F16 an environment override is visible but does not change the record -------------------------------------
-    putenv('WZ_FEATURE_search.enabled=0');
+    // WZ-41: this assertion required that no row existed for search.enabled, which
+    // is only true on a database no other suite has written to. A suite that
+    // passes on a fresh database and fails on an accumulated one is not hermetic,
+    // and the accumulated database is what the isolated runner exists to avoid.
+    // The key under test is now one no other suite touches, and any row another
+    // run may have left is removed first, so the assertion holds in both states.
+    $pdo->prepare('DELETE FROM feature_switch_state WHERE switch_key = :k')
+        ->execute([':k' => 'timelines.personal']);
+    putenv('WZ_FEATURE_timelines.personal=0');
     record(
-        FeatureSwitches::enabled('search.enabled') === false
-        && FeatureSwitches::state('search.enabled')['environment_override'] === false
-        && (int) $pdo->query('SELECT COUNT(*) FROM feature_switch_state WHERE switch_key = \'search.enabled\'')
+        FeatureSwitches::enabled('timelines.personal') === false
+        && FeatureSwitches::state('timelines.personal')['environment_override'] === false
+        && (int) $pdo->query('SELECT COUNT(*) FROM feature_switch_state WHERE switch_key = \'timelines.personal\'')
             ->fetchColumn() === 0,
         'F16', 'An environment override is visible in state and writes no record',
-        ['override' => FeatureSwitches::state('search.enabled')['environment_override']]
+        ['override' => FeatureSwitches::state('timelines.personal')['environment_override']]
     );
-    putenv('WZ_FEATURE_search.enabled');
+    putenv('WZ_FEATURE_timelines.personal');
     record(
-        FeatureSwitches::enabled('search.enabled') === true,
+        FeatureSwitches::enabled('timelines.personal') === true,
         'F17', 'Removing the override restores the recorded state'
     );
 

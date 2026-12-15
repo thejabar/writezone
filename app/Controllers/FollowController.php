@@ -6,7 +6,8 @@ namespace App\Controllers;
 
 use App\Models\Follow;
 use App\Models\User;
-use App\Services\NotificationService;
+use App\Services\FeatureGate;
+    use App\Services\NotificationService;
 use Core\Authentication\Auth;
 use Core\Http\Request;
 use Core\Http\Response;
@@ -17,6 +18,14 @@ class FollowController
         Request $request,
         string $id
     ): void {
+
+        // WZ-41 Stage 9: following is a switchable capability, and a follow
+        // attempted while it is off must fail rather than silently succeed.
+        $blocked = FeatureGate::require('social.follow', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
 
         $targetUser = User::find((int) $id);
 
@@ -79,6 +88,9 @@ class FollowController
         string $id
     ): void {
 
+        // Unfollowing stays available while following is off: removing a
+        // relationship a user already has must not be blocked by a capability
+        // switch, because that would trap them in a follow they cannot leave.
         $targetUser = User::find((int) $id);
 
         if (! $targetUser) {

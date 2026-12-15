@@ -6,7 +6,8 @@ namespace App\Controllers;
 
 use App\Models\Comment;
 use App\Models\Writ;
-use App\Services\FeedService;
+use App\Services\FeatureGate;
+    use App\Services\FeedService;
 use App\Services\WritPublisher;
 use Core\Authentication\Auth;
 use Core\Authorization\Authorization;
@@ -43,12 +44,26 @@ class WritController
     public function create(
         Request $request
     ): string {
+        // WZ-41 Stage 9: creating a writ is the capability the publishing switch
+        // governs. Reading existing writs stays available - a switch disables the
+        // action, not the archive.
+        $blocked = FeatureGate::require('publishing.enabled', $request);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+
         return view('writs.create');
     }
 
     public function store(
         Request $request
     ): void {
+        $blocked = FeatureGate::require('publishing.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/writs');
+            return;
+        }
+
 
         $content = trim((string) $request->input('content', ''));
 

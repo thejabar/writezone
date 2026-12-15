@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Services\FeatureGate;
 use App\Services\ModerationService;
 use App\Services\ReportingService;
 use Core\Authentication\Auth;
@@ -25,6 +26,15 @@ class ReportController
         Request $request,
         string $id
     ): void {
+        // WZ-41 Stage 9: reporting is switchable. A user who cannot report because
+        // the capability is off must not be able to file one by posting to the
+        // route directly - the switch is checked here, not only in the form.
+        $blocked = FeatureGate::require('reporting.enabled', $request);
+        if ($blocked !== null) {
+            \Core\Http\Response::redirect('/');
+            return;
+        }
+
         $subjectType = trim((string) $request->input('subject_type', 'writ'));
         $reason = trim((string) $request->input('reason', ''));
         $detail = trim((string) $request->input('detail', ''));
@@ -70,6 +80,15 @@ class ReportController
     public function queue(
         Request $request
     ): string {
+        // WZ-41 Stage 9: moderation is fail-closed by default and off until the
+        // workflow has passed its acceptance criteria. The queue returns 503 when
+        // it is off, and the middleware behind the route checks permission - two
+        // different questions, both enforced.
+        $blocked = FeatureGate::require('moderation.enabled', $request);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+
         return view(
             'moderation.queue',
             [
@@ -87,6 +106,12 @@ class ReportController
         Request $request,
         string $id
     ): void {
+        $blocked = FeatureGate::require('moderation.enabled', $request);
+        if ($blocked !== null) {
+            \Core\Http\Response::redirect('/');
+            return;
+        }
+
         $subjectType = trim((string) $request->input('subject_type', ''));
         $action = trim((string) $request->input('action', ''));
         $reason = trim((string) $request->input('reason', ''));

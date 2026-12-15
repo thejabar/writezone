@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+/**
+ * WZ-41 Stage 9: navigation that respects the feature switches.
+ *
+ * The switches have worked correctly at the system level since WZ-39, and no
+ * interface read them: a user saw a link to a capability that returns 503 when
+ * followed, or worse, one that still worked while its switch said off. Navigation
+ * is where "the capability is unavailable" has to become visible.
+ *
+ * Three rules this exists to hold:
+ *
+ *   1. Hiding a nav entry is presentation, not protection. Every entry here is
+ *      backed by the same switch the controller enforces, so hiding and blocking
+ *      cannot drift apart - the entry disappears because the controller refuses,
+ *      not instead of it.
+ *   2. A switch never grants permission. An entry's presence says the capability
+ *      is switched on, not that this user may use it; authorisation stays with
+ *      the controller and the service behind it.
+ *   3. `Auth::check()` is asked here, and it is not a substitute for
+ *      authorisation either: it decides whether to show the signed-in entries,
+ *      which is a different question from whether the user may act.
+ */
+final class Navigation
+{
+    /**
+     * The primary navigation entries, in display order.
+     *
+     * Each entry carries the switch that governs it, so the list is the single
+     * place availability and enforcement are decided together. An entry with no
+     * switch is one no switch governs - home, and the writs list, which is the
+     * product's core.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function entries(bool $signedIn): array
+    {
+        $entries = [
+            ['label' => 'Home', 'href' => '/', 'icon' => 'fa-house', 'switch' => null],
+            ['label' => 'Writs', 'href' => '/writs', 'icon' => 'fa-pen', 'switch' => 'publishing.enabled'],
+        ];
+
+        if (! $signedIn) {
+            $entries[] = ['label' => 'Login', 'href' => '/login', 'icon' => 'fa-right-to-bracket', 'switch' => null];
+            $entries[] = ['label' => 'Register', 'href' => '/register', 'icon' => 'fa-user-plus', 'switch' => null];
+            return $entries;
+        }
+
+        $entries[] = ['label' => 'New Writ', 'href' => '/writs/create', 'icon' => 'fa-square-plus', 'switch' => 'publishing.enabled'];
+        $entries[] = ['label' => 'Search', 'href' => '/search', 'icon' => 'fa-magnifying-glass', 'switch' => 'search.enabled'];
+        $entries[] = ['label' => 'Communities', 'href' => '/communities', 'icon' => 'fa-users', 'switch' => 'communities.enabled'];
+        $entries[] = ['label' => 'Discussions', 'href' => '/discussions', 'icon' => 'fa-comments', 'switch' => 'discussions.enabled'];
+        $entries[] = ['label' => 'Questions', 'href' => '/questions', 'icon' => 'fa-circle-question', 'switch' => 'qa.enabled'];
+        $entries[] = ['label' => 'Timeline', 'href' => '/timeline', 'icon' => 'fa-timeline', 'switch' => 'timelines.personal'];
+
+        if (FeatureSwitches::enabled('notifications.enabled')) {
+            $entries[] = ['label' => 'Notifications', 'href' => '/notifications', 'icon' => 'fa-bell', 'switch' => 'notifications.enabled'];
+        }
+        if (FeatureSwitches::enabled('moderation.enabled')) {
+            $entries[] = ['label' => 'Moderation', 'href' => '/moderation', 'icon' => 'fa-shield', 'switch' => 'moderation.enabled'];
+        }
+        if (FeatureSwitches::enabled('admin.enabled')) {
+            $entries[] = ['label' => 'Dashboard', 'href' => '/dashboard', 'icon' => 'fa-chart-line', 'switch' => 'admin.enabled'];
+        }
+
+        // Every entry is filtered through its own switch, so an entry for a
+        // disabled capability is absent from navigation AND its controller refuses
+        // the route. Filtering here rather than omitting entries one by one is
+        // what keeps the two from drifting apart: a new entry cannot be added and
+        // left ungated.
+        return array_values(array_filter(
+            $entries,
+            static fn (array $entry): bool => self::available($entry['switch'] ?? null)
+        ));
+    }
+
+    /**
+     * Whether one entry should be shown. Every entry is filtered through its own
+     * switch, so an entry whose switch is off is absent from navigation and its
+     * controller refuses the route - the same decision, made twice, from one
+     * source.
+     */
+    public static function available(?string $switch): bool
+    {
+        if ($switch === null || $switch === '') {
+            return true;
+        }
+        return FeatureSwitches::enabled($switch);
+    }
+}

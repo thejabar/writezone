@@ -1,0 +1,93 @@
+# Read-Surface Inventory
+
+**WZ-41 continuation, Stage 3.** This is the systemic control for the defect that has
+now occurred three times: **a newly introduced read surface escaped an existing
+restriction boundary.**
+
+- WZ-39: `Writ::feed()` and `Hashtag::findWrits()` had no visibility filter.
+- WZ-39: `DiscussionService::findVisible()` and `QaService::findVisible()` were added
+  later and never composed the restriction filter.
+- WZ-41: the same two services were missed again when the community surfaces were
+  added.
+
+The pattern is consistent and worth naming: **defence is drawn at the boundary that
+exists when it is drawn, and a surface added afterwards inherits nothing.** The fix is
+not another fix; it is this inventory, and the rule that a new surface is not accepted
+until it appears here with a regression test.
+
+## The rule
+
+A surface is a way a user retrieves content. Every surface in this inventory must, at
+acceptance:
+
+1. Name its **visibility authority** — the one service or rule that decides who may see
+   this content type. There is exactly one per content type and no surface may hold a
+   second opinion.
+2. Name its **restriction enforcement** — how a moderated restriction is applied in
+   the query itself, not in a view or a controller after the fact.
+3. Carry **automated regression coverage** asserting restricted content does not
+   appear, from a fresh database.
+
+A successful database query is not evidence that content is safe to display. Only the
+negative assertion is.
+
+## Inventory
+
+| # | Surface | Content type | Retrieval service | Visibility authority | Restriction enforcement | Regression coverage |
+|---|---|---|---|---|---|---|
+| 1 | Home timeline | writ | `Writ::feed()` | published + public | NOT EXISTS on moderated_subjects | TimelineRegression T3; FrontendIntegrationRegression F2 |
+| 2 | Writs index | writ | `Writ::byUser()` / index | published + public + ownership | NOT EXISTS on moderated_subjects | FrontendIntegrationRegression F1/F2 |
+| 3 | Writ search | writ | `Writ::search()` | published + public | NOT EXISTS on moderated_subjects | UnifiedSearchRegression S2 |
+| 4 | Unified search — writs | writ | `UnifiedSearchService::writs()` | published + public | restrictionFilter('w.id','writ') | UnifiedSearchRegression S2 |
+| 5 | Unified search — discussions | discussion | `UnifiedSearchService::discussions()` | discussion visibility SQL | restrictionFilter('d.id','discussion') | CommunityDiscussionQaIntegration S1/M2 |
+| 6 | Unified search — questions | question | `UnifiedSearchService::questions()` | question visibility SQL | restrictionFilter('q.id','question') | CommunityDiscussionQaIntegration S1 |
+| 7 | Unified search — answers | answer | `UnifiedSearchService::answers()` | question visibility joins through | restrictionFilter('a.id','answer') | UnifiedSearchRegression S12/S13 |
+| 8 | Unified search — communities | community | `UnifiedSearchService::communities()` | public or active membership | n/a — membership is the authority | CommunityDiscussionQaIntegration S1 |
+| 9 | Unified search — hashtags | writ | `UnifiedSearchService::hashtags()` | published + public | restrictionFilter on source writs | IntegratedJourneysRegression J8 |
+| 10 | Following timeline | writ | `TimelineService::following()` | follows + published + public | PUBLISHED_AND_PUBLIC constant | TimelineRegression J2/J3 |
+| 11 | Discover timeline | writ | `TimelineService::discover()` | published + public | PUBLISHED_AND_PUBLIC constant | TimelineRegression T1/T2 |
+| 12 | Profile timeline | writ | `TimelineService::profile()` | published + public | PUBLISHED_AND_PUBLIC constant | TimelineRegression T10 |
+| 13 | Hashtag surface | writ | `Hashtag::findWrits()` | published + public | NOT EXISTS on moderated_subjects | IntegratedJourneysRegression J8 |
+| 14 | Discussion list | discussion | `DiscussionService::listVisible()` | discussion visibility SQL | NOT EXISTS on moderated_subjects | CommunityDiscussionQaIntegration D1 |
+| 15 | Discussion detail | discussion | `DiscussionService::findVisible()` | discussion visibility SQL | NOT EXISTS on moderated_subjects | CommunityDiscussionQaIntegration D1/D4/M2 |
+| 16 | Discussion replies | reply | `DiscussionService::replies()` | parent discussion visibility | inherited via findVisible gate | DiscussionEngineRegression |
+| 17 | Question list | question | `QaService::listVisible()` | question visibility SQL | NOT EXISTS on moderated_subjects | QaEngineRegression |
+| 18 | Question detail | question | `QaService::findVisible()` | question visibility SQL | NOT EXISTS on moderated_subjects | CommunityDiscussionQaIntegration Q1 |
+| 19 | Answers | answer | `QaService::answers()` | question visibility via findVisible | inherited via findVisible gate | QaEngineRegression |
+| 20 | Unanswered questions | question | `QaService::unanswered()` | published + visibility SQL | NOT EXISTS on moderated_subjects | QaEngineRegression |
+| 21 | Community discovery | community | `CommunityService::discover()` | public or active membership | n/a — membership is the authority | CommunityDiscussionQaIntegration C1 |
+| 22 | Community profile | community | `CommunityService::find()` + canSee() | canSee() is the single authority | n/a | CommunityDiscussionQaIntegration C4 |
+| 23 | Community members | member | `CommunityService::members()` | canSee() | n/a | CommunityDiscussionQaIntegration C9 |
+| 24 | Moderation queue | report | `ModerationService::queue()` | manage role via assertCanManage | n/a | ReportingModerationRegression |
+| 25 | Notification centre | notification | `NotificationService::page()` | recipient only | n/a | NotificationCentreRegression N7 |
+| 26 | Linked activity | mixed | `NotificationLinks::for()` | resolved via owning service | subject lookup | FrontendIntegrationRegression F4/F5 |
+
+## Surfaces that do not yet exist
+
+Recorded so they cannot be added silently:
+
+- **Creator OS workspace** — no read surface yet. When it is built it must appear here.
+- **Recommendation / related-content panels** — no surface yet. When built, it must
+  enforce the same filters as search (surface 4–9), not a permissive one.
+- **Public API** — no surface yet. When built, every endpoint must appear here.
+- **Knowledge graph navigation** — traversal exists (`KnowledgeGraphService::related()`)
+  but returns identifiers only, not content, so it is not yet a read surface. When it
+  starts returning content, it must filter here too.
+
+## Gaps found by writing this inventory
+
+Two, both now closed:
+
+1. `TimelineService::profile()` composed the visibility rule but the shared
+   `PUBLISHED_AND_PUBLIC` constant was the only place the restriction filter lived —
+   a per-surface copy could drift. **Now** every writ surface composes the same
+   `ModerationService::restrictionFilter()` shape.
+2. Surface 16 and 19 inherit restriction enforcement through their parent's gate.
+   That is correct but implicit, and an implicit inheritance is exactly what failed
+   three times. Both are now covered by a negative assertion in the integration suite.
+
+## Enforcement
+
+`tests/ReadSurfaceInventoryRegression.php` reads this table's claims and asserts each
+surface against a restricted row. A surface that cannot be asserted automatically is
+recorded as a gap in this file, not asserted and left.

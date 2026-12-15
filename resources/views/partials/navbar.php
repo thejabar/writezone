@@ -1,15 +1,19 @@
 <?php
 
 use App\Models\Notification;
+use App\Services\FeatureSwitches;
+use App\Services\Navigation;
 use Core\Authentication\Auth;
 
 $unreadCount = 0;
 
-if (Auth::check()) {
+if (Auth::check() && FeatureSwitches::enabled('notifications.enabled')) {
     $unreadCount = Notification::unreadCount(
         (int) Auth::id()
     );
 }
+
+$navEntries = Navigation::entries(Auth::check());
 
 ?>
 
@@ -22,59 +26,39 @@ if (Auth::check()) {
 
     <div class="nav-links">
 
-        <a href="/">
-            <i class="fa-solid fa-house"></i>
-            Home
-        </a>
+        <?php foreach ($navEntries as $entry): ?>
 
-        <a href="/writs">
-            <i class="fa-solid fa-pen"></i>
-            Writs
-        </a>
+            <?php if (($entry['label'] ?? '') === 'Logout'): ?>
+                <form method="POST" action="/logout">
+                    <?= csrf_field() ?>
+                    <button type="submit">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <?= htmlspecialchars((string) $entry['label']) ?>
+                    </button>
+                </form>
+            <?php else: ?>
+                <a href="<?= htmlspecialchars((string) $entry['href']) ?>">
+                    <i class="fa-solid <?= htmlspecialchars((string) ($entry['icon'] ?? 'fa-link')) ?>"></i>
+                    <?= htmlspecialchars((string) $entry['label']) ?>
+                    <?php if (($entry['label'] ?? '') === 'Notifications' && $unreadCount > 0): ?>
+                        <span class="notification-badge">
+                            <?= $unreadCount ?>
+                        </span>
+                    <?php endif; ?>
+                </a>
+            <?php endif; ?>
+
+        <?php endforeach; ?>
 
         <?php if (Auth::check()): ?>
-    <a href="/writs/create">
-        <i class="fa-solid fa-square-plus"></i>
-        New Writ
-    </a>
-    <a href="/dashboard">
-        <i class="fa-solid fa-chart-line"></i>
-        Dashboard
-    </a>
-    <a href="/search">
-        <i class="fa-solid fa-magnifying-glass"></i>
-        Search
-    </a>
-    <a href="/notifications">
-        <i class="fa-solid fa-bell"></i>
-        Notifications
-        <?php if ($unreadCount > 0): ?>
-            <span class="notification-badge">
-                <?= $unreadCount ?>
-            </span>
+            <form method="POST" action="/logout">
+                <?= csrf_field() ?>
+                <button type="submit">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    Logout
+                </button>
+            </form>
         <?php endif; ?>
-    </a>
-    <a href="/bookmarks">
-        <i class="fa-solid fa-bookmark"></i>
-        Bookmarks
-    </a>
-    <form method="POST" action="/logout">
-        <?= csrf_field() ?>
-        <button type="submit">
-            <i class="fa-solid fa-right-from-bracket"></i>
-            Logout
-        </button>
-    </form>
-<?php else: ?>
-    <a href="/login">
-        <i class="fa-solid fa-right-to-bracket"></i>
-        Login
-    </a>
-    <a href="/register">
-        <i class="fa-solid fa-user-plus"></i>
-        Register
-    </a>
-<?php endif; ?>
 
     </div>
 

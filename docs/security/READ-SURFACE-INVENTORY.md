@@ -95,18 +95,6 @@ Three, all now closed:
    composes the same filter, and `related()` is documented as identifiers-only so the
    distinction cannot be lost.
 
-## Gaps found by writing this inventory
-
-Two, both now closed:
-
-1. `TimelineService::profile()` composed the visibility rule but the shared
-   `PUBLISHED_AND_PUBLIC` constant was the only place the restriction filter lived —
-   a per-surface copy could drift. **Now** every writ surface composes the same
-   `ModerationService::restrictionFilter()` shape.
-2. Surface 16 and 19 inherit restriction enforcement through their parent's gate.
-   That is correct but implicit, and an implicit inheritance is exactly what failed
-   three times. Both are now covered by a negative assertion in the integration suite.
-
 ## Enforcement
 
 `tests/ReadSurfaceInventoryRegression.php` reads this table's claims and asserts each

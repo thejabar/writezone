@@ -150,6 +150,7 @@ run_test "Notification Centre" tests/NotificationCentreRegression.php
 run_test "Frontend Integration" tests/FrontendIntegrationRegression.php
 run_test "End-to-End Journeys" tests/EndToEndJourneyRegression.php
 run_test "Performance Baseline" tests/PerformanceBaselineRegression.php
+run_test "WZ-41 Performance Comparison" tests/Wz41PerformanceComparisonRegression.php
 run_test "Community, Discussion and Q&A" tests/CommunityDiscussionQaIntegrationRegression.php
 run_test "Accessibility Assurance" tests/AccessibilityAssuranceRegression.php
 run_test "Feature Switch Interface Integration" tests/FeatureSwitchInterfaceIntegrationRegression.php
@@ -160,6 +161,8 @@ run_test "Community Platform" tests/CommunityPlatformRegression.php
 run_test "Multi-Domain Journey - Creator, Follow, Discovery" tests/MultiDomainJourneyRegression.php
 run_test "Vertical Slice - Publishing Journey" tests/VerticalSlicePublishingJourneyRegression.php
 run_test "Writ Publishing Workflow" tests/WritPublishingWorkflowRegression.php
+run_test "HTTP Journey" tests/HttpJourneyRegression.php
+run_test "Test Manifest Coverage" tests/TestManifestCoverageRegression.php
     run_test "Notification HTTP Semantics" tests/NotificationHttpSemanticsRegression.php
     run_test "Controller Integration" tests/ControllerIntegrationRegression.php
     run_test "RBAC Foundation" tests/RbacFoundationRegression.php

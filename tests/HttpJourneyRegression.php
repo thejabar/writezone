@@ -291,6 +291,25 @@ foreach ([['anonymous', null], ['signed-in non-moderator', $jarA]] as [$label, $
         ['code' => $r['code']]);
 }
 
+// ---- H8b the knowledge-graph surface is reachable and fails closed -------------
+// WZ-41 continuation: graph traversal returned identifiers only, so it was not a
+// user-facing surface. The route now exists, and a new route is exactly where the
+// read-surface inventory has to be checked first.
+if ($registered) {
+    // A writ that exists, reached by its public id.
+    $writList = http_req('GET', $base . '/writs', [], $jarA);
+    if (preg_match('#/writs/([A-Z0-9]{7})#', (string) $writList['body'], $wm)) {
+        $r = http_req('GET', $base . '/writs/' . $wm[1] . '/related', [], $jarA);
+        ok($r['code'] === 200, 'the knowledge-graph related surface is reachable over HTTP',
+            ['code' => $r['code'], 'writ' => $wm[1]]);
+    }
+
+    // A writ that does not exist: 404, not 500 and not an empty panel.
+    $r = http_req('GET', $base . '/writs/ZZZZZZZ/related', [], $jarA);
+    ok($r['code'] === 404, 'a nonexistent writ returns 404 on the related surface',
+        ['code' => $r['code']]);
+}
+
 // ---- H9 blocked: browser-level verification cannot run here -------------------
 $browsers = ['chrome', 'chromium', 'chromedriver', 'firefox', 'geckodriver'];
 $found = [];

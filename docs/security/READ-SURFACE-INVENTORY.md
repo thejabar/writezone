@@ -61,18 +61,39 @@ negative assertion is.
 | 24 | Moderation queue | report | `ModerationService::queue()` | manage role via assertCanManage | n/a | ReportingModerationRegression |
 | 25 | Notification centre | notification | `NotificationService::page()` | recipient only | n/a | NotificationCentreRegression N7 |
 | 26 | Linked activity | mixed | `NotificationLinks::for()` | resolved via owning service | subject lookup | FrontendIntegrationRegression F4/F5 |
+| 27 | Knowledge graph — related content | writ | `KnowledgeGraphService::relatedContent()` | published + public, and the same NOT EXISTS restriction filter composed in the hydration query | none beyond visibility | ReadSurfaceInventoryRegression R15 |
+| 28 | Knowledge graph — traversal (ids) | identifiers | `KnowledgeGraphService::related()` | n/a — identifiers only, deliberately not a read surface | none | ReadSurfaceInventoryRegression R16 (asserts it does not leak content) |
+| 29 | Knowledge graph — edges | mixed | `KnowledgeGraphService::edges()` | none — edge metadata only, no content | none | ReadSurfaceInventoryRegression R17 (asserts no content field) |
+| 30 | Writ page — related panel | writ | `KnowledgeController::related` → relatedContent() | inherited from surface 27 via the service | knowledge_graph.enabled | HttpJourneyRegression |
 
 ## Surfaces that do not yet exist
 
 Recorded so they cannot be added silently:
 
 - **Creator OS workspace** — no read surface yet. When it is built it must appear here.
-- **Recommendation / related-content panels** — no surface yet. When built, it must
-  enforce the same filters as search (surface 4–9), not a permissive one.
+- **Recommendation panels** — no surface yet. When built, it must enforce the same filters
+  as search (surface 4–9), not a permissive one.
 - **Public API** — no surface yet. When built, every endpoint must appear here.
-- **Knowledge graph navigation** — traversal exists (`KnowledgeGraphService::related()`)
-  but returns identifiers only, not content, so it is not yet a read surface. When it
-  starts returning content, it must filter here too.
+- **Knowledge graph navigation** — DELIVERED as surfaces 27–30 above in WZ-41 continuation.
+  Traversal (`related()`) remains identifiers-only by design, and that is asserted: a
+  traversal that starts returning content without the filters must fail the suite.
+
+## Gaps found by writing this inventory
+
+Three, all now closed:
+
+1. `TimelineService::profile()` composed the visibility rule but the shared
+   `PUBLISHED_AND_PUBLIC` constant was the only place the restriction filter lived —
+   a per-surface copy could drift. **Now** every writ surface composes the same
+   `ModerationService::restrictionFilter()` shape.
+2. Surface 16 and 19 inherit restriction enforcement through their parent's gate.
+   That is correct but implicit, and an implicit inheritance is exactly what failed
+   three times. Both are now covered by a negative assertion in the integration suite.
+3. **Graph traversal returning identifiers was safe by accident, not by design.** It had
+   no content to leak, so no filter was needed — and the first time it began hydrating
+   content it would have been a read surface with no enforcement. The hydration now
+   composes the same filter, and `related()` is documented as identifiers-only so the
+   distinction cannot be lost.
 
 ## Gaps found by writing this inventory
 

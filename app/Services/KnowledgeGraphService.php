@@ -173,6 +173,10 @@ final class KnowledgeGraphService
      * both the depth and the result count are bounded, so a densely connected
      * graph degrades rather than running away.
      *
+     * This returns IDENTIFIERS ONLY. It is deliberately not a read surface: an id
+     * is not content, and a caller that hydrates it must apply the visibility and
+     * restriction rules itself. Use relatedContent() when content is wanted.
+     *
      * @return array<int,array{type:string,id:int,distance:int,via:string}>
      */
     public static function related(
@@ -221,6 +225,103 @@ final class KnowledgeGraphService
         }
 
         return array_slice($found, 0, $limit);
+    }
+
+    /**
+     * Related CONTENT, as a read surface.
+     *
+     * WZ-41 continuation: graph traversal existed and returned identifiers only,
+     * so it was not yet a surface a user could read through. This hydrates the
+     * traversal, and hydrating is exactly where the enforcement has to happen: a
+     * traversal that returns an id the reader may not see is the same defect as
+     * every other read surface that skipped its filter.
+     *
+     * So the hydration query is the same published-and-public, restriction-
+     * enforced query every other writ surface uses, composed here rather than
+     * assumed. A subject with no owner (a restricted or nonexistent writ) simply
+     * does not appear, and the caller cannot widen that.
+     *
+     * @return array<int,array<string,mixed>> content rows, each carrying the
+     *         distance and relation by which the graph reached it
+     */
+    public static function relatedContent(
+        string $subjectType,
+        int $subjectId,
+        int $depth = 1,
+        int $limit = 20
+    ): array {
+        $limit = max(1, min($limit, 50));
+
+        $related = self::related($subjectType, $subjectId, $depth, self::MAX_RESULTS);
+
+        // Rank by distance first: a direct neighbour is more relevant than one
+        // reached through a second hop, and the graph should not present them as
+        // equal.
+        usort($related, static function (array $a, array $b): int {
+            return [$a['distance'], $a['id']] <=> [$b['distance'], $b['id']];
+        });
+
+        $writs = [];
+        foreach ($related as $entry) {
+            if ($entry['type'] !== Subjects::WRIT) {
+                continue;
+            }
+            $writs[(int) $entry['id']] = $entry;
+        }
+
+        if ($writs === []) {
+            return [];
+        }
+
+        $ids = array_slice(array_keys($writs), 0, $limit);
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+
+        // The same published-and-public, restriction-enforced shape as every
+        // other writ read surface, composed here rather than trusted to the
+        // traversal. An unreadable writ is absent from the result, not present
+        // and then hidden in a view.
+        $sql = 'SELECT w.id, w.public_id, w.user_id, w.content, w.created_at,
+                       u.handle, u.username, u.display_name
+                FROM writs w
+                INNER JOIN users u ON u.id = w.user_id
+                WHERE w.id IN (' . $placeholders . ')
+                  AND w.status = ?
+                  AND w.visibility = ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM moderated_subjects ms
+                      WHERE ms.subject_type = ?
+                        AND ms.subject_id = w.id
+                        AND ms.restricted = 1
+                  )';
+
+        $stmt = Connection::getInstance()->prepare($sql);
+        $position = 1;
+        foreach ($ids as $id) {
+            $stmt->bindValue($position++, $id, PDO::PARAM_INT);
+        }
+        $stmt->bindValue($position++, WritWorkflow::STATUS_PUBLISHED, PDO::PARAM_STR);
+        $stmt->bindValue($position++, WritWorkflow::VISIBILITY_PUBLIC, PDO::PARAM_STR);
+        $stmt->bindValue($position++, Subjects::WRIT, PDO::PARAM_STR);
+        $stmt->execute();
+
+        $items = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $id = (int) $row['id'];
+            if (! isset($writs[$id])) {
+                continue;
+            }
+            $row['id'] = $id;
+            $row['distance'] = $writs[$id]['distance'];
+            $row['via'] = $writs[$id]['via'];
+            $items[] = $row;
+        }
+
+        // Preserve the graph's relevance order rather than the database's.
+        usort($items, static function (array $a, array $b): int {
+            return [$a['distance'], $a['id']] <=> [$b['distance'], $b['id']];
+        });
+
+        return $items;
     }
 
     /**

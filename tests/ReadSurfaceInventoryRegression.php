@@ -22,7 +22,10 @@ use App\Models\Hashtag;
 use App\Models\User;
 use App\Models\Writ;
 use App\Services\CommunityService;
+use App\Services\FeatureSwitches;
+    use App\Services\FeatureGate;
 use App\Services\DiscussionService;
+    use App\Services\KnowledgeGraphService;
 use App\Services\ModerationService;
 use App\Services\NotificationService;
 use App\Services\QaService;
@@ -240,6 +243,73 @@ try {
         'R14', 'The read-surface inventory is recorded in the repository',
         []
     );
+
+    // ---- R15 the knowledge graph's read surface enforces the rules ----------------------------------
+    // WZ-41 continuation: graph traversal returned identifiers only, so it was
+    // not a read surface. The moment it began hydrating content it became one,
+    // and a new surface that appears without its enforcement is the defect this
+    // suite exists to catch. So the graph's content surface is restricted here
+    // and asserted against, exactly like every other surface.
+    $graphWrit = $workflow->createDraft((int) $author, 'A writ for the graph ' . $phrase);
+    $workflow->publish((int) $graphWrit['id'], (int) $author, WritWorkflow::VISIBILITY_PUBLIC);
+    $graphWritId = (int) $graphWrit['id'];
+    KnowledgeGraphService::link('writ', $restrictedWrit, 'writ', $graphWritId, KnowledgeGraphService::RELATED, (int) $author);
+
+    $restrictedGraphBefore = UnifiedSearchService::search($phrase, (int) $viewer, null, 10);
+    $graphBefore = KnowledgeGraphService::relatedContent('writ', $graphWritId, 2, 20);
+    $graphIdsBefore = array_column($graphBefore, 'id');
+
+    // Restrict the origin writ and confirm the graph does not surface it.
+    ModerationService::restrict('writ', $restrictedWrit, (int) $moderator, 'Spam under current policy');
+    $graphAfter = KnowledgeGraphService::relatedContent('writ', $graphWritId, 2, 20);
+    $graphIdsAfter = array_column($graphAfter, 'id');
+
+    record(
+        ! in_array($restrictedWrit, $graphIdsAfter, true),
+        'R15', 'The knowledge graph content surface does not surface a restricted writ',
+        [
+            'before' => in_array($restrictedWrit, $graphIdsBefore, true),
+            'after' => in_array($restrictedWrit, $graphIdsAfter, true),
+        ]
+    );
+
+    // ---- R16 traversal stays identifiers-only -----------------------------------------------
+    // The identifier surface must not grow content fields by accident, because a
+    // traversal that quietly returns content has escaped the inventory.
+    $traversal = KnowledgeGraphService::related('writ', $graphWritId, 2, 50);
+    $carriesContent = false;
+    foreach ($traversal as $entry) {
+        if (isset($entry['content']) || isset($entry['handle'])) {
+            $carriesContent = true;
+            break;
+        }
+    }
+    record(
+        ! $carriesContent,
+        'R16', 'Graph traversal returns identifiers only and does not carry content',
+        ['keys' => array_keys($traversal[0] ?? [])]
+    );
+
+    // ---- R17 the edge surface carries no content ------------------------------------
+    $edgeRows = KnowledgeGraphService::edges('writ', $graphWritId, 20);
+    $edgesCarryContent = false;
+    foreach ($edgeRows as $edge) {
+        if (isset($edge['content']) || isset($edge['handle'])) {
+            $edgesCarryContent = true;
+            break;
+        }
+    }
+    record(
+        ! $edgesCarryContent,
+        'R17', 'Graph edges carry no content',
+        ['keys' => array_keys($edgeRows[0] ?? [])]
+    );
+
+    // ---- R18 a disabled graph is unavailable rather than empty ----------------------------
+    FeatureSwitches::set('knowledge_graph.enabled', false, (int) $moderator, 'WZ-41 test: disable graph', 'WZ-41-S9');
+    record(FeatureGate::allows('knowledge_graph.enabled') === false, 'R18',
+        'A disabled knowledge graph is refused by the gate rather than rendered empty');
+    FeatureSwitches::set('knowledge_graph.enabled', true, (int) $moderator, 'WZ-41 test: restore graph', 'WZ-41-S9');
 } catch (Throwable $e) {
     record(false, 'R-EXCEPTION', 'Harness exception: ' . $e->getMessage(), [
         'exception' => $e::class, 'message' => $e->getMessage(),

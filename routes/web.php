@@ -14,6 +14,7 @@ use App\Controllers\HomeController;
 use App\Controllers\LabController;
 use App\Controllers\NotificationController;
 use App\Controllers\ProfileController;
+use App\Controllers\KnowledgeController;
 use App\Controllers\QaController;
 use App\Controllers\ReactionController;
 use App\Controllers\ReportController;
@@ -444,6 +445,20 @@ return static function (Router $router): void {
         ->post('/communities/{id:[1-9][0-9]*}/discussions', [
             DiscussionController::class,
             'store',
+        ]);
+
+    /**
+     * WZ-41 continuation: knowledge-graph navigation.
+     *
+     * Traversal existed since WZ-38 and returned identifiers only, so it was not
+     * a surface a user could read through. This route makes it one, gated on the
+     * knowledge_graph switch. The restriction rule is enforced inside the
+     * service's hydration query, not here and not in the view.
+     */
+    $router
+        ->get('/writs/{id}/related', [
+            KnowledgeController::class,
+            'related',
         ]);
 
     /**

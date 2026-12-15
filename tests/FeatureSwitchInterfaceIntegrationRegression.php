@@ -114,7 +114,7 @@ try {
             $entrySwitches[] = $entry['switch'];
         }
     }
-    $controllers = ['publishing.enabled', 'communities.enabled', 'discussions.enabled',
+    $controllers = ['publishing.enabled', 'communities.enabled', 'discussions.enabled', 'knowledge_graph.enabled',
                     'qa.enabled', 'search.enabled', 'notifications.enabled',
                     'moderation.enabled', 'reporting.enabled', 'social.follow',
                     'timelines.personal', 'timelines.community', 'reactions.enabled',
@@ -215,10 +215,15 @@ try {
     );
 
     // ---- G10 the switches with no interface yet are reported as such --------------------------
+    // WZ-41 continuation S5: knowledge_graph.enabled now has an interface (the
+    // related-content route), so it moved from this list to the integrated list.
+    // The assertion names switches that still have no interface, so it changes as
+    // integration genuinely progresses - it is not a pinned snapshot.
     $noInterface = array_values(array_diff($switches, $controllers));
     record(
-        in_array('knowledge_graph.enabled', $noInterface, true)
-        && in_array('creator_os.enabled', $noInterface, true),
+        ! in_array('knowledge_graph.enabled', $noInterface, true)
+        && in_array('creator_os.enabled', $noInterface, true)
+        && in_array('recommendations.enabled', $noInterface, true),
         'G10', 'Switches with no interface yet are named, not counted as integrated',
         ['no_interface_yet' => $noInterface]
     );

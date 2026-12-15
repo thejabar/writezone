@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-15 · `latest verified commit`: `89b9553` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-15 · `latest verified commit`: `b6af678` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -127,6 +127,15 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
 - WZ-41 continuation S2 - HTTP journeys, performance comparison, the namespace control:
   `ce3240a`.
 - WZ-41 continuation S3 - case-sensitive path fix CI caught: `89b9553`.
+- WZ-41 continuation S4 - continuity record made current, and a reporting error recorded:
+  `5f70007`.
+- WZ-41 continuation S5 - knowledge-graph navigation as a read surface: `b6af678`.
+
+**On this records own currency:** a continuity record updated inside a commit can never name
+that commit, because the commit does not exist yet when the record is written. It is therefore
+current as of the commit BEFORE the one that edits it, and each following stage adds its own
+line. Verifying it after each stage - reading it back rather than trusting the edit - is what
+keeps the gap to one commit instead of several.
 - **A reporting correction is recorded here, not buried:** several WZ-40 and WZ-41 commit
   messages stated that sections I and K of this record had been updated. They had not - the
   edit anchors did not match and the silent no-op went unnoticed. The record is now current.
@@ -150,7 +159,7 @@ WZ-41 acceptance criteria that are met: community discovery and membership work 
 discussion and reply interfaces work end to end; Q&A works end to end; community visibility is
 enforced through CommunityService::canSee(); moderation and reporting are connected to the
 workflow; notifications are delivered through the existing event infrastructure; search results
-respect visibility and restrictions; 13 of 21 registered feature switches are integrated into
+respect visibility and restrictions; 14 of 21 registered feature switches are integrated into
 interfaces; tests pass on Windows and WSL from a fresh database; changes are committed, pushed
 and CI-verified.
 
@@ -159,7 +168,7 @@ WZ-41 acceptance criteria that are NOT met, with reasons:
 1. **Browser-level journeys - BLOCKED.** No browser binary exists on this machine (no chrome,
    chromium, chromedriver, firefox or geckodriver on PATH, and no composer dev dependency
    provides one), and installing one is an unapproved dependency change. The journeys are
-   verified over real HTTP instead (tests/HttpJourneyRegression.php, 23 assertions), which is
+   verified over real HTTP instead (tests/HttpJourneyRegression.php, 25 assertions), which is
    not the same claim. Keyboard-only traversal, screen-reader output and measured contrast
    remain unverified and are not claimed.
 2. **Independent review - BLOCKED.** 0 reviews on PRs #2, #3, #5, #6, #7 and #8, and 0 on the
@@ -168,11 +177,11 @@ WZ-41 acceptance criteria that are NOT met, with reasons:
 Owner decision required on both. Neither is an engineering gap that can be closed by writing
 code: one needs an approved dependency, the other needs an authorised reviewer.
 
-**Then:** knowledge-graph navigation (traversal exists and returns identifiers only, so it is not
-yet a read surface), Creator OS frontend, topic taxonomy, personal knowledge library, trust and
+**Then:** Creator OS frontend, topic taxonomy, personal knowledge library, trust and
 recognition, analytics surfaces, public API and webhooks, and the remaining A-Z modules, in
-dependency order. Eight feature switches have no interface to integrate with yet and are named
-in docs/security/READ-SURFACE-INVENTORY.md rather than counted as integrated.
+dependency order. Seven feature switches have no interface to integrate with yet and are named
+in docs/security/READ-SURFACE-INVENTORY.md and by the SWITCH-STATUS line of
+FeatureSwitchInterfaceIntegrationRegression rather than counted as integrated.
 
 **Stop conditions:** any switch that bypasses authentication, authorisation or privacy checks; any
 fabricated review or test result; any CI failure that is not root-caused with evidence; any attempt

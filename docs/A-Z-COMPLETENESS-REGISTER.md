@@ -50,8 +50,8 @@ tested, CI-verified, independently reviewed and accepted, because those are diff
 | Y Reliability & infra | Observability, DR, capacity | PARTIAL | CI green on both engines | observability, backup/restore testing, capacity | tested restore procedure |
 | Z Extensibility | Modular boundaries | PARTIAL | MVC + engines | plugin boundaries, dev docs | document; do not build speculatively |
 
-**Totals: COMPLETE 0 · ACCEPTED 0 · REVIEWED 0 · CI VERIFIED 7 · TESTED/IMPLEMENTED 15 · PARTIAL 14 ·
-MINIMAL 0 · NOT STARTED 2 · BLOCKED 1 (26).**
+**Totals: COMPLETE 0 · ACCEPTED 0 · REVIEWED 0 · CI VERIFIED 6 · PARTIAL 16 ·
+NOT STARTED 3 · BLOCKED 1 · MINIMAL 0 (26).**
 
 The movement since the first version of this register, all within WZ-39:
 - **O Trust & moderation** moved PARTIAL → CI VERIFIED: reporting, a moderation queue, four audited

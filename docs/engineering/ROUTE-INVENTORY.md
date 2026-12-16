@@ -6,10 +6,10 @@ artefact under the gitignored `storage/`), then enriched with the feature-switch
 authorisation and test mappings. Baseline: `feature/wz38-knowledge-network` @ `375aa2f`
 (CI #103 success).
 
-**Counts: 89 routes — 42 GET, 47 POST** (the POST count is pinned by
-`SecurityCompositionRegression`: "Exactly 47 POST routes are registered"). One closure handler
-(`GET /dashboard`); the remaining 88 are array handlers. Re-verified with
-`scripts/audit/route-inventory.php` after the WZ-AZ-21 / WP-07 taxonomy routes.
+**Counts: 93 routes — 43 GET, 50 POST** (the POST count is pinned by
+`SecurityCompositionRegression`: "Exactly 50 POST routes are registered"). One closure handler
+(`GET /dashboard`); the remaining 92 are array handlers. Re-verified with
+`scripts/audit/route-inventory.php` after the WZ-AZ-24 / WP-09 draft-lifecycle routes.
 
 **Route names:** this codebase registers routes anonymously (no named-route mechanism exists),
 so the name column is structurally empty — recorded, not omitted.
@@ -60,12 +60,16 @@ the boundary.
 |---|---|---|---|---|---|---|
 | GET | / | HomeController::index | — | — | public home; renders the FeedService feed (domain K entry); HttpJourney reachable | ACTIVE |
 | GET | /writs | WritController::index | — | — | public archive by design; EX2 (readable while publishing off) | ACTIVE |
-| GET | /writs/create | WritController::create | auth | publishing.enabled | FeatureGate; E-suite pattern; HttpIntegration | ACTIVE |
+| GET | /writs/create | WritController::create | auth | publishing.enabled | FeatureGate; E-suite pattern; HttpIntegration. **WZ-AZ-24 / WP-09:** the form offers Save Draft alongside Publish (formaction, JS-free); the draft goes through the authoritative workflow | ACTIVE |
+| GET | /writs/drafts | WritController::drafts | auth | publishing.enabled | WZ-AZ-24 / WP-09: the owner's draft management surface (read surface 36); owner-keyed listing composing the T-01 restriction convention; registered BEFORE /writs/{id} (router order); DJ-01/02/07 | ACTIVE |
 | GET | /writs/{id} | WritController::show | — | — | T-01 authoritative policy (viewableByPublicId); R23–R28; EX3; HttpIntegration XSS-escaped show | ACTIVE |
 | GET | /writs/{id}/edit | WritController::edit | auth | publishing.enabled | gate + WritPolicy ownership; E7 | ACTIVE |
 | POST | /writs | WritController::store | auth, ratelimit, csrf | publishing.enabled | gate; HttpIntegration create 302 | ACTIVE |
 | POST | /writs/{id}/update | WritController::update | auth, ratelimit, csrf | publishing.enabled | gate + ownership; E8 + EX; Phase3D ownership | ACTIVE |
 | POST | /writs/{id}/delete | WritController::delete | auth, ratelimit, csrf | publishing.enabled | gate + ownership; E9 + EX; Phase3D ownership | ACTIVE |
+| POST | /writs/draft | WritController::storeDraft | auth, ratelimit, csrf | publishing.enabled | WZ-AZ-24 / WP-09: draft save through WritWorkflow::createDraft (D-006 — no direct write path; version 1 in the same transaction, WP-01); empty refused; DJ-01/09/11 | ACTIVE |
+| POST | /writs/{id}/publish | WritController::publish | auth, ratelimit, csrf | publishing.enabled | WZ-AZ-24 / WP-09: publish-from-draft through WritWorkflow::publish (one-way; durable event in the transaction); policy ownership + workflow re-check; refusal redirects to the neutral page; DJ-04/06/10 | ACTIVE |
+| POST | /writs/{id}/archive | WritController::archive | auth, ratelimit, csrf | publishing.enabled | WZ-AZ-24 / WP-09: archive through WritWorkflow::archive (the test-only trigger becomes a production path; durable writ.archived event); policy ownership + workflow re-check; DJ-05/06 | ACTIVE |
 | POST | /writs/{id}/react | ReactionController::react | auth, ratelimit, csrf | reactions.enabled | gate (T-03) + T-01 viewability; E1; ReactionEngine; A6 | ACTIVE |
 | GET | /bookmarks | BookmarkController::index | auth | — (no switch; W-4) | T-01 per-viewer policy; R22/R27; HttpJourney reachable | ACTIVE |
 | POST | /bookmarks/{id} | BookmarkController::store | auth, ratelimit, csrf | — (no switch; W-4) | T-01 policy at save (back door closed, R27); Phase3D idempotency (1062); HttpIntegration actor scoping | ACTIVE |

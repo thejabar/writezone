@@ -51,6 +51,10 @@ final class Navigation
         }
 
         $entries[] = ['label' => 'New Writ', 'href' => '/writs/create', 'icon' => 'fa-square-plus', 'switch' => 'publishing.enabled'];
+        // WZ-AZ-24 / WP-09: the draft management surface. The entry carries
+        // the switch its controller enforces (G4/G5 discipline): with
+        // publishing off, the entry is absent AND the surface refuses.
+        $entries[] = ['label' => 'Drafts', 'href' => '/writs/drafts', 'icon' => 'fa-file-pen', 'switch' => 'publishing.enabled'];
         $entries[] = ['label' => 'Search', 'href' => '/search', 'icon' => 'fa-magnifying-glass', 'switch' => 'search.enabled'];
         $entries[] = ['label' => 'Communities', 'href' => '/communities', 'icon' => 'fa-users', 'switch' => 'communities.enabled'];
         $entries[] = ['label' => 'Discussions', 'href' => '/discussions', 'icon' => 'fa-comments', 'switch' => 'discussions.enabled'];

@@ -98,6 +98,38 @@ class Writ extends Model
         return $stmt->fetchAll(PDO::FETCH_OBJ);
     }
 
+    /**
+     * WZ-AZ-24 / WP-09: the owner's own drafts, for the draft management
+     * surface. A draft is the owner's work-in-progress: only the owner sees
+     * it (the query is keyed by user_id), and a moderated restriction hides
+     * it from everyone including the author - the T-01 convention the
+     * listing surfaces compose (a restricted owner draft is not listed
+     * here). Bounded and deterministically ordered like the other listings.
+     *
+     * @return array<int,object>
+     */
+    public static function draftsFor(int $userId): array
+    {
+        $pdo = Connection::getInstance();
+        $stmt = $pdo->prepare(
+            "SELECT w.id, w.public_id, w.user_id, w.content, w.status, w.visibility,
+                    w.created_at, w.updated_at
+             FROM writs w
+             WHERE w.user_id = :u
+               AND w.status = 'draft'
+               AND NOT EXISTS (
+                   SELECT 1 FROM moderated_subjects ms
+                   WHERE ms.subject_type = 'writ' AND ms.subject_id = w.id
+                     AND ms.restricted = 1
+               )
+             ORDER BY w.updated_at DESC, w.id DESC
+             LIMIT 200"
+        );
+        $stmt->execute([':u' => $userId]);
+
+        return $stmt->fetchAll(PDO::FETCH_OBJ) ?: [];
+    }
+
     public static function generatePublicId(): string
     {
         $characters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

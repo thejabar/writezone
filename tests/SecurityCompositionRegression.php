@@ -80,6 +80,11 @@ $expectedPostRoutes = [
     // state-changing route.
     '/tags/{id:[1-9][0-9]*}/archive',
     '/tags/{id:[1-9][0-9]*}/restore',
+    // WZ-AZ-24 / WP-09: the draft lifecycle actions, every one through the
+    // authoritative workflow behind the publishing gate.
+    '/writs/draft',
+    '/writs/{id}/publish',
+    '/writs/{id}/archive',
 ];
 
 preg_match_all(
@@ -102,8 +107,8 @@ foreach ($matches as $match) {
 }
 
 check_composition(
-    count($actualPostRoutes) === 47,
-    'Exactly 47 POST routes are registered'
+    count($actualPostRoutes) === 50,
+    'Exactly 50 POST routes are registered'
 );
 
 foreach ($expectedPostRoutes as $expectedRoute) {
@@ -159,6 +164,10 @@ $authRequired = [
     // WZ-AZ-21 / WP-07: taxonomy lifecycle actions are signed-in writes.
     '/tags/{id:[1-9][0-9]*}/archive',
     '/tags/{id:[1-9][0-9]*}/restore',
+    // WZ-AZ-24 / WP-09: draft lifecycle actions are signed-in writes.
+    '/writs/draft',
+    '/writs/{id}/publish',
+    '/writs/{id}/archive',
 ];
 
 foreach ($authRequired as $expectedRoute) {

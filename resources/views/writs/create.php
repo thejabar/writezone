@@ -23,4 +23,11 @@
         Publish Writ
     </button>
 
+    <?php // WZ-AZ-24 / WP-09: the draft path - the same form, the same CSRF,
+          // a different destination route. formaction keeps it JS-free; the
+          // draft goes through the authoritative workflow (D-006). ?>
+    <button type="submit" formaction="/writs/draft">
+        Save Draft
+    </button>
+
 </form>

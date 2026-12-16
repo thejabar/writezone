@@ -93,6 +93,152 @@ class WritController
         return;
     }
 
+    /**
+     * WZ-AZ-24 / WP-09: save a draft. The draft goes through the
+     * authoritative workflow (D-006 - no direct write path): version 1 is
+     * recorded in the same transaction (WP-01) and no publish event is
+     * emitted, because nothing is public yet.
+     */
+    public function storeDraft(
+        Request $request
+    ): void {
+        $blocked = FeatureGate::require('publishing.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/writs');
+            return;
+        }
+
+        $content = trim((string) $request->input('content', ''));
+
+        if ($content === '') {
+            flash('error', 'A draft cannot be empty.');
+            Response::redirect('/writs/create');
+            return;
+        }
+
+        $this->workflow->createDraft((int) Auth::id(), $content);
+
+        flash('success', 'Draft saved.');
+        Response::redirect('/writs/drafts');
+    }
+
+    /**
+     * WZ-AZ-24 / WP-09: the draft management surface - the owner's own
+     * drafts. Gated with the publishing capability it manages (the switch
+     * disables the action, and draft management is an action surface; the
+     * owner's reading of existing drafts through T-01's owner branch is
+     * untouched), and the listing composes the T-01 restriction convention:
+     * a restricted owner draft is hidden from everyone, the owner included.
+     */
+    public function drafts(
+        Request $request
+    ): string {
+        $blocked = FeatureGate::require('publishing.enabled', $request);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+
+        return view('writs.drafts', [
+            'drafts' => Writ::draftsFor((int) Auth::id()),
+        ]);
+    }
+
+    /**
+     * WZ-AZ-24 / WP-09: publish a draft through the authoritative workflow.
+     * Ownership is checked through the policy and re-checked by the workflow
+     * (defence in depth, the update() pattern); the workflow refuses an
+     * already-published writ, and the refusal maps to a generic failure -
+     * the response never explains lifecycle state to a non-owner.
+     */
+    public function publish(
+        Request $request,
+        string $id
+    ): void {
+        $blocked = FeatureGate::require('publishing.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/writs');
+            return;
+        }
+
+        $writ = Writ::findByPublicId($id);
+
+        if (! $writ) {
+            flash('error', 'Writ not found.');
+            Response::redirect('/writs/drafts');
+            return;
+        }
+
+        if (! Authorization::allows(
+            WritPolicy::class,
+            'update',
+            (int) Auth::id(),
+            $writ
+        )) {
+            flash('error', 'Unauthorized.');
+            Response::redirect('/writs', 403);
+            return;
+        }
+
+        try {
+            $this->workflow->publish((int) $writ->id, (int) Auth::id());
+        } catch (RuntimeException) {
+            flash('error', 'The draft could not be published.');
+            Response::redirect('/writs/drafts');
+            return;
+        }
+
+        flash('success', 'Writ published.');
+        Response::redirect("/writs/{$writ->public_id}");
+    }
+
+    /**
+     * WZ-AZ-24 / WP-09: archive a draft through the authoritative workflow
+     * (the test-only trigger becomes a production path; the durable
+     * writ.archived event already exists, WP-02). The workflow records the
+     * archive as a version and refuses a re-archive; both map to the same
+     * generic failure.
+     */
+    public function archive(
+        Request $request,
+        string $id
+    ): void {
+        $blocked = FeatureGate::require('publishing.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/writs');
+            return;
+        }
+
+        $writ = Writ::findByPublicId($id);
+
+        if (! $writ) {
+            flash('error', 'Writ not found.');
+            Response::redirect('/writs/drafts');
+            return;
+        }
+
+        if (! Authorization::allows(
+            WritPolicy::class,
+            'update',
+            (int) Auth::id(),
+            $writ
+        )) {
+            flash('error', 'Unauthorized.');
+            Response::redirect('/writs', 403);
+            return;
+        }
+
+        try {
+            $this->workflow->archive((int) $writ->id, (int) Auth::id());
+        } catch (RuntimeException) {
+            flash('error', 'The draft could not be archived.');
+            Response::redirect('/writs/drafts');
+            return;
+        }
+
+        flash('success', 'Draft archived.');
+        Response::redirect('/writs/drafts');
+    }
+
     public function show(
         Request $request,
         string $id

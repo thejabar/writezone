@@ -178,6 +178,17 @@ return static function (Router $router): void {
             'create',
         ]);
 
+    // WZ-AZ-24 / WP-09: the draft management surface. Registered BEFORE
+    // /writs/{id} on purpose: the router matches in registration order, so
+    // a literal route must precede the parameterised one or 'drafts' would
+    // resolve as a public_id (the same reason /writs/create sits here).
+    $router
+        ->middleware('auth')
+        ->get('/writs/drafts', [
+            WritController::class,
+            'drafts',
+        ]);
+
     $router->get('/writs/{id}', [
         WritController::class,
         'show',
@@ -189,6 +200,30 @@ return static function (Router $router): void {
         ->post('/writs', [
             WritController::class,
             'store',
+        ]);
+
+    // WZ-AZ-24 / WP-09: draft save + lifecycle transitions, every one
+    // through the authoritative workflow (D-006) behind the publishing
+    // gate, ownership and CSRF/ratelimit like every state change.
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/writs/draft', [
+            WritController::class,
+            'storeDraft',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/writs/{id}/publish', [
+            WritController::class,
+            'publish',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/writs/{id}/archive', [
+            WritController::class,
+            'archive',
         ]);
 
     $router

@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `4840827` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `e06c330` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -218,6 +218,15 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   rewritten in the auditable columnExists/indexExists form and the pins updated
   per the suite's own precedent - recorded in the stage report.
   `4840827` (CI #117).
+- WZ-AZ-16 - WP-03: the unified search migration (T-06). UnifiedSearchService
+  is the authoritative search service over 7 domains, viewer-aware at query
+  level; the live /search route delegates to it; the legacy 3-domain
+  SearchService is retired (deleted; its only production caller migrated; four
+  journey suites migrated); optional type filter (whitelist, narrows only);
+  deterministic ordering; SearchMigrationRegression 27/27; aggregate 69 suites,
+  0 failures. No search index introduced (direct queries retained; the WP-02
+  event contracts are the future mechanism); historical 936 events untouched.
+  `e06c330` (CI #119).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -259,7 +268,9 @@ reconciled at the git index), WZ-AZ-12 (R-20: vendor untracked under D-005,
 Composer-managed dependency policy), WZ-AZ-13 (the complete 26-domain gap
 assessment + the WP-01..WP-19 development backlog), WZ-AZ-14 (WP-01: the
 publishing pipeline reconciled on WritWorkflow, D-006) and WZ-AZ-15 (WP-02: the
-durable event-bus bridge, D-007) are committed and CI-verified. Master report and full task register:
+durable event-bus bridge, D-007) and WZ-AZ-16 (WP-03: the unified search
+migration - UnifiedSearchService authoritative, legacy service retired) are
+committed and CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
 
@@ -299,13 +310,16 @@ authoritative publishing path, every live edit records an immutable version
 transactionally, and publishing/editing/archiving now emit durable domain events
 inside those same transactions, consumed through an atomic claim with bounded
 explicit retry (EventBridgeRegression 33/33; aggregate 68 suites, 0 failures).
-Next WZ-AZ-16: WP-03 - unified search migration: one authoritative search path
-(the existing UnifiedSearchService; no new engine) serving all approved content
-types with visibility, restrictions and switches enforced; retire the legacy
-SearchService with its inventory updated. The event bridge is now available as
-the integration mechanism. Then WP-04 (community timeline), WP-05 (event reader),
-WP-06 (journey integration), then the rest of the WP-01..WP-19 backlog in
-dependency order. Then Creator
+WZ-AZ-16 is done (`e06c330`, CI #119, T-06 closed): UnifiedSearchService is the
+authoritative search service over 7 domains, viewer-aware at query level; the
+legacy SearchService is retired; the type filter narrows but never widens;
+ordering is deterministic; no search index introduced (direct queries retained,
+the event contracts are the future mechanism). Next WZ-AZ-17: WP-04 - community
+timeline implementation: the timeline must display actual authorised community
+content rather than the empty items collection; preserve the community-discussion
+vs writ-visibility distinction; do not expose private community activity to
+non-members. Then WP-05 (event reader), WP-06 (journey integration), then the
+rest of the WP-01..WP-19 backlog in dependency order. Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in
 docs/security/READ-SURFACE-INVENTORY.md and by the SWITCH-STATUS line of

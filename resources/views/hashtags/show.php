@@ -2,11 +2,36 @@
     <i class="fa-solid fa-hashtag"></i>
     #<?= htmlspecialchars($tag) ?>
 </h1>
+
+<?php if (! empty($archived)): ?>
+    <div class="card">
+        This tag is archived: it is hidden from topic discovery, and the
+        content that carries it is unchanged.
+        <?php if (! empty($canModerate)): ?>
+            <form method="POST" action="/tags/<?= (int) $tagId ?>/restore">
+                <?= csrf_field() ?>
+                <button type="submit" class="btn">Restore tag</button>
+            </form>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
+
 <p>
     <?= count($writs) ?>
     writ<?= count($writs) === 1 ? '' : 's' ?>
     found.
+    <a href="/tags">Browse all topics</a>
 </p>
+
+<?php if (! empty($archived) === false && ! empty($canModerate)): ?>
+    <form method="POST" action="/tags/<?= (int) $tagId ?>/archive">
+        <?= csrf_field() ?>
+        <button type="submit" class="btn danger" aria-label="Archive tag <?= htmlspecialchars($tag) ?>">
+            Archive tag
+        </button>
+    </form>
+<?php endif; ?>
+
 <hr>
 <?php if (empty($writs)): ?>
     <div class="card">

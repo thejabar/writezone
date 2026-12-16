@@ -74,6 +74,12 @@ $expectedPostRoutes = [
     '/password/reset',
     '/account/password',
     '/account/close',
+    // WZ-AZ-21 / WP-07: the taxonomy lifecycle actions. They run behind the
+    // moderation boundary (the same 'moderate' middleware as the moderation
+    // queue), so they carry auth + ratelimit + csrf like every other
+    // state-changing route.
+    '/tags/{id:[1-9][0-9]*}/archive',
+    '/tags/{id:[1-9][0-9]*}/restore',
 ];
 
 preg_match_all(
@@ -96,8 +102,8 @@ foreach ($matches as $match) {
 }
 
 check_composition(
-    count($actualPostRoutes) === 45,
-    'Exactly 45 POST routes are registered'
+    count($actualPostRoutes) === 47,
+    'Exactly 47 POST routes are registered'
 );
 
 foreach ($expectedPostRoutes as $expectedRoute) {
@@ -150,6 +156,9 @@ $authRequired = [
     // WZ-AZ-20 / WP-13: account actions are signed-in writes.
     '/account/password',
     '/account/close',
+    // WZ-AZ-21 / WP-07: taxonomy lifecycle actions are signed-in writes.
+    '/tags/{id:[1-9][0-9]*}/archive',
+    '/tags/{id:[1-9][0-9]*}/restore',
 ];
 
 foreach ($authRequired as $expectedRoute) {

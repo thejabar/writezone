@@ -61,6 +61,11 @@ final class Navigation
         // (the W-4 governance gap is recorded), so the entry carries none; the
         // route's own auth middleware is the gate, as before.
         $entries[] = ['label' => 'Bookmarks', 'href' => '/bookmarks', 'icon' => 'fa-bookmark', 'switch' => null];
+        // WZ-AZ-21 / WP-07: topic discovery over the canonical tag entity.
+        // No switch governs tags (D-010: the existing governed surfaces keep
+        // governing, no new switch without a genuine requirement); the entry
+        // carries none, as Bookmarks does.
+        $entries[] = ['label' => 'Tags', 'href' => '/tags', 'icon' => 'fa-tags', 'switch' => null];
         // WZ-AZ-20 / WP-13: the account surface (status, password, closure).
         // Auth-gated by its route; no switch governs it.
         $entries[] = ['label' => 'Account', 'href' => '/account', 'icon' => 'fa-user-gear', 'switch' => null];

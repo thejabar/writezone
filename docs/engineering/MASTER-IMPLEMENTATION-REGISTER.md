@@ -33,7 +33,7 @@ register is duplicated.
 | T-08 register summary reconciliation | governance | A–Z register | — | — | — | — | AZRegisterReconciliationRegression (AZ-1..AZ-9) | `dc0c651` #89 | **CI VERIFIED** |
 | T-09 bookmark delete/unbookmark | C Publishing (Library) | Library / bookmarks | — (no switch; W-4) | `POST /bookmarks/{id}` (exists); no delete route | Bookmark model | bookmarks | none yet (feature absent) | — | **NOT STARTED** |
 | T-10 Creator OS workspace | L Creator OS | Creator OS | creator_os.enabled (registered, no interface) | none | none | none | G10 names it no-interface | — | **NOT STARTED — product task** |
-| T-11 topic taxonomy | I Knowledge Graph, H Content Graph | Taxonomy | — | none | HashtagService (existing tag extraction — do not duplicate) | knowledge_edges, questions.topic | — | — | **NOT STARTED — decision (avoid a duplicate tag engine)** |
+| T-11 topic taxonomy | I Knowledge Graph, H Content Graph | Taxonomy | — (D-010: no new switch) | none | HashtagService extraction reused (the one extractor); `tags` entity + lazy reconciliation + idempotent backfill; lifecycle moderated + audited; browse surface 35 | tags, tag_lifecycle_audit | TagTaxonomyRegression 40/40 | (this stage) | **CI VERIFIED — decision D-010 recorded (WZ-AZ-21 / WP-07); single tag entity, no fourth representation; association content-derived; archived = hidden from discovery, never from content** |
 | T-12 personal knowledge library | C Publishing (Library) | Library | — | `/bookmarks` (exists) | Bookmark | bookmarks | — | — | **NOT STARTED — depends on T-02 (done)** |
 | T-13 analytics surface | S Analytics | Analytics | creator_analytics / intelligence (registered, no interface) | none | domain_events (durable event log exists; no reader) | domain_events | — | — | **NOT STARTED** |
 | T-14 durable job runner | W Workflow | Queue | — | none | config/queue.php is 0 bytes | — | — | — | **NOT STARTED — decision** |
@@ -63,7 +63,8 @@ register is duplicated.
 | WZ-AZ-17 (WP-04) | `2deb497` | #121 | community timeline implementation: the empty `items` collection replaced by the community's actual discussions/questions under authoritative visibility rules, query-level authorisation, composite cursor pagination |
 | WZ-AZ-18 (WP-05) | `a2a0b9b` | #123 | durable event reader: explicit event-to-consumer mapping pinned against the vocabulary, payload contract validation, notification-creation gating closed, read-only operational status CLI |
 | WZ-AZ-19 (reconciliation + WP-06) | `0727653` | #125 | full 26-domain reconciliation (15 unnumbered requirement clusters identified; dependency-ordered backlog) + journey integration: post-auth landing, report forms, notification destinations, dead-end routes, moderation queue links, mention-rendering consistency; JourneyIntegrationRegression 45/45 |
-| WZ-AZ-20 (WP-13) | (this stage) | (this stage) | account lifecycle foundation (domain A): explicit lifecycle state + closure with preservation policy (D-008), expiring single-use hashed password recovery, credentials-epoch session invalidation, lifecycle audit, recovery delivery adapter (local channel; production delivery a recorded gap), error-flash rendering; AccountLifecycleRegression 35/35; decisions D-008/D-009 |
+| WZ-AZ-20 (WP-13) | `b380590` | #127 | account lifecycle foundation (domain A): explicit lifecycle state + closure with preservation policy (D-008), expiring single-use hashed password recovery, credentials-epoch session invalidation, lifecycle audit, recovery delivery adapter (local channel; production delivery a recorded gap), error-flash rendering; AccountLifecycleRegression 35/35; decisions D-008/D-009 |
+| WZ-AZ-21 (reconciliation + WP-07) | (this stage) | (this stage) | full dependency reconciliation + next-five-package queue (numbering collisions resolved: WZ-AZ-19 reconciliation numbering canonical; D-010 takes the taxonomy decision slot) + taxonomy foundation (T-11): canonical tag entity with lifecycle + audit, content-derived association (no fourth representation), lazy reconciliation + idempotent backfill, topic browse surface 35, moderation-boundary lifecycle routes; TagTaxonomyRegression 40/40; decision D-010 |
 | Handovers | `373e9c9`, `11e5a4b`, `6e3378b`, `fb8cbf2`, `506d10e`, `a8ccbba`, `375aa2f`, `ade8919` | #88, #90, #92, #94, #96, #101, #103, #112 | continuity record updates (docs-only) |
 
 ## 3. Technical debt and security findings (pointers, not duplicates)
@@ -149,13 +150,17 @@ T-05 — dependency-ready, foundational, correctness-critical).
    recommendations, integrations, mobile_api) — blocked on the module completion programme;
    `intelligence.enabled` additionally carries the capability-level finding in the route
    inventory F7 (remediation deferred with reason, not a live bypass).
-2. T-11, T-14 await owner/technical decisions (recorded above; independent work continues
-   around them). T-05 is resolved (WZ-AZ-14, decision D-006); T-07 is resolved (WZ-AZ-15:
-   the durable EventStore bus is authoritative, the in-memory bus serves in-process
-   listeners only); T-06 is resolved (WZ-AZ-16: the unified service is authoritative and
-   the legacy service is retired).
-3. ~~P and V have no implementation tasks yet~~ — closed by the WZ-AZ-13 work-package
-   register: P = WP-12, V = WP-15, S = WP-11 (section 5).
+2. T-14 awaits a queue decision (recorded above; independent work continues around it).
+   T-11 is resolved (WZ-AZ-21, decision D-010: one canonical tag entity, content-derived
+   association, no new switch). T-05 is resolved (WZ-AZ-14, decision D-006); T-07 is
+   resolved (WZ-AZ-15: the durable EventStore bus is authoritative, the in-memory bus
+   serves in-process listeners only); T-06 is resolved (WZ-AZ-16: the unified service is
+   authoritative and the legacy service is retired).
+3. ~~P and V have no implementation tasks yet~~ — the WZ-AZ-13 numbering was superseded by
+   the WZ-AZ-19/21 reconciliation numbering (collision map:
+   `WZ-AZ-21-NEXT-FIVE-WORK-PACKAGES.md` §3.1): canonical P = WP-16, V = WP-20,
+   S = WP-17; the durable job runner (T-14) is carried unnumbered until it enters the
+   sequence.
 4. W-4: comments, bookmarks and comment votes have no feature switch (governance decision, not
    actioned unilaterally).
 5. R13D-07 remains HIGH — OPEN pending owner exposure-window review and independent assurance.

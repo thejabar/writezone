@@ -385,6 +385,58 @@ edit, and never a switch or ownership bypass.
 8. **Verification evidence.** This decision record; the WP-13 report's scope section;
    E26 green throughout.
 
+## D-010 — WP-07: one canonical tag entity; association stays content-derived; no new switch
+
+1. **Original question.** T-11 requires the topic taxonomy entity without a duplicate tag
+   engine: "single tag entity; no fourth representation". Hashtags currently have no entity
+   at all — three representations exist (regex render/extract; LIKE-based listing and
+   suggestions; KG hashtag edges) and the audit flags the triplication. The WZ-AZ-13
+   assessment reserved a decision slot for this ("D-008 (proposed, WP-08): one tag entity
+   reusing HashtagService extraction"); WZ-AZ-20's account-lifecycle decisions took D-008
+   and D-009 first, so the taxonomy decision takes the next available number: D-010. Every
+   earlier record that says "the D-008 decision" for taxonomy reads as this decision.
+2. **Evidence.** `HashtagService::render/extractTags` (the one extractor, regex
+   `#[A-Za-z0-9_]+`); `Hashtag::findWrits/search` (content LIKE scans under the
+   published+public+unrestricted rule, surfaces 13/31); `UnifiedSearchService::hashtags()`
+   (surface 9, its own content scan); `KnowledgeGraphService::deriveHashtagEdges`
+   (extraction-fed, test-only trigger per W-2). The backfill against the dev corpus
+   materialised 69 distinct tags from published public content, idempotently.
+3. **Options considered.** (a) a content-tag association table maintained by the write
+   path; (b) a tag entity with content-derived association (extraction stays the single
+   source of membership); (c) leave the triplication and add a topics table alongside
+   (the fourth representation the directive forbids).
+4. **Decision.** **(b) — a tag entity (`tags`: unique canonical name, lifecycle state,
+   audit) with content-derived association.** `HashtagService::extractTags` remains the
+   one extractor; tags materialise lazily (ensure-on-view) and by explicit backfill
+   (`scripts/tags/reconcile.php`, idempotent, public content only). No association table:
+   membership stays a fact of content, so the publishing workflow's write path is not
+   pulled into taxonomy scope. The name IS the canonical identifier and the URL segment
+   (the existing `/hashtags/{tag}` convention); case variants stay distinct tags — no
+   second normalisation, because silent merging of variants is exactly what the unique
+   identifier exists to prevent.
+5. **Lifecycle and discovery rules.** `active`/`archived`, moderated (the existing
+   `platform.content.moderate` boundary) and audited (`tag_lifecycle_audit`). An archived
+   tag is hidden from DISCOVERY (suggestions, the browse index) and never from its
+   content: its page still resolves and lists the public content carrying it, with a
+   notice. That is the tag analogue of unlisted content under D-002 — link-accessible,
+   discoverable nowhere. Over-cap names (>100 chars) are skipped, never truncated.
+6. **Switch placement.** No new switch. The register's rule is "no new switch without a
+   genuine requirement"; the surfaces taxonomy extends (hashtag pages, search suggestions)
+   are governed by the existing switch layout, and a taxonomy switch would fragment it
+   (the W-4 discipline). The lifecycle actions run behind the existing moderation
+   permission, not a switch. Asserted: `taxonomy.enabled` is an unknown key (refused),
+   the nav entry carries no switch, the switch count stays 21 (G1).
+7. **Consequences and multilingual note.** WP-08 (topic search) consumes the entity; H/I
+   production derivation and B expertise fields hang off the chain. Extraction stays
+   ASCII (`#[A-Za-z0-9_]+`) — behaviour preservation over speculative Unicode; the entity
+   is UTF-8 and language-independent by design, so the approved multilingual direction
+   (canonical WP-20) can extend extraction without a schema change. Translated labels are
+   not separate canonical topics when that work lands (recorded now so it cannot drift).
+   The search-side unification of topic results is WP-08's scope, not this package's.
+8. **Verification evidence.** The WZ-AZ-21 stage report
+   (`D:\WriteZone-Audit\AZ-COMPLETION\WZ-AZ-21-WP-07-TAXONOMY-REPORT.md`): `TagTaxonomyRegression`
+   40/40 (TT-00…TT-16), the migration safety evidence, the aggregate and CI.
+
 ---
 
 ## Architecture decision records

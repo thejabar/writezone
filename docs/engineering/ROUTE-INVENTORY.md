@@ -6,10 +6,10 @@ artefact under the gitignored `storage/`), then enriched with the feature-switch
 authorisation and test mappings. Baseline: `feature/wz38-knowledge-network` @ `375aa2f`
 (CI #103 success).
 
-**Counts: 86 routes — 41 GET, 45 POST** (the POST count is pinned by
-`SecurityCompositionRegression`: "Exactly 45 POST routes are registered"). One closure handler
-(`GET /dashboard`); the remaining 85 are array handlers. Re-verified with
-`scripts/audit/route-inventory.php` after the WZ-AZ-20 / WP-13 account-lifecycle routes.
+**Counts: 89 routes — 42 GET, 47 POST** (the POST count is pinned by
+`SecurityCompositionRegression`: "Exactly 47 POST routes are registered"). One closure handler
+(`GET /dashboard`); the remaining 88 are array handlers. Re-verified with
+`scripts/audit/route-inventory.php` after the WZ-AZ-21 / WP-07 taxonomy routes.
 
 **Route names:** this codebase registers routes anonymously (no named-route mechanism exists),
 so the name column is structurally empty — recorded, not omitted.
@@ -142,13 +142,16 @@ standalone discussions live here under E with this note.
 | Method | Path | Handler | Middleware | Switch | Enforcement / tests | Status |
 |---|---|---|---|---|---|---|
 | GET | /writs/{id}/related | KnowledgeController::related | — | knowledge_graph.enabled | gate (503 not empty panel, R18); origin resolves through the T-01 policy (hidden origin 404s); relatedContent enforces restriction; R15/R16; E28; HttpJourney H8b | ACTIVE |
+| GET | /tags | TagController::showIndex | — | — (no switch; D-010 placement) | WZ-AZ-21 / WP-07: topic discovery over the canonical tag entity; active tags only, deterministic order, bounded; public read surface 35; TT-09 | ACTIVE |
+| POST | /tags/{id:[1-9][0-9]*}/archive | TagController::archive | auth, ratelimit, csrf, moderate | — | WZ-AZ-21 / WP-07: moderation boundary (`platform.content.moderate`, the moderation queue's permission); audited; archived = hidden from discovery, never from content (D-010); TT-10 | ACTIVE |
+| POST | /tags/{id:[1-9][0-9]*}/restore | TagController::restore | auth, ratelimit, csrf, moderate | — | WZ-AZ-21 / WP-07: the reverse transition, audited; TT-11 | ACTIVE |
 
 ## J — Search & discovery
 
 | Method | Path | Handler | Middleware | Switch | Enforcement / tests | Status |
 |---|---|---|---|---|---|---|
 | GET | /search | SearchController::index | — | search.enabled | gate (503 not empty page); results visibility-safe; G3/G4; S-suite; R4/R5/R19/R21; E27. **WZ-AZ-16 / WP-03:** delegates to UnifiedSearchService (7 domains, viewer-aware at query level); optional `type` filter (whitelist, narrows only); legacy SearchService retired | ACTIVE |
-| GET | /hashtags/{tag} | HashtagController::show | — | — (no switch; query rules) | findWrits: published+public+unrestricted (R6); IntegratedJourneys J8 | ACTIVE |
+| GET | /hashtags/{tag} | HashtagController::show | — | — (no switch; query rules) | findWrits: published+public+unrestricted (R6); IntegratedJourneys J8. **WZ-AZ-21 / WP-07:** resolves through the canonical tag entity (lazy reconciliation, D-010); an archived tag still resolves with a notice — hidden from discovery, never from content (TT-08) | ACTIVE |
 
 ## K — Feeds & recommendation
 

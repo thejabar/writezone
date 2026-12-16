@@ -20,6 +20,7 @@ use App\Controllers\QaController;
 use App\Controllers\ReactionController;
 use App\Controllers\ReportController;
 use App\Controllers\SearchController;
+use App\Controllers\TagController;
 use App\Controllers\TimelineController;
 use App\Controllers\WritController;
 use Core\Http\Request;
@@ -752,6 +753,36 @@ return static function (Router $router): void {
         ->post('/moderation/{id}', [
             ReportController::class,
             'action',
+        ]);
+
+    /*
+    |--------------------------------------------------------------------------
+    | Topic taxonomy (WZ-AZ-21 / WP-07, T-11, D-010)
+    |--------------------------------------------------------------------------
+    |
+    | The browse index is the discovery layer over the canonical tag entity.
+    | The lifecycle actions run behind the same moderation boundary as the
+    | moderation queue: archiving hides a tag from discovery; it never
+    | touches the content that carries it.
+    */
+
+    $router->get('/tags', [
+        TagController::class,
+        'showIndex',
+    ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf','moderate'])
+        ->post('/tags/{id:[1-9][0-9]*}/archive', [
+            TagController::class,
+            'archive',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf','moderate'])
+        ->post('/tags/{id:[1-9][0-9]*}/restore', [
+            TagController::class,
+            'restore',
         ]);
 
     /*

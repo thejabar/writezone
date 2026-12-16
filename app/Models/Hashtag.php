@@ -103,10 +103,22 @@ class Hashtag
                 }
             }
         }
-        return array_values(
+        $hashtags = array_values(
             array_unique(
                 $hashtags
             )
         );
+        // WZ-AZ-21 / WP-07 (D-010): suggestions are discovery, and an
+        // archived tag is hidden from discovery. Content-derived facts are
+        // untouched - the tag still exists on its content; it is simply not
+        // suggested. Unmaterialised tags stay discoverable (lazy
+        // reconciliation: materialisation must never silently hide content).
+        $hashtags = array_values(
+            array_filter(
+                $hashtags,
+                static fn (string $tag): bool => \App\Services\TagService::isDiscoverable($tag)
+            )
+        );
+        return $hashtags;
     }
 }

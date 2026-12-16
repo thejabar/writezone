@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `a2a0b9b` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `0727653` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -243,6 +243,18 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   operational status CLI; EventReaderRegression 33/33; ten adjacent suites
   green; historical events preserved, no replay mechanism; aggregate 71
   suites, 0 failures. `a2a0b9b` (CI #123).
+- WZ-AZ-19 - the full 26-domain reconciliation + WP-06 journey integration.
+  PART 2: the mandatory reconciliation (WZ-AZ-19-FULL-26-DOMAIN-
+  RECONCILIATION.md): statuses hold (0 COMPLETE / 0 REVIEWED / 0 ACCEPTED);
+  15 requirement clusters the WP-06..WP-12 plan does not number identified,
+  account lifecycle (A) highest-priority; dependency-ordered backlog + critical
+  path recorded. PART 3 (WP-06): eight journey seams fixed - post-auth
+  landing (was the admin-gated dashboard stub), question/discussion report
+  forms, notification destinations, six dead-end routes, moderation-queue
+  content links, mention-rendering consistency, bounded home feed, create-page
+  double document; JourneyIntegrationRegression 45/45; the F4 pin caught and
+  reverted a moderation-destination overreach (restricted subjects stay
+  unlinkable by design); aggregate 72 suites, 0 failures. `0727653` (CI #125).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -287,7 +299,8 @@ publishing pipeline reconciled on WritWorkflow, D-006) and WZ-AZ-15 (WP-02: the
 durable event-bus bridge, D-007) and WZ-AZ-16 (WP-03: the unified search
 migration - UnifiedSearchService authoritative, legacy service retired) and
 WZ-AZ-17 (WP-04: the community timeline renders actual authorised content) and
-WZ-AZ-18 (WP-05: the durable event reader) are committed and CI-verified. Master report and full task register:
+WZ-AZ-18 (WP-05: the durable event reader) and WZ-AZ-19 (the full 26-domain
+reconciliation + WP-06 journey integration) are committed and CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
 
@@ -340,9 +353,15 @@ operational status CLI. Owner control before WP-06: reconcile the complete
 26-domain register against the delivered evidence and identify any missing
 dependencies or additional work packages (the delivery sequence is a plan, not
 a declaration that all remaining A-Z work is limited to the named packages).
-Then WZ-AZ-19: WP-06 - end-to-end journey integration (verify and connect the
-complete user journeys; do not redesign the platform), then the rest of the
-dependency-ordered backlog. Then Creator
+WZ-AZ-19 is done (`0727653`, CI #125): the 26-domain reconciliation identified
+15 unnumbered requirement clusters and the journey integration joined the
+platform's broken seams (post-auth landing, report forms, notification
+destinations, dead-end routes, moderation links, rendering consistency).
+Next WZ-AZ-20: WP-13 - account lifecycle + password recovery (A): deletion with
+retention policy, recovery flow, admin-wiring decision; gates G/E/X integrity.
+Then WP-07 (taxonomy), WP-08 (topic search), WP-09 (creator drafts), T-09/T-12
+(bookmarks + library), per the reconciliation's dependency-ordered sequence.
+Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in
 docs/security/READ-SURFACE-INVENTORY.md and by the SWITCH-STATUS line of

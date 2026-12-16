@@ -120,6 +120,49 @@ answers the privacy-preserving 404 for anything that is not the author's open qu
 The remediation path for restricted content is a moderator's audited restore — never an author
 edit, and never a switch or ownership bypass.
 
+## D-004 — T-15: the WSL claim is formally withdrawn
+
+1. **Original question.** T-15 ("make the regression suites shell-agnostic so the WSL path is
+   real") exists because the WZ-41 acceptance record claimed "tests pass on Windows and WSL from
+   a fresh database," while the verified reality diverged: an A/B execution on 2026-12-15 showed
+   the WSL shell failing 12 of 62 suites on environment plumbing while the identical code passed
+   62/0 under Git Bash (Windows PHP) and CI (Linux) was green on the same commits. The question:
+   resolve the finding — make the claim true, or correct the record.
+2. **Evidence.** The A/B runs (WSL: 50 passed / 12 failed, failures on `$_ENV` population and
+   `http_response_code` after output; Git Bash: 62/0 then 65/0; CI #86–#106 green throughout on
+   the same code). Root cause, diagnosed: WSL PHP does not populate `$_ENV` from the process
+   environment (the suites read `$_ENV['DB_*']`), and its output-buffering configuration flushes
+   before `http_response_code()`, breaking the in-process HTTP simulations. The aggregate has
+   since grown to 65 suites; the WSL failure set remains environmental, not code.
+3. **Options considered.** (a) Make the suites shell-agnostic — a getenv fallback across the
+   database-reading suites plus output buffering in the in-process HTTP suites (~12 test files),
+   then re-verify under WSL; (b) formally withdraw the WSL claim and record Git Bash + CI as the
+   verified paths, with the shell-agnostic fix preserved as an optional future improvement;
+   (c) leave the finding open.
+4. **Decision.** **(b) — formally withdraw.** The T-15 acceptance criterion explicitly allows it
+   ("aggregate green under both Git Bash and WSL, **or the WSL claim formally withdrawn**"), and
+   the owner's WZ-AZ-08 instruction offered the same choice.
+5. **Rationale.** The withdrawal is the criterion's own clause and the minimal safe resolution.
+   The fix path would touch ~12 test files to serve a third environment with no programme
+   consumer: CI (Linux) already carries the non-Windows verification story, and Git Bash carries
+   local development on the actual dev host. The marginal value is small; the marginal risk
+   (new flakiness across 12 suites) is not. Option (c) would leave a false claim standing, which
+   the programme's honesty rules forbid.
+6. **Consequences.** The verified local path is Git Bash + Windows PHP; the verified
+   integration path is CI (Linux, MySQL 8.0.46 + MariaDB 10.11.14). The WSL failure mode is
+   recorded with its root cause so no future session mistakes it for a code regression. The
+   WZ-41 acceptance claim stands corrected in the continuity record (amended in WZ-AZ-07) and
+   here; historical WZ-41 reports are preserved unaltered as history. The shell-agnostic fix
+   remains a recorded optional improvement — if a future programme need arises for a third
+   local environment, the root cause and the fix shape are documented above.
+7. **Required implementation.** Records only: this decision; the T-15 line in the master
+   implementation register (resolved by withdrawal); the master gap-audit report §3/§12; the
+   master completion report. No code change; no suite change.
+8. **Verification evidence.** The register updates in the WZ-AZ-10 commit; CI for that commit;
+   the A/B evidence above (reproducible: `bash scripts/test/run-isolated.sh` under Git Bash vs
+   `wsl bash scripts/test/run-isolated.sh` — the latter's 12-suite failure set is the recorded
+   environmental baseline, not a regression).
+
 ---
 
 ## Architecture decision records

@@ -36,7 +36,7 @@ register is duplicated.
 | T-12 personal knowledge library | C Publishing (Library) | Library | — | `/bookmarks` (exists) | Bookmark | bookmarks | — | — | **NOT STARTED — depends on T-02 (done)** |
 | T-13 analytics surface | S Analytics | Analytics | creator_analytics / intelligence (registered, no interface) | none | domain_events (durable event log exists; no reader) | domain_events | — | — | **NOT STARTED** |
 | T-14 durable job runner | W Workflow | Queue | — | none | config/queue.php is 0 bytes | — | — | — | **NOT STARTED — decision** |
-| T-15 shell-agnostic suites | X Security (env quality) | Test infrastructure | — | — | — | — | aggregate under WSL fails 12 suites on environment plumbing | — | **NOT STARTED — WZ-AZ-10** (fix suites or formally withdraw the WSL claim) |
+| T-15 shell-agnostic suites | X Security (env quality) | Test infrastructure | — | — | — | — | aggregate under WSL fails 12 suites on environment plumbing (root cause diagnosed: `$_ENV` population + output buffering under WSL PHP; CI green on the same code) | D-004 | **RESOLVED — WSL claim formally withdrawn (D-004, WZ-AZ-10)**; Git Bash + CI are the verified paths; the shell-agnostic fix is recorded as an optional future improvement |
 | T-16 dangling QA routes | F Q&A | Q&A / edit | qa.enabled | `/questions/{id}/edit`, `POST /questions/{id}` | `QaService::update`, `QaController::editForm/update`, router guard | questions | Q13–Q17, Q1–Q8 (HTTP), G1–G6, E33/E34 | `75431a4` #102 | **CI VERIFIED** |
 
 ## 2. WZ-AZ stage commits (programme history, preserved)

@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `b380590` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `4906bd5` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -270,6 +270,21 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   anything (epoch stamp moved out of the DB-free core login into the App layer;
   DDL-01 pin moved under its own coverage claim); aggregate 73 suites,
   0 failures (feea5be24e44). `b380590` (CI #127).
+- WZ-AZ-21 - the full dependency reconciliation + WP-07 taxonomy
+  foundation (T-11).
+  PART 2/3: WZ-AZ-21-NEXT-FIVE-WORK-PACKAGES.md - all 26 domains
+  reconciled (statuses hold: 0 COMPLETE / 0 REVIEWED / 0 ACCEPTED); the
+  WP-xx numbering collision resolved (the WZ-AZ-19 reconciliation
+  numbering is canonical; WZ-AZ-13 superseded with a collision map); the
+  next five packages queued (WP-07, WP-08, WP-09, T-09/T-12, WP-15) with
+  dependency graph. PART 4/5 (WP-07): one canonical tag entity (unique
+  name, active/archived lifecycle, moderated + audited transitions),
+  content-derived association through the one extractor (no fourth
+  representation, D-010), lazy reconciliation + idempotent backfill (69
+  corpus tags), topic browse surface 35, moderation-boundary lifecycle
+  routes; archived = hidden from discovery, never from content (the D-002
+  analogue); no new switch. TagTaxonomyRegression 40/40; aggregate 74
+  suites, 0 failures (f5ae6f045b54). `4906bd5` (CI #129).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -315,8 +330,9 @@ durable event-bus bridge, D-007) and WZ-AZ-16 (WP-03: the unified search
 migration - UnifiedSearchService authoritative, legacy service retired) and
 WZ-AZ-17 (WP-04: the community timeline renders actual authorised content) and
 WZ-AZ-18 (WP-05: the durable event reader), WZ-AZ-19 (the full 26-domain
-reconciliation + WP-06 journey integration) and WZ-AZ-20 (WP-13: the account
-lifecycle foundation) are committed and CI-verified. Master report and full task register:
+reconciliation + WP-06 journey integration), WZ-AZ-20 (WP-13: the account
+lifecycle foundation) and WZ-AZ-21 (the full dependency reconciliation +
+WP-07: the taxonomy foundation) are committed and CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
 
@@ -377,11 +393,17 @@ WZ-AZ-20 is done (`b380590`, CI #127): WP-13 account lifecycle foundation -
 explicit state + audited one-way closure with content preservation (D-008),
 expiring single-use hashed recovery, credentials-epoch session invalidation,
 lifecycle audit, chokepoint enforcement; admin-wiring deferred to WP-10 (D-009).
-Next WZ-AZ-21: the owner directive's PART 10 - reconcile the dependency graph
-again and prepare the next five dependency-ready work packages from the complete
-26-domain register (not the old candidate list), then execute in the
-reconciliation's order: WP-07 (taxonomy), WP-08 (topic search), WP-09 (creator
-drafts), T-09/T-12 (bookmarks + library).
+WZ-AZ-21 is done (`4906bd5`, CI #129): the full dependency reconciliation and
+next-five-package queue (numbering collisions resolved - the WZ-AZ-19
+reconciliation numbering is canonical; D-010 takes the taxonomy decision slot),
+plus the WP-07 taxonomy foundation - one canonical tag entity with lifecycle
+and audit, content-derived association (no fourth representation), idempotent
+backfill, topic browse surface, moderation-boundary lifecycle routes.
+Next WZ-AZ-22: WP-08 - topic search integration on the WP-07 entity, on the
+authoritative UnifiedSearchService (query-level visibility, deterministic
+ordering, bounded retrieval; no second search service). Then WP-09 (creator
+drafts), T-09/T-12 (bookmarks + library), WP-15 (profile completion), per the
+canonical sequence.
 Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in

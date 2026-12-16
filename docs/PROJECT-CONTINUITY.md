@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-15 · `latest verified commit`: `eb89208` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `6c62eb3` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -146,6 +146,13 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   owner any state, published public/unlisted open to all, restricted hidden
   from everyone including the author; six surfaces routed through it; R23-R28;
   HIGH writ-detail finding closed on CI-verified evidence: `eb89208`.
+- WZ-AZ-07 - WP-C: the 21-switch reconciliation register
+  (docs/engineering/FEATURE-SWITCH-RECONCILIATION.md: 15 enforced, 1 gap remediated,
+  6 registered-no-interface, 0 fail), the derive-gate remediation + K19, route-level
+  proof for every enforced switch (E26-E32, suite 74/74), the EX3 harness diagnosis
+  (pipe exhaustion - not an application defect; no retry used), and the phpdotenv
+  security bump clearing CI #97: `7d87917`, `ae8f045`, `feb5d3c` (CI #99),
+  `6c62eb3` (CI #100).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -176,7 +183,9 @@ with its table, pinned by AZRegisterReconciliationRegression), WZ-AZ-04 (T-03/T-
 the view-only switches and the ungated write paths gated at the controllers, proven
 over real HTTP), WZ-AZ-05 (T-02: legacy hashtag search and bookmark list
 filtered, R21/R22) and WZ-AZ-06 (T-01: the authoritative writ access policy,
-six surfaces, R23-R28, HIGH finding closed on evidence) are committed and
+six surfaces, R23-R28, HIGH finding closed on evidence), WZ-AZ-07 (WP-C: the
+21-switch reconciliation register, the derive-gate remediation, route-level proof
+for every enforced switch, and the phpdotenv security bump) are committed and
 CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
@@ -205,12 +214,14 @@ WZ-41 acceptance criteria that are NOT met, with reasons:
 Owner decision required on both. Neither is an engineering gap that can be closed by writing
 code: one needs an approved dependency, the other needs an authorised reviewer.
 
-**Then (WZ-AZ task register, master report section 12):** T-08, T-03/T-04, T-02 and T-01
-are done (`dc0c651`, `3b49de5`, `fb8d5df`, `eb89208`); next the switch reconciliation
-register and the full 21-switch audit (WP-C), then T-16 (dangling QA routes - a fail-closed
-router fix plus an implement-or-retire record), WP-D task-to-domain traceability, and T-15
-(shell-agnostic suites). One interpretation is flagged for owner review, not blocked on:
-unlisted is implemented as link-accessible, listed nowhere. Then Creator
+**Then (WZ-AZ task register, master report section 12):** WP-C is complete - the 21-switch
+reconciliation register is at docs/engineering/FEATURE-SWITCH-RECONCILIATION.md (15 enforced,
+1 gap remediated, 6 registered-no-interface, 0 fail); next T-16 (WZ-AZ-08: the dangling QA
+edit routes - a fail-closed router fix plus an implement-or-retire record), then WP-D
+task-to-domain traceability, T-15 (shell-agnostic suites), and the 26-domain product gap
+audit. Owner items awaiting: the W-8 dimension count (thirteen vs fourteen - no canonical
+thirteen exists in any record) and the unlisted interpretation (link-accessible, listed
+nowhere). Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in
 docs/security/READ-SURFACE-INVENTORY.md and by the SWITCH-STATUS line of

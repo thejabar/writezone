@@ -56,8 +56,10 @@ register is duplicated.
 ## 3. Technical debt and security findings (pointers, not duplicates)
 
 - **Technical debt:** `docs/engineering/TECHNICAL-DEBT-AND-RISK-REGISTER.md` (R-01…R-20) is
-  canonical. R-19 (docs-tree case variants) and R-20 (tracked vendor) are scheduled as WZ-AZ-11
-  and WZ-AZ-12.
+  canonical. R-19 (docs-tree case variants) is **CLOSED** (WZ-AZ-11, commit `7e7e35c`, CI #109:
+  the index reconciled to the canonical lowercase, regression check C1–C6 in CI, fresh-checkout
+  verification 7/7 from origin on case-sensitive ext4). R-20 (tracked vendor) is scheduled as
+  WZ-AZ-12.
 - **Security findings:** the master gap-audit report §7/§13 carries the register. Closed on
   evidence: writ-detail HIGH (T-01), hashtag/bookmark leaks (T-02), view-only switches + ungated
   writes (T-03/04), dangling-route 500 (T-16). **Open:** R13D-07 (HIGH — owner exposure-window

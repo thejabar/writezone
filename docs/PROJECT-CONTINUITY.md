@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `3746476` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `7e7e35c` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -176,6 +176,12 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   with its environmental root cause so it is never mistaken for a code regression;
   the shell-agnostic fix is preserved as an optional improvement. Registers
   reconciled (implementation register T-15 line RESOLVED). `3746476` (CI #107).
+- WZ-AZ-11 - R-19: the docs-tree case split is permanently reconciled at the
+  git index - canonical lowercase docs/engineering/ (59 per-operation-verified
+  renames, 2 identical empty duplicates deduplicated, 18 references updated,
+  2 descriptive records preserved verbatim); RepositoryCaseIntegrityRegression
+  (C1-C6) added and running in CI; aggregate 66 suites, 0 failures; fresh-checkout
+  verification from origin on case-sensitive WSL ext4: 7/7. `7e7e35c` (CI #109).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -211,8 +217,9 @@ six surfaces, R23-R28, HIGH finding closed on evidence), WZ-AZ-07 (WP-C: the
 for every enforced switch, and the phpdotenv security bump), WZ-AZ-08 (T-16: the
 QA edit routes implemented + the router fail-closed handler guard + the owner
 decisions recorded), WZ-AZ-09 (WP-D: the consolidated route inventory + the master
-implementation register + the D-003 guardrail addendum) are committed and
-CI-verified. Master report and full task register:
+implementation register + the D-003 guardrail addendum), WZ-AZ-10 (T-15: the WSL claim
+formally withdrawn, D-004) and WZ-AZ-11 (R-19: the docs-tree case split permanently
+reconciled at the git index) are committed and CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
 
@@ -241,15 +248,14 @@ WZ-41 acceptance criteria that are NOT met, with reasons:
 Owner decision required on both. Neither is an engineering gap that can be closed by writing
 code: one needs an approved dependency, the other needs an authorised reviewer.
 
-**Then (WZ-AZ execution order, WZ-AZ-09 section 10 / WZ-AZ-10 delivery):** WP-D is done
-(`921faae` + `63241f7`, CI #105) and T-15 is done (D-004: the WSL claim formally
-withdrawn - `3746476`, CI #107; Git Bash + CI are the verified paths). Next WZ-AZ-11:
-R-19 - the docs-tree case-variant reconciliation: the git index tracks both
-docs/Engineering/ and docs/engineering/, the WP-D stage hit the trap again, and the safe
-rename procedure must work across Windows and case-sensitive environments, verified via
-index + filesystem + fresh checkout. Then WZ-AZ-12: R-20 (tracked vendor); WZ-AZ-13: the
-26-domain gap assessment; WZ-AZ-14 onward: dependency-ordered module development.
-Then Creator
+**Then (WZ-AZ execution order, WZ-AZ-11 delivery):** R-19 is done (`7e7e35c`, CI #109):
+the git index is reconciled to the canonical lowercase docs/engineering/, the
+RepositoryCaseIntegrityRegression check (C1-C6) runs in CI, and the fresh-checkout
+verification from origin on case-sensitive ext4 passed 7/7. Next WZ-AZ-12: R-20 (the
+tracked vendor/ directory - establish the dependency-management policy and prove the
+replacement process before removing the tracked dependencies; do not delete and hope).
+Then WZ-AZ-13: the complete 26-domain gap assessment; WZ-AZ-14 onward: dependency-ordered
+module development. Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in
 docs/security/READ-SURFACE-INVENTORY.md and by the SWITCH-STATUS line of

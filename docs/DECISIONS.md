@@ -163,6 +163,56 @@ edit, and never a switch or ownership bypass.
    `wsl bash scripts/test/run-isolated.sh` — the latter's 12-suite failure set is the recorded
    environmental baseline, not a regression).
 
+## D-005 — R-20: the Composer-managed dependency policy (vendor untracked)
+
+1. **Original question.** Whether WriteZone should track its Composer `vendor/` directory in
+   git. The directory is tracked (95 files) although `.gitignore` lists `/vendor/` — it was
+   committed before the ignore rule existed, and gitignore does not untrack committed files.
+   R-20 (debt register) required an owner decision; it was explicitly not to be actioned
+   unilaterally.
+2. **Evidence.** The phpdotenv security bump (`feb5d3c`, WZ-AZ-07) produced a 39-file vendor
+   diff — the noise the tracking causes. CI already runs `composer install
+   --no-interaction --no-progress --prefer-dist` before the test suites in all three jobs
+   (`.github/workflows/ci.yml`), so CI never depended on the tracked copy. The WZ-AZ-12
+   pre-migration inspection (2026-12-16) established: `composer.json` requires only
+   `php: ^8.2` and `vlucas/phpdotenv: ^5.6`; `composer.lock` pins 6 packages; the tracked
+   vendor tree matches the lock's package set; every `Dotenv` consumer resolves through the
+   Composer autoloader; the test scripts touch `vendor/` only via `vendor/autoload.php`;
+   `.env` (DB credentials) is environment-provisioned and gitignored, so no runtime file is
+   lost by untracking.
+3. **Options considered.** (a) Untrack vendor (`git rm -r --cached vendor/`) and rely on
+   `composer install` from the lockfile; (b) formally adopt a vendor-committed policy and
+   drop the ignore rule; (c) defer.
+4. **Decision.** The owner approved **(a) — untrack vendor** on 2026-12-16 (WZ-AZ-12
+   directive, decision D-005, status APPROVED): the Composer-managed dependency policy is
+   adopted; `composer.json` + `composer.lock` are the authoritative dependency definitions;
+   every clean development or CI environment installs with Composer; the committed vendor
+   directory is not relied upon; `/vendor/` stays in `.gitignore`.
+5. **Rationale.** Reproducible dependency installation, reduced repository noise, and
+   consistency with the existing CI behaviour and the existing ignore rule. The tracked copy
+   is a stale local artefact: the WZ-AZ-12 proof showed a from-scratch `composer install`
+   regenerating 7 of the tracked vendor files with different content (Composer generator
+   output drift) — the tracked state was already diverging from what the lockfile produces.
+6. **Consequences.** Clean environments require a Composer installation step before tests or
+   bootstrap (CI already does this; local development on the dev host keeps its physical
+   vendor and gains Composer 2.11.4 with the zip extension enabled — an installation-process
+   correction recorded in the WZ-AZ-12 report). Dependency updates no longer produce vendor
+   diffs in commits; only `composer.lock` changes. Accidental commits of local vendor state
+   are no longer possible.
+7. **Required implementation.** Remove `vendor/` from the git index without deleting the
+   local working copy (`git rm -r --cached vendor/`), retain `/vendor/` in `.gitignore`,
+   prove reproducibility on a clean checkout BEFORE the removal, and verify with a fresh
+   checkout after it: no tracked vendor files, Composer install recreates the tree,
+   autoload and bootstrap succeed, the full aggregate passes, `composer audit --locked` is
+   clean, and CI installs dependencies and passes. No history rewrite; no force-push; no
+   dependency version changes.
+8. **Verification evidence.** The WZ-AZ-12 stage report
+   (`D:\WriteZone-Audit\AZ-COMPLETION\WZ-AZ-12-R20-COMPOSER-MIGRATION-REPORT.md`): the
+   pre-migration inspection, the clean-checkout reproducibility proof (clone from origin,
+   `composer validate --check-lock`, from-scratch `composer install` at the locked versions,
+   autoload/bootstrap checks, full aggregate, `composer audit --locked`), the index removal
+   diff review, and the post-commit fresh-checkout verification + CI runs.
+
 ---
 
 ## Architecture decision records

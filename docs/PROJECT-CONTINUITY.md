@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `75431a4` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `63241f7` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -160,6 +160,16 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   D-003: implement the QA routes). QaEngine 17/17, QaEditRoute 12/12,
   RouterFailClosed 7/7, enforcement 80/80, aggregate 65 suites 0 fail: `75431a4`
   (CI #102).
+- WZ-AZ-09 - WP-D: the consolidated route inventory
+  (docs/engineering/ROUTE-INVENTORY.md: 79 routes, ten findings - no danglers,
+  no duplicates, no unprotected writes; intelligence.enabled recorded as a
+  capability-level finding with deferred remediation and reason) and the master
+  implementation register (docs/engineering/MASTER-IMPLEMENTATION-REGISTER.md:
+  T-01..T-16 traceability; nothing REVIEWED or ACCEPTED without an independent
+  reviewer); the D-003 guardrail addendum (moderator restore and author editing
+  stay separate operations). `921faae` + casing fix `63241f7` (CI #105; #104 was
+  cancelled by concurrency supersession, not a failure). Aggregate 65 suites,
+  0 failures.
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -194,7 +204,9 @@ six surfaces, R23-R28, HIGH finding closed on evidence), WZ-AZ-07 (WP-C: the
 21-switch reconciliation register, the derive-gate remediation, route-level proof
 for every enforced switch, and the phpdotenv security bump), WZ-AZ-08 (T-16: the
 QA edit routes implemented + the router fail-closed handler guard + the owner
-decisions recorded) are committed and CI-verified. Master report and full task register:
+decisions recorded), WZ-AZ-09 (WP-D: the consolidated route inventory + the master
+implementation register + the D-003 guardrail addendum) are committed and
+CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
 
@@ -222,13 +234,15 @@ WZ-41 acceptance criteria that are NOT met, with reasons:
 Owner decision required on both. Neither is an engineering gap that can be closed by writing
 code: one needs an approved dependency, the other needs an authorised reviewer.
 
-**Then (WZ-AZ execution order, WZ-AZ-08 directive section 19):** T-16 is done (`75431a4`,
-CI #102) and the owner decisions are recorded (D-001 fourteen dimensions, D-002 unlisted =
-link-accessible, D-003 implement the QA routes - docs/DECISIONS.md). Next WZ-AZ-09: WP-D
-task-to-domain traceability (and the consolidated route inventory); then WZ-AZ-10: T-15
-(shell-agnostic suites or formal withdrawal of the WSL claim); WZ-AZ-11: R-19 (docs-tree
-case variants); WZ-AZ-12: R-20 (tracked vendor); WZ-AZ-13: the complete 26-domain gap
-assessment; WZ-AZ-14 onward: dependency-ordered module development. Then Creator
+**Then (WZ-AZ execution order, WZ-AZ-09 section 10):** WP-D is done (`921faae` + casing
+fix `63241f7`, CI #105): the consolidated route inventory and the master implementation
+register are canonical at docs/engineering/. Next WZ-AZ-10: T-15 - inspect the original
+WSL finding (12 suites fail on environment plumbing; Git Bash + CI are the verified
+paths) and either make the suites shell-agnostic or formally withdraw the WSL claim.
+Then WZ-AZ-11: R-19 (docs-tree case variants - the WP-D stage hit the trap again and the
+new registers were moved to the lowercase path in `63241f7`); WZ-AZ-12: R-20 (tracked
+vendor); WZ-AZ-13: the 26-domain gap assessment; WZ-AZ-14 onward: dependency-ordered
+module development. Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in
 docs/security/READ-SURFACE-INVENTORY.md and by the SWITCH-STATUS line of

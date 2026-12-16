@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `ac4ee81` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `a10bc03` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -190,6 +190,16 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   fresh checkout from origin verified post-commit (0 tracked vendor, composer
   recreates, aggregate 66/0); CI #111 green. Windows PHP zip extension enabled as an
   installation-process correction (recorded). `ac4ee81` (CI #111).
+- WZ-AZ-13 - the complete 26-domain gap assessment: every domain re-assessed
+  against source at the WZ-AZ-13 baseline; one movement (V Multilingual NOT
+  STARTED -> MINIMAL on the A2.5/A2.6/A2.7 CI-green foundation); corrections
+  recorded (C three divergent write paths confirmed; E community timeline renders
+  an empty list; L version-history backend is test-only; M 13 zero-byte stubs;
+  R dashboard exists as a stub; W queue-config evidence was an empty file); new
+  debt R-21 (stale live-schema.sql) and R-22 (140 zero-byte tracked files
+  repo-wide); dependency map, journey audit and the WP-01..WP-19 backlog delivered.
+  First WZ-AZ-14 package: WP-01 (publishing-pipeline reconciliation, T-05).
+  `a10bc03` (CI #113).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -227,8 +237,9 @@ QA edit routes implemented + the router fail-closed handler guard + the owner
 decisions recorded), WZ-AZ-09 (WP-D: the consolidated route inventory + the master
 implementation register + the D-003 guardrail addendum), WZ-AZ-10 (T-15: the WSL claim
 formally withdrawn, D-004), WZ-AZ-11 (R-19: the docs-tree case split permanently
-reconciled at the git index) and WZ-AZ-12 (R-20: vendor untracked under D-005,
-Composer-managed dependency policy) are committed and CI-verified. Master report and full task register:
+reconciled at the git index), WZ-AZ-12 (R-20: vendor untracked under D-005,
+Composer-managed dependency policy) and WZ-AZ-13 (the complete 26-domain gap
+assessment + the WP-01..WP-19 development backlog) are committed and CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
 
@@ -262,10 +273,14 @@ and R-20 is done (`ac4ee81`, CI #111, decision D-005): the git index is reconcil
 the canonical lowercase docs/engineering/ with the case-integrity check (C1-C6) in CI,
 and vendor/ is untracked under the Composer-managed policy - reproducibility proven on
 a clean clone before removal, fresh checkout verified after, composer audit clean.
-Next WZ-AZ-13: the complete 26-domain product and technical gap assessment (the
-register statuses re-assessed against the delivered evidence; identifiers, names and
-definitions preserved; no status collapsed). Then WZ-AZ-14 onward: dependency-ordered
-module development. Then Creator
+WZ-AZ-13 is done (`a10bc03`, CI #113): all 26 domains re-assessed against source;
+V moved to MINIMAL on new evidence; new debt R-21/R-22 recorded; the dependency-ordered
+WP-01..WP-19 backlog is in D:/WriteZone-Audit/AZ-COMPLETION/
+WZ-AZ-13-COMPLETE-AZ-GAP-ASSESSMENT.md. Next WZ-AZ-14: WP-01 - publishing-pipeline
+reconciliation (T-05): WritWorkflow becomes the single authoritative path, live edits
+record versions, WritPublisher becomes a facade; decision D-006 recorded with the
+package. Then WP-02 (event-bus bridge), then the rest of the backlog in dependency
+order. Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in
 docs/security/READ-SURFACE-INVENTORY.md and by the SWITCH-STATUS line of

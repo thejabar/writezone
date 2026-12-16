@@ -318,6 +318,73 @@ edit, and never a switch or ownership bypass.
    pinned E1–E11 semantics), aggregate and CI on the stage commit, and the preserved
    historical count asserted by the suite.
 
+## D-008 — WP-13: account closure preserves content; hard deletion waits for retention requirements
+
+1. **Original question.** WP-13 (WZ-AZ-19 reconciliation, highest-priority cluster A):
+   account closure requires a data-lifecycle decision. What happens to an account's
+   content — writs, comments, discussions, questions, answers, reactions, bookmarks,
+   memberships — when the account is closed? Hard-delete, anonymise, or preserve?
+2. **Evidence.** The WZ-AZ-19 reconciliation recorded the gap ("account deletion/data
+   handling lifecycle") and the dependency (closure integrity gates G/E/X). The schema
+   carries ownership through `user_id` on every content table; handles and usernames are
+   unique and reserved. No retention or legal requirement has been confirmed for this
+   project (staging-only; no production data exists to reason about).
+3. **Options considered.** (a) hard-delete the account and cascade content; (b)
+   anonymise content on closure; (c) soft-close: an explicit `closed` state that blocks
+   sign-in and protected access, with content preserved under the owner's name for
+   ownership and audit integrity.
+4. **Decision.** **(c) — soft-close with preserved content.** Closure is an explicit,
+   password-confirmed, audited, one-way transition for the user (no self-service
+   restoration, no automatic restoration without an approved rule). Content is
+   preserved. Hard deletion is NOT introduced: the directive for this package forbids
+   irreversible deletion without confirmed retention and legal requirements, and none
+   are confirmed.
+5. **Rationale.** Ownership integrity (the register's own closure requirement) and audit
+   evidence survive soft-close; cascade deletion would destroy moderation history,
+   ownership provenance and audit records, and anonymisation would rewrite content the
+   platform has already acted upon. A future, explicitly approved retention decision can
+   add a purge path once requirements are confirmed; the lifecycle state and audit trail
+   built here are the foundation either way.
+6. **Consequences.** `users.status ENUM('active','closed')` + `closed_at`; login refuses
+   closed accounts with the generic failure (no enumeration); the auth middleware refuses
+   closed sessions (401, session destroyed); closure destroys the session and writes an
+   `account_lifecycle_audit` record; the handle stays reserved. Recovery and password
+   change stamp `credentials_changed_at`, invalidating sessions authenticated before the
+   change (the session-epoch pattern — no session index exists in this stack).
+7. **Required implementation.** As delivered in WZ-AZ-20: the migration, `AccountService`,
+   the enforcement points, the account surface, and `AccountLifecycleRegression`.
+8. **Verification evidence.** The WZ-AZ-20 stage report
+   (`D:\WriteZone-Audit\AZ-COMPLETION\WZ-AZ-20-WP-13-ACCOUNT-LIFECYCLE-REPORT.md`): the
+   lifecycle assertions (AL series), the auth/session regression suites, aggregate and CI.
+
+## D-009 — WP-13: PlatformAdminMiddleware wiring is deferred to WP-10 with reason
+
+1. **Original question.** The reconciliation recorded "admin middleware wiring (implemented,
+   zero routes)" as an A-domain gap and listed an "admin-wiring decision" inside WP-13.
+   `PlatformAdminMiddleware` exists, is aliased `admin`, and guards nothing.
+2. **Evidence.** The dashboard (`/dashboard`) is gated by `auth` + `admin.enabled` and is
+   asserted by `FeatureSwitchRouteEnforcementRegression` E26 (switch off → 503 for any
+   signed-in user). Wiring the permission middleware onto it would change that asserted
+   contract: ordinary users would meet a permission refusal where the suite asserts a
+   switch refusal. The dashboard's current contract is a switch-gated surface, not a
+   permission-gated one.
+3. **Options considered.** (a) wire `PlatformAdminMiddleware` onto `/dashboard` now and
+   update E26; (b) defer the wiring to WP-10 (the administration-surface package) where
+   the permission-gated admin surfaces are actually built; (c) leave the decision open.
+4. **Decision.** **(b) — deferred to WP-10.** The dashboard's asserted contract is not
+   weakened (the directive forbids weakening existing assertions), and the permission
+   middleware lands with the admin surfaces that need it, as one coherent change.
+5. **Rationale.** Wiring the middleware now would either break an asserted security
+   behaviour (E26) or change product behaviour (ordinary users losing the dashboard)
+   without a product decision behind it. Neither belongs inside an account-lifecycle
+   package.
+6. **Consequences.** The A-domain gap stays open and is recorded; WP-10 inherits it with
+   the admin-surface scope; `PlatformAdminMiddleware` remains implemented and aliased,
+   awaiting its surfaces.
+7. **Required implementation.** None in WP-13 (recorded deferral).
+8. **Verification evidence.** This decision record; the WP-13 report's scope section;
+   E26 green throughout.
+
 ---
 
 ## Architecture decision records

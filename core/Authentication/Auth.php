@@ -12,6 +12,13 @@ final class Auth
     {
         Session::regenerate(true);
         Session::put('user_id', $userId);
+        // WZ-AZ-20 / WP-13: this method stays database-free by design - it is
+        // the core session mechanism, and the session-security suite exercises
+        // it in-process without a database. The credentials-epoch stamp that
+        // accompanies a real login lives at the App layer
+        // (AccountService::stampSessionEpoch, called by the login surfaces);
+        // a session without the stamp is refused by AuthMiddleware, so a
+        // login path that forgot it fails closed rather than open.
     }
 
     public static function logout(): void

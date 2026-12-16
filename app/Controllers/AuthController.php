@@ -25,12 +25,23 @@ class AuthController
 
         $user = User::whereForAuth('email', $email);
 
+        // WZ-AZ-20 / WP-13: a closed account is refused with the same generic
+        // failure as invalid credentials - the login response does not reveal
+        // whether the account exists or what state it is in.
         if (! $user || ! password_verify($password, $user->password)) {
             flash('error', 'Invalid credentials.');
             return view('auth.login');
         }
 
+        if (\App\Services\AccountService::statusOf((int) $user->id) !== 'active') {
+            flash('error', 'Invalid credentials.');
+            return view('auth.login');
+        }
+
         Auth::login((int) $user->id);
+        // WZ-AZ-20 / WP-13: stamp the epoch this session authenticated under;
+        // a reset or change later invalidates sessions carrying an older one.
+        \App\Services\AccountService::stampSessionEpoch((int) $user->id);
         flash('success', 'Welcome back!');
         // WZ-AZ-19 / WP-06: the post-authentication landing is the product's
         // core, not an administrative surface. The dashboard is admin-gated:
@@ -94,6 +105,8 @@ class AuthController
         }
 
         Auth::login((int) $id);
+        // WZ-AZ-20 / WP-13: same epoch stamp as the login surface.
+        \App\Services\AccountService::stampSessionEpoch((int) $id);
         flash('success', 'Account created successfully.');
         // WZ-AZ-19 / WP-06: same correction as login - a new account lands on
         // the product's core, not on an admin-gated stub.

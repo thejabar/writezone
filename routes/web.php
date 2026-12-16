@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Controllers\AccountController;
 use App\Controllers\AuthController;
 use App\Controllers\BookmarkController;
 use App\Controllers\CommentController;
@@ -77,6 +78,64 @@ return static function (Router $router): void {
         AuthController::class,
         'logout',
     ]);
+
+    /*
+    |--------------------------------------------------------------------------
+    | Account lifecycle (WZ-AZ-20 / WP-13, domain A)
+    |--------------------------------------------------------------------------
+    |
+    | Password recovery and the account lifecycle surfaces. The request
+    | endpoint carries the password_recovery rate-limit profile (the existing
+    | limiter); the signed-in actions carry auth_action. The forgot-password
+    | response is identical whether or not the account exists.
+    */
+
+    $router
+        ->get('/password/forgot', [
+            AccountController::class,
+            'showForgot',
+        ]);
+
+    $router
+        ->middleware(['ratelimit','csrf'])
+        ->post('/password/forgot', [
+            AccountController::class,
+            'sendForgot',
+        ]);
+
+    $router
+        ->get('/password/reset', [
+            AccountController::class,
+            'showReset',
+        ]);
+
+    $router
+        ->middleware(['ratelimit','csrf'])
+        ->post('/password/reset', [
+            AccountController::class,
+            'sendReset',
+        ]);
+
+    $router
+        ->middleware('auth')
+        ->get('/account', [
+            AccountController::class,
+            'showAccount',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/account/password', [
+            AccountController::class,
+            'changePassword',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/account/close', [
+            AccountController::class,
+            'closeAccount',
+        ]);
 
     /*
     |--------------------------------------------------------------------------

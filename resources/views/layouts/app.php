@@ -29,6 +29,12 @@
                 <?= htmlspecialchars($message) ?>
             </div>
         <?php endif; ?>
+        <?php if ($message = flash('error')): ?>
+            <div class="flash-error">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <?= htmlspecialchars($message) ?>
+            </div>
+        <?php endif; ?>
         <?php require $view; ?>
     </main>
     <?php require BASE_PATH . '/resources/views/partials/footer.php'; ?>

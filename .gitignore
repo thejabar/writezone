@@ -21,6 +21,10 @@
 
 # ===========================
 # Storage
+# WZ-AZ-20 / WP-13: local/staging recovery-token delivery lands here; the
+# tokens must never reach the repository (production delivery is an
+# unapproved dependency - recorded gap, not a stub to be filled silently).
+storage/recovery/*
 # ===========================
 storage/cache/*
 storage/logs/*

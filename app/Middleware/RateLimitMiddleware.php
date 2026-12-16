@@ -64,6 +64,10 @@ final class RateLimitMiddleware
             '/login' => 'login',
             '/register' => 'register',
             '/lab', '/lab/analyze' => 'lab',
+            // WZ-AZ-20 / WP-13: the recovery endpoints get their own profile -
+            // they are unauthenticated write endpoints and must not ride the
+            // signed-in profile.
+            '/password/forgot', '/password/reset' => 'password_recovery',
             default => 'auth_action',
         };
     }

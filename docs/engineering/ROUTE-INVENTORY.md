@@ -6,9 +6,10 @@ artefact under the gitignored `storage/`), then enriched with the feature-switch
 authorisation and test mappings. Baseline: `feature/wz38-knowledge-network` @ `375aa2f`
 (CI #103 success).
 
-**Counts: 79 routes — 38 GET, 41 POST** (the POST count is pinned by
-`SecurityCompositionRegression`: "Exactly 41 POST routes are registered"). One closure handler
-(`GET /dashboard`); the remaining 78 are array handlers.
+**Counts: 86 routes — 41 GET, 45 POST** (the POST count is pinned by
+`SecurityCompositionRegression`: "Exactly 45 POST routes are registered"). One closure handler
+(`GET /dashboard`); the remaining 85 are array handlers. Re-verified with
+`scripts/audit/route-inventory.php` after the WZ-AZ-20 / WP-13 account-lifecycle routes.
 
 **Route names:** this codebase registers routes anonymously (no named-route mechanism exists),
 so the name column is structurally empty — recorded, not omitted.
@@ -39,6 +40,13 @@ the boundary.
 | GET | /register | AuthController::showRegister | guest | — | public form | ACTIVE |
 | POST | /register | AuthController::register | guest, ratelimit, csrf | — | register profile; duplicate rejection (ControllerIntegration); HttpIntegration | ACTIVE |
 | POST | /logout | AuthController::logout | auth, ratelimit, csrf | — | HttpIntegration logout + session invalidation; SessionSecurity | ACTIVE |
+| GET | /password/forgot | AccountController::showForgot | — | — | WZ-AZ-20 / WP-13: public recovery request; AL-13 identical response for known/unknown addresses (no enumeration) | ACTIVE |
+| POST | /password/forgot | AccountController::sendForgot | ratelimit, csrf | — | password_recovery profile (5/900s, IP); AL-18 rate-limit refusal; AL-13/AL-14 HTTP flow | ACTIVE |
+| GET | /password/reset | AccountController::showReset | — | — | WZ-AZ-20 / WP-13: recovery completion form; token in the link only | ACTIVE |
+| POST | /password/reset | AccountController::sendReset | ratelimit, csrf | — | expiring single-use hashed token (AL-04/05/06); AL-14c redirect to sign-in | ACTIVE |
+| GET | /account | AccountController::showAccount | auth | — | WZ-AZ-20 / WP-13: account surface (status, password, closure); AL-17 auth-gated; closed accounts refused by AuthMiddleware (AL-15b) | ACTIVE |
+| POST | /account/password | AccountController::changePassword | auth, ratelimit, csrf | — | current-password verified; credentials epoch invalidates other sessions (AL-07/16) | ACTIVE |
+| POST | /account/close | AccountController::closeAccount | auth, ratelimit, csrf | — | D-008 soft-close: explicit, password-confirmed, audited, one-way; content preserved (AL-08/09/10/11) | ACTIVE |
 
 ## B — Profiles
 

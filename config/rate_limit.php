@@ -27,4 +27,12 @@ return [
         'decay_seconds' => 60,
         'identity' => 'user_and_ip',
     ],
+
+    // WZ-AZ-20 / WP-13: password recovery request/reset. Unauthenticated and
+    // write-shaped: bounded per IP, the same shape as the register profile.
+    'password_recovery' => [
+        'max_attempts' => 5,
+        'decay_seconds' => 900,
+        'identity' => 'ip',
+    ],
 ];

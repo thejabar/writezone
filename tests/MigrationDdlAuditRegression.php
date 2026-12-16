@@ -91,14 +91,19 @@ try {
         '2026_12_14_000007_notification_preferences',
         '2026_12_14_000008_community_governance',
         '2026_12_16_000001_event_claim_support',
+        // WZ-AZ-20 / WP-13: the account lifecycle migration. Same discipline as
+        // the R13D-39 update above: the pin moves because the coverage claim
+        // (every committed migration is audited) covers the new file too -
+        // DDL-05 classifies it re-runnable-with-guard, like the rest.
+        '2026_12_16_000002_account_lifecycle',
         '2025_01_01_000000_create_migrations_table',
         '2025_01_01_000001_create_users_table',
         '2025_01_01_000002_create_writs_table',
     ];
     $meta = MigrationDdlAuditor::auditDirectoryMeta($root . '/database/migrations');
     record('DDL-01', 'The auditor reports every committed migration file', $names === $expectNames
-        && $meta['discovered_file_count'] === 20
-        && $meta['audited_file_count'] === 19
+        && $meta['discovered_file_count'] === 21
+        && $meta['audited_file_count'] === 20
         && count($meta['excluded_files']) === 1
         && $meta['excluded_files'][0]['reason'] === 'interface declaration, not a migration'
         && count($meta['excluded_from_migrator']) === 3, [

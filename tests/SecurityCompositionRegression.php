@@ -66,6 +66,14 @@ $expectedPostRoutes = [
     '/notifications/preferences',
     '/lab',
     '/lab/analyze',
+    // WZ-AZ-20 / WP-13: the account lifecycle surfaces. The two recovery
+    // endpoints are unauthenticated write endpoints and carry the dedicated
+    // password_recovery rate-limit profile; the two account actions are
+    // signed-in writes and carry auth.
+    '/password/forgot',
+    '/password/reset',
+    '/account/password',
+    '/account/close',
 ];
 
 preg_match_all(
@@ -88,8 +96,8 @@ foreach ($matches as $match) {
 }
 
 check_composition(
-    count($actualPostRoutes) === 41,
-    'Exactly 41 POST routes are registered'
+    count($actualPostRoutes) === 45,
+    'Exactly 45 POST routes are registered'
 );
 
 foreach ($expectedPostRoutes as $expectedRoute) {
@@ -139,6 +147,9 @@ $authRequired = [
     '/comments/{id:[1-9][0-9]*}/downvote',
     '/follow/{id:[1-9][0-9]*}',
     '/bookmarks/{id}',
+    // WZ-AZ-20 / WP-13: account actions are signed-in writes.
+    '/account/password',
+    '/account/close',
 ];
 
 foreach ($authRequired as $expectedRoute) {

@@ -12,6 +12,10 @@ html {
     --border: #e5e7eb;
     --success-bg: #ecfdf5;
     --success-text: #166534;
+    /* WZ-AZ-20 / WP-13: the error flash and the destructive account action
+       need the same paired treatment the success flash already has. */
+    --danger-bg: #fef2f2;
+    --danger-text: #991b1b;
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 [data-theme="dark"] {
@@ -26,6 +30,8 @@ html {
     --border: #374151;
     --success-bg: #064e3b;
     --success-text: #d1fae5;
+    --danger-bg: #7f1d1d;
+    --danger-text: #fee2e2;
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 * {
@@ -130,6 +136,29 @@ button:hover {
     border-radius: 0.75rem;
     background: var(--success-bg);
     color: var(--success-text);
+}
+/* WZ-AZ-20 / WP-13: the layout previously rendered success flashes only, so
+   every error flash the controllers set (invalid credentials, invalid handle,
+   a spent recovery token) was stored and never shown. The paired error
+   rendering makes those existing error states visible; nothing about the
+   messages themselves changed. */
+.flash-error {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border-radius: 0.75rem;
+    background: var(--danger-bg);
+    color: var(--danger-text);
+}
+/* WZ-AZ-20 / WP-13: the destructive account action is visually distinct from
+   the ordinary submit buttons, matching the danger treatment .icon-button
+   already carries on hover. */
+.btn.danger {
+    background: var(--danger-bg);
+    color: var(--danger-text);
+    border: 1px solid var(--danger-text);
 }
 /* Cards */
 .card {

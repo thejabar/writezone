@@ -24,7 +24,7 @@ use App\Services\KnowledgeGraphService;
 use App\Services\ModerationService;
 use App\Services\NotificationService;
 use App\Services\ReactionService;
-use App\Services\SearchService;
+
 use App\Services\TimelineService;
 use App\Services\UnifiedSearchService;
 use App\Services\WritWorkflow;
@@ -116,8 +116,9 @@ try {
     // ---- P2 search ------------------------------------------------------------------------------------
     [$searchSeconds, $search] = measure(static fn () => UnifiedSearchService::search('writ', (int) $reader, null, 10), 2);
     $results['search_ms'] = round($searchSeconds * 1000, 2);
-    [$legacySeconds, $legacy] = measure(static fn () => SearchService::searchWrits('measured'), 2);
-    $results['legacy_search_ms'] = round($legacySeconds * 1000, 2);
+    // WZ-AZ-16 / WP-03: the legacy SearchService is retired, so its measurement
+    // is retired with it. The unified service is now the only search surface and
+    // the only one measured.
 
     record(
         is_array($search) && count($search['writs']) > 0,
@@ -182,7 +183,6 @@ try {
         'timeline_ms' => 1500,
         'discover_ms' => 1500,
         'search_ms' => 1500,
-        'legacy_search_ms' => 1500,
         'graph_ms' => 1500,
         'notifications_ms' => 1500,
         'moderation_ms' => 1500,

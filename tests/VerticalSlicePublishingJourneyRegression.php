@@ -29,7 +29,7 @@ require BASE_PATH . '/vendor/autoload.php';
 use App\Events\EventDispatcher;
 use App\Models\User;
 use App\Models\Writ;
-use App\Services\SearchService;
+use App\Services\UnifiedSearchService;
 use App\Services\WritWorkflow;
 use Core\Database\Connection;
 
@@ -89,7 +89,9 @@ try {
         ['versions' => count($versions)]);
 
     // ---- VS-04 a draft is not publicly discoverable ------------------
-    $before = SearchService::searchWrits($phrase);
+    // WZ-AZ-16 / WP-03: the journey now searches through the authoritative
+    // unified service (the legacy SearchService is retired).
+    $before = UnifiedSearchService::search($phrase, 0, [UnifiedSearchService::WRITS], 10)['writs'];
     $beforeVisible = array_filter($before, static fn ($w) => (int) ($w->user_id ?? $w['user_id'] ?? 0) === $userId);
     record(count($beforeVisible) === 0, 'VS-04', 'A draft is not discoverable through search before publishing',
         ['search_hits' => count($before)]);
@@ -103,7 +105,7 @@ try {
         ['events' => count($seen)]);
 
     // ---- VS-07 search indexing processes the content ------------------
-    $after = SearchService::searchWrits($phrase);
+    $after = UnifiedSearchService::search($phrase, 0, [UnifiedSearchService::WRITS], 10)['writs'];
     $found = array_filter($after, static fn ($w) => (int) ($w->user_id ?? $w['user_id'] ?? 0) === $userId);
     record(count($found) >= 1, 'VS-07', 'Published content is discoverable through search',
         ['search_hits' => count($after)]);

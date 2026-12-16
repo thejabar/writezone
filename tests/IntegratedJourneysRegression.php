@@ -29,7 +29,7 @@ use App\Services\ModerationService;
 use App\Services\NotificationService;
 use App\Services\ReactionService;
 use App\Services\ReportingService;
-use App\Services\SearchService;
+
 use App\Services\TimelineService;
 use App\Services\UnifiedSearchService;
 use App\Services\WritWorkflow;
@@ -169,8 +169,10 @@ try {
     $profileAfter = TimelineService::profile((int) $author, 50);
     $profileAfterIds = array_column($profileAfter['items'], 'id');
     $hashtagAfter = array_map(static fn ($w) => (int) $w->id, Hashtag::findWrits($tag));
-    $searchServiceAfter = SearchService::searchWrits('about #' . $tag);
-    $searchServiceIds = array_map(static fn ($w) => (int) $w->id, $searchServiceAfter);
+    // WZ-AZ-16 / WP-03: the legacy search surface is retired; the restriction
+    // assertion runs through the authoritative unified service.
+    $searchServiceAfter = UnifiedSearchService::search('about #' . $tag, 0, [UnifiedSearchService::WRITS], 10)['writs'];
+    $searchServiceIds = array_map(static fn ($w) => (int) $w['id'], $searchServiceAfter);
 
     record(
         ! in_array($writId, $searchAfterIds, true)

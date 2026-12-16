@@ -21,7 +21,7 @@ use App\Models\Follow;
 use App\Models\Notification;
 use App\Models\User;
 use App\Models\Writ;
-use App\Services\SearchService;
+use App\Services\UnifiedSearchService;
 use App\Services\WritWorkflow;
 use Core\Database\Connection;
 
@@ -74,7 +74,8 @@ try {
     record(Writ::find((int) $article['id'])->status === 'published', 'MD-03', 'A creator publishes an article');
 
     // ---- MD-04 published content is discoverable ---------------------------
-    $hits = SearchService::searchWrits($phrase);
+    // WZ-AZ-16 / WP-03: through the authoritative unified service.
+    $hits = UnifiedSearchService::search($phrase, 0, [UnifiedSearchService::WRITS], 10)['writs'];
     $found = array_filter($hits, static fn ($w) => (int) ($w->user_id ?? $w['user_id'] ?? 0) === $creatorId);
     record(count($found) >= 1, 'MD-04', 'Published content is discoverable through search', ['hits' => count($hits)]);
 

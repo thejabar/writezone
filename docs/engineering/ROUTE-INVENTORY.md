@@ -139,7 +139,7 @@ standalone discussions live here under E with this note.
 
 | Method | Path | Handler | Middleware | Switch | Enforcement / tests | Status |
 |---|---|---|---|---|---|---|
-| GET | /search | SearchController::index | — | search.enabled | gate (503 not empty page); results visibility-safe; G3/G4; S-suite; R4/R5/R19/R21; E27 | ACTIVE |
+| GET | /search | SearchController::index | — | search.enabled | gate (503 not empty page); results visibility-safe; G3/G4; S-suite; R4/R5/R19/R21; E27. **WZ-AZ-16 / WP-03:** delegates to UnifiedSearchService (7 domains, viewer-aware at query level); optional `type` filter (whitelist, narrows only); legacy SearchService retired | ACTIVE |
 | GET | /hashtags/{tag} | HashtagController::show | — | — (no switch; query rules) | findWrits: published+public+unrestricted (R6); IntegratedJourneys J8 | ACTIVE |
 
 ## K — Feeds & recommendation

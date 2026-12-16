@@ -28,7 +28,7 @@ register is duplicated.
 | T-02 hashtag + bookmark filters | J Search, C Publishing | Search / hashtag suggestions; Library / bookmark list | search (context) | `/search`, `/bookmarks` | `Hashtag::search`, `Bookmark::forUser` | writs, bookmarks, moderated_subjects | R21, R22, R27 | `fb8d5df` #93 | **CI VERIFIED** |
 | T-03/T-04 switch gating | all module domains | per-module controllers | 15 enforced switches | all gated routes | FeatureGate::require at controller/service entry | feature_switch_state | E1–E32, EX1–EX3, F/G/K suites | `3b49de5` #91 | **CI VERIFIED** |
 | T-05 publishing pipeline reconciliation | C Publishing | Writs / edit pipeline | publishing | `/writs/{id}/update` | **WritWorkflow authoritative (D-006)**; WritPublisher is now a compatibility facade; WritController::update routes through the workflow | writs, writ_versions | PublishingPipelineRegression PP-01…PP-10 (39 assertions incl. transactional rollback under injected version failure); PW/VS/WE suites green on the new implementation | WZ-AZ-14 | **CI VERIFIED** (WZ-AZ-14, decision D-006 approved; every live edit records an immutable version transactionally; the domain is NOT complete — drafts UI, version-history view, scheduling and rich media remain) |
-| T-06 legacy search retirement | J Search | Search / legacy path | search | `/search` | SearchService (legacy) vs UnifiedSearchService | writs, users, discussions, questions | R4/R5/R19/R21 (legacy path filtered + inventoried) | done via WZ-AZ-05/07 | **PARTIAL** — inventory complete (route inventory F3, surfaces 3/31/32); migration to the unified service is a behaviour change, scoped deliberately, not yet done |
+| T-06 legacy search retirement | J Search | Search / unified migration | search | `/search` | **UnifiedSearchService authoritative (7 domains, viewer-aware)**; legacy SearchService **deleted** | writs, users, discussions, questions, answers, communities, hashtags | SearchMigrationRegression SM-01…SM-12 (27 assertions: access rules at query level, lifecycle, switch, determinism); UnifiedSearch 13/13; journey suites migrated and green | WZ-AZ-16 | **CI VERIFIED** (WZ-AZ-16: the live route delegates to the unified service; the legacy service is retired — its only production caller migrated; ranking/pagination/topic search recorded as gaps) |
 | T-07 event bus bridge | W Workflow, N Notifications | Events / durable emission | — | — | **EventStore durable bus authoritative; in-memory bus kept for in-process listeners** (WZ-AZ-15) | domain_events (+ claim support migration) | EventBridgeRegression EB-01…EB-13 (33 assertions: transactional emission, exclusive claim, bounded retry, stale recovery, idempotent delivery); EventArchitecture 11/11; NotificationCentre 13/13 | WZ-AZ-15 | **CI VERIFIED** (WZ-AZ-15, durable events on publish/edit/archive in the WP-01 transactions; historical 936 events preserved; fan-out/search consumers are later packages — event persistence working does not make notifications or search complete) |
 | T-08 register summary reconciliation | governance | A–Z register | — | — | — | — | AZRegisterReconciliationRegression (AZ-1..AZ-9) | `dc0c651` #89 | **CI VERIFIED** |
 | T-09 bookmark delete/unbookmark | C Publishing (Library) | Library / bookmarks | — (no switch; W-4) | `POST /bookmarks/{id}` (exists); no delete route | Bookmark model | bookmarks | none yet (feature absent) | — | **NOT STARTED** |
@@ -58,7 +58,8 @@ register is duplicated.
 | WZ-AZ-12 (R-20) | `ac4ee81` | #111 | vendor untracked under D-005 (reproducibility proven first) |
 | WZ-AZ-13 | `a10bc03` | #113 | complete 26-domain gap assessment + WZ-AZ-14+ work-package register + V→MINIMAL + R-21/R-22 |
 | WZ-AZ-14 (WP-01) | `ae2e020` | #115 | publishing-pipeline reconciliation (T-05, D-006): WritWorkflow authoritative, publisher facade, transactional version history |
-| WZ-AZ-15 (WP-02) | (this stage) | (this stage) | durable event-bus bridge (T-07): transactional event emission on publish/edit/archive, atomic claim, bounded explicit retry, stale-claim recovery, stats; historical 936 events preserved |
+| WZ-AZ-15 (WP-02) | `4840827` | #117 | durable event-bus bridge (T-07): transactional event emission on publish/edit/archive, atomic claim, bounded explicit retry, stale-claim recovery, stats; historical 936 events preserved |
+| WZ-AZ-16 (WP-03) | (this stage) | (this stage) | unified search migration (T-06): UnifiedSearchService authoritative over 7 domains, legacy SearchService retired, viewer-aware access at query level |
 | Handovers | `373e9c9`, `11e5a4b`, `6e3378b`, `fb8cbf2`, `506d10e`, `a8ccbba`, `375aa2f`, `ade8919` | #88, #90, #92, #94, #96, #101, #103, #112 | continuity record updates (docs-only) |
 
 ## 3. Technical debt and security findings (pointers, not duplicates)
@@ -143,7 +144,8 @@ T-05 — dependency-ready, foundational, correctness-critical).
 2. T-11, T-14 await owner/technical decisions (recorded above; independent work continues
    around them). T-05 is resolved (WZ-AZ-14, decision D-006); T-07 is resolved (WZ-AZ-15:
    the durable EventStore bus is authoritative, the in-memory bus serves in-process
-   listeners only).
+   listeners only); T-06 is resolved (WZ-AZ-16: the unified service is authoritative and
+   the legacy service is retired).
 3. ~~P and V have no implementation tasks yet~~ — closed by the WZ-AZ-13 work-package
    register: P = WP-12, V = WP-15, S = WP-11 (section 5).
 4. W-4: comments, bookmarks and comment votes have no feature switch (governance decision, not

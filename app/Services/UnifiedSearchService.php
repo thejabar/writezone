@@ -95,7 +95,7 @@ final class UnifiedSearchService
              WHERE username LIKE :p ESCAPE \'\\\\\'
                 OR handle LIKE :p ESCAPE \'\\\\\'
                 OR display_name LIKE :p ESCAPE \'\\\\\'
-             ORDER BY username ASC
+             ORDER BY username ASC, id ASC
              LIMIT :lim'
         );
         $stmt->bindValue(':p', $pattern, PDO::PARAM_STR);
@@ -131,7 +131,7 @@ final class UnifiedSearchService
                AND w.status = \'published\'
                 AND w.visibility = \'public\''
               . self::restriction('w.id', 'writ') . '
-             ORDER BY w.created_at DESC
+             ORDER BY w.created_at DESC, w.id DESC
              LIMIT :lim'
         );
         $stmt->bindValue(':p', $pattern, PDO::PARAM_STR);
@@ -160,7 +160,7 @@ final class UnifiedSearchService
                     OR (d.visibility = 'private' AND d.author_id = :a)
                )
                " . self::restriction('d.id', 'discussion') . "
-             ORDER BY d.created_at DESC
+             ORDER BY d.created_at DESC, d.id DESC
              LIMIT :lim"
         );
         $stmt->bindValue(':p', $pattern, PDO::PARAM_STR);
@@ -191,7 +191,7 @@ final class UnifiedSearchService
                     OR (q.visibility = 'private' AND q.author_id = :a)
                )
                " . self::restriction('q.id', 'question') . "
-             ORDER BY q.created_at DESC
+             ORDER BY q.created_at DESC, q.id DESC
              LIMIT :lim"
         );
         $stmt->bindValue(':p', $pattern, PDO::PARAM_STR);
@@ -228,7 +228,7 @@ final class UnifiedSearchService
                     OR (q.visibility = 'private' AND q.author_id = :a)
                )
                " . self::restriction('a.id', 'answer') . "
-             ORDER BY a.created_at DESC
+             ORDER BY a.created_at DESC, a.id DESC
              LIMIT :lim"
         );
         $stmt->bindValue(':p', $pattern, PDO::PARAM_STR);
@@ -255,7 +255,7 @@ final class UnifiedSearchService
                         WHERE m.user_id = :u AND m.status = 'active')
                )
                " . self::restriction('id', 'community') . "
-             ORDER BY created_at DESC
+             ORDER BY created_at DESC, id DESC
              LIMIT :lim"
         );
         $stmt->bindValue(':p', $pattern, PDO::PARAM_STR);
@@ -279,7 +279,7 @@ final class UnifiedSearchService
                AND status = 'published'
                AND visibility = 'public'
                " . self::restriction('writs.id', 'writ') . "
-             ORDER BY created_at DESC
+             ORDER BY created_at DESC, id DESC
              LIMIT :lim"
         );
         $stmt->bindValue(':p', $pattern, PDO::PARAM_STR);

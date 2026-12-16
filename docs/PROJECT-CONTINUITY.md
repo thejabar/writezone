@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `4906bd5` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `ded1087` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -285,6 +285,22 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   routes; archived = hidden from discovery, never from content (the D-002
   analogue); no new switch. TagTaxonomyRegression 40/40; aggregate 74
   suites, 0 failures (f5ae6f045b54). `4906bd5` (CI #129).
+- WZ-AZ-22 - WP-08 topic search integration.
+  The hashtags domain of UnifiedSearchService is now the topic domain
+  over the canonical WP-07 entity: membership stays content-derived
+  through the one extractor (D-010), visibility is composed in the source
+  scan WHERE clause (query-level, never retrieve-then-filter), archived
+  topics are gated by the entity (CI identity; a D-010 addendum records
+  the built case-variant semantics - the discrepancy between the decision
+  text and the CI-unique schema, resolved through the governance process,
+  decision and deferrals unchanged), results are bounded by the per-domain
+  limit and name-ordered, and MAX_QUERY_LENGTH (200) bounds the query.
+  The domain key stays 'hashtags' by contract; the view says Topics.
+  TopicSearchRegression 35/35; the first aggregate run (3a9c81712ae1, 74/1)
+  caught the suite's sign-ins being rate-limited by hits earlier suites
+  had earned
+  (fixed with the limiter-budget convention, nothing weakened); aggregate
+  75 suites, 0 failures (cc5b88094c30). `ded1087` (CI #131).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -331,8 +347,9 @@ migration - UnifiedSearchService authoritative, legacy service retired) and
 WZ-AZ-17 (WP-04: the community timeline renders actual authorised content) and
 WZ-AZ-18 (WP-05: the durable event reader), WZ-AZ-19 (the full 26-domain
 reconciliation + WP-06 journey integration), WZ-AZ-20 (WP-13: the account
-lifecycle foundation) and WZ-AZ-21 (the full dependency reconciliation +
-WP-07: the taxonomy foundation) are committed and CI-verified. Master report and full task register:
+lifecycle foundation), WZ-AZ-21 (the full dependency reconciliation +
+WP-07: the taxonomy foundation) and WZ-AZ-22 (WP-08: topic search integration)
+are committed and CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
 
@@ -399,11 +416,15 @@ reconciliation numbering is canonical; D-010 takes the taxonomy decision slot),
 plus the WP-07 taxonomy foundation - one canonical tag entity with lifecycle
 and audit, content-derived association (no fourth representation), idempotent
 backfill, topic browse surface, moderation-boundary lifecycle routes.
-Next WZ-AZ-22: WP-08 - topic search integration on the WP-07 entity, on the
-authoritative UnifiedSearchService (query-level visibility, deterministic
-ordering, bounded retrieval; no second search service). Then WP-09 (creator
-drafts), T-09/T-12 (bookmarks + library), WP-15 (profile completion), per the
-canonical sequence.
+WZ-AZ-22 is done (`ded1087`, CI #131): WP-08 topic search - the hashtags
+domain is the topic domain over the canonical entity (query-level visibility,
+entity discoverability gate, bounded + name-ordered results, query-length bound;
+D-010 addendum records the CI case-variant semantics).
+Next WZ-AZ-23: WP-09 - the creator draft interface on the authoritative
+WritWorkflow (draft create/edit/list, publish transitions, ownership
+enforcement; no competing write path). Then T-09/T-12 (bookmarks + library,
+one package, two independently testable layers), WP-15 (profile completion),
+per the canonical sequence.
 Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in

@@ -5,7 +5,8 @@
 > Task → A–Z Domain → Module → Submodule → Feature Switch → Route/API → Controller → Service →
 > Model → Database → Test → CI → Review → Acceptance.
 
-Baseline: `feature/wz38-knowledge-network` @ `375aa2f` (CI #103 success), 2026-12-16.
+Baseline: `feature/wz38-knowledge-network` @ `ade8919` (CI #112 success), 2026-12-16;
+WZ-AZ-13 complete assessment incorporated.
 
 **Status vocabulary** (never collapsed): REPORTED · IMPLEMENTED · TESTED · CI VERIFIED ·
 REVIEWED · ACCEPTED · COMPLETE · BLOCKED · NOT STARTED. **CI VERIFIED never implies REVIEWED or
@@ -51,7 +52,12 @@ register is duplicated.
 | WZ-AZ-06 (T-01) | `eb89208` | #95 | authoritative writ access policy, six surfaces (R23–R28) |
 | WZ-AZ-07 (WP-C) | `7d87917`, `ae8f045`, `feb5d3c`, `6c62eb3` | #99, #100 (#97/#98 failed on external dependency-audit drift, superseded) | switch reconciliation register, derive gate + K19, E26–E32, casing fix, phpdotenv security bump, debt register R-19/R-20 |
 | WZ-AZ-08 (T-16) | `75431a4` | #102 | QA edit routes implemented + router fail-closed guard + decisions D-001/D-002/D-003 |
-| Handovers | `373e9c9`, `11e5a4b`, `6e3378b`, `fb8cbf2`, `506d10e`, `a8ccbba`, `375aa2f` | #88, #90, #92, #94, #96, #101, #103 | continuity record updates (docs-only) |
+| WZ-AZ-09 (WP-D) | `921faae` + `63241f7` | #105 (#104 cancelled by supersession) | route inventory (79 routes, F1–F10) + this register + D-003 addendum |
+| WZ-AZ-10 (T-15) | `3746476` | #107 | WSL claim formally withdrawn (D-004) |
+| WZ-AZ-11 (R-19) | `7e7e35c` | #109 | docs-tree case split reconciled at the index + RepositoryCaseIntegrityRegression (C1–C6) |
+| WZ-AZ-12 (R-20) | `ac4ee81` | #111 | vendor untracked under D-005 (reproducibility proven first) |
+| WZ-AZ-13 | (this stage) | (this stage) | complete 26-domain gap assessment + WZ-AZ-14+ work-package register + V→MINIMAL + R-21/R-22 |
+| Handovers | `373e9c9`, `11e5a4b`, `6e3378b`, `fb8cbf2`, `506d10e`, `a8ccbba`, `375aa2f`, `ade8919` | #88, #90, #92, #94, #96, #101, #103, #112 | continuity record updates (docs-only) |
 
 ## 3. Technical debt and security findings (pointers, not duplicates)
 
@@ -88,19 +94,25 @@ The canonical maturity record is `docs/A-Z-COMPLETENESS-REGISTER.md` (pinned by
 AZRegisterReconciliationRegression). Snapshot at this baseline — **0 COMPLETE, 0 ACCEPTED,
 0 REVIEWED**:
 
+WZ-AZ-13 re-verification (2026-12-16, `ade8919`): **one movement — V Multilingual
+NOT STARTED → MINIMAL** (the A2.5/A2.6/A2.7 CI-green Unicode/language foundation is current
+repository evidence; product i18n remains unstarted). All other statuses hold.
+
 - **CI VERIFIED (6):** F Q&A, I Knowledge Graph, J Search & discovery, K Feeds & recommendation,
   N Notifications, O Trust & moderation.
 - **PARTIAL (16):** A Identity & access, B Profiles, C Publishing & Writs, D Discussion,
   E Communities, G Social Graph, H Content Graph, L Creator OS, M Intelligence layer,
   R Administration, T APIs & integrations, U UX & accessibility, W Workflow & automation,
   X Security & privacy, Y Reliability & infra, Z Extensibility.
-- **NOT STARTED (3):** P Reputation, S Analytics, V Multilingual.
+- **MINIMAL (1):** V Multilingual.
+- **NOT STARTED (2):** P Reputation, S Analytics.
 - **BLOCKED (1):** Q Organisation / WZ-CORP (owner decision).
 
-**Domains without an implementation task (recorded gap):** P (Reputation) and V (Multilingual)
-have no T-task; tasks for them are created in the module completion programme (WZ-AZ-14 onward),
-with abuse-resistance design first for P (register's own next-action note) and framework
-selection first for V. S (Analytics) is covered by T-13.
+**Domains without an implementation task:** closed by the WZ-AZ-13 work-package register
+(WP-01…WP-19 in `D:\WriteZone-Audit\AZ-COMPLETION\WZ-AZ-13-COMPLETE-AZ-GAP-ASSESSMENT.md` §13):
+P is WP-12 (abuse-resistance design first), V is WP-15 (framework decision first), S is
+WP-11 (extends T-13). **First WZ-AZ-14 package: WP-01** (publishing-pipeline reconciliation,
+T-05 — dependency-ready, foundational, correctness-critical).
 
 ## 6. Cross-register consistency map (one authoritative record per subject)
 
@@ -128,7 +140,8 @@ selection first for V. S (Analytics) is covered by T-13.
    inventory F7 (remediation deferred with reason, not a live bypass).
 2. T-05, T-07, T-11, T-14 await owner/technical decisions (recorded above; independent work
    continues around them).
-3. P and V have no implementation tasks yet (section 5).
+3. ~~P and V have no implementation tasks yet~~ — closed by the WZ-AZ-13 work-package
+   register: P = WP-12, V = WP-15, S = WP-11 (section 5).
 4. W-4: comments, bookmarks and comment votes have no feature switch (governance decision, not
    actioned unilaterally).
 5. R13D-07 remains HIGH — OPEN pending owner exposure-window review and independent assurance.

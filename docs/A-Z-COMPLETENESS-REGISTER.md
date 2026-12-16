@@ -5,7 +5,8 @@
 **Historical origin:** carried forward verbatim from the WZ-28 A–Z Product Capability Register
 (`D:\WriteZone-Audit\WZ-28\WZ-28-AZ-PRODUCT-CAPABILITY-REGISTER.md`), which remains preserved as
 the audit history. Domain identifiers and definitions have not been renamed, merged or redefined.
-**Status:** re-verified against the repository at `feature/wz38-knowledge-network` @ `ab200b1`.
+**Status:** re-verified against the repository at `feature/wz38-knowledge-network` @ `ade8919`
+by the WZ-AZ-13 complete assessment (2026-12-16); prior verification `ab200b1`/`89b9553`.
 
 A register is a completeness control, not evidence of implementation. A domain may only become
 COMPLETE when its implementation, integration, testing, security, acceptance and required review
@@ -19,39 +20,39 @@ evidence support that status.
 Maturity never implies acceptance. The evidence column states separately what has been implemented,
 tested, CI-verified, independently reviewed and accepted, because those are different states.
 
-## Register as of 2026-12-15 (verified at `89b9553`)
+## Register as of 2026-12-16 (WZ-AZ-13 re-verification; baseline `ade8919`)
 
 | Domain | Definition | Maturity | Verified evidence | Missing | Next action |
 |---|---|---|---|---|---|
 | A Identity & access | Authentication, authorisation, RBAC, session | PARTIAL | RBAC migrations `rbac_foundation`, `rbac_scope_uniqueness`; `AuthorizationRegression`, `SessionSecurity`, `Phase3D*` all PASS on CI | password recovery, account deletion/data handling lifecycle | recovery + lifecycle; object-level authorisation end to end |
 | B Profiles | User and professional profiles | PARTIAL | `ProfileController`, `User` model, profile routes | expertise, interests, contribution history, privacy controls | profile model extensions (Stage 9) |
-| C Publishing & Writs | Drafts, versions, publish, archive, visibility | PARTIAL | `WritWorkflow`/`WritPublisher`, `writ_versions`, migration `writ_publishing_workflow`; `VerticalSlicePublishingJourneyRegression` PASS | rich media, scheduling, visibility matrix UI | scheduling + visibility matrix |
+| C Publishing & Writs | Drafts, versions, publish, archive, visibility | PARTIAL | `WritWorkflow`/`WritPublisher`, `writ_versions` (813 rows), migration `writ_publishing_workflow`; `VerticalSlicePublishingJourneyRegression` PASS; T-01 access policy R23–R28. WZ-AZ-13 re-verified: **three divergent write paths** — `WritController::update` records no version (grep-confirmed), `WritPublisher` publishes instantly, `WritWorkflow` is the tested versioned path used by tests only (T-05 OPEN) | authoritative pipeline (WP-01), drafts UI, version-history view, rich media, scheduling, visibility matrix UI, bookmark delete (T-09) | WP-01 pipeline reconciliation first |
 | D Discussion | Comments, replies, mentions | PARTIAL | `CommentController`, `MentionService`, `CommentVote`; `ControllerIntegration`, `HttpIntegration` PASS | thread depth bound, per-comment references | thread model hardening |
-| E Communities | Community membership and lifecycle | PARTIAL | `CommunityService`, `communities`, `community_members`; `CommunityPlatformRegression` PASS | moderation workflows, rules, lifecycle | **Stage 7 moderation (delivered)** |
+| E Communities | Community membership and lifecycle | PARTIAL | `CommunityService`, `communities`, `community_members`, governance columns (rules, decline_reason); `CommunityPlatformRegression` 15/15 PASS; E10–E17 enforcement. WZ-AZ-13 re-verified: community timeline route enforces visibility but renders a hard-coded empty list (`'items' => []`); rules stored but not displayed | community timeline query wiring (WP-09), rules display, community-level moderation | WP-09 connect the dark surface |
 | F Q&A | Questions and answers | CI VERIFIED | `QaService`, `questions`, `answers`, `question_followers`, accepted answers; `QaEngineRegression` PASS on CI | expertise signals | after A |
 | G Social Graph | Follow relationships | PARTIAL | `FollowController` follow + unfollow; `MultiDomainJourneyRegression` PASS | relationship types, privacy, integrity | after Stage 7 |
 | H Content Graph | Content relationships and provenance | PARTIAL | `writ_versions`, `knowledge_edges`, `KnowledgeGraphService` | provenance/citation edges beyond hashtag derivation | Stage 5 extension |
 | I Knowledge Graph | Entities, topics, relationships | CI VERIFIED | **was NOT STARTED at WZ-28**; `knowledge_edges` + `KnowledgeGraphService` + `KnowledgeGraphRegression` PASS on CI #57–#62 | entity/topic model, 2-hop UI navigation | topic taxonomy (Stage 7+) |
 | J Search & discovery | Search surfaces | CI VERIFIED | `SearchService`, `Writ::search()` visibility fixed (WZ-34), `UnifiedSearchService` over 7 domains; `UnifiedSearchRegression` PASS on CI #62 | semantic search, ranking, quality evaluation | indexing, then ranking |
 | K Feeds & recommendation | Personal and discover feeds | CI VERIFIED | `TimelineService` (following/discover/profile, cursor pagination), `Writ::feed()` visibility fixed; `TimelineRegression` PASS on CI #60 | personalisation, diversity, transparency, ranking | after recommendation data foundations |
-| L Creator OS | Creator workspace and tools | PARTIAL | `WritWorkflow` publishing history; no dedicated workspace | calendar, Master Content, variants, entitlements | Stage 8 Creator OS |
-| M Intelligence layer | AI classification, enrichment | PARTIAL | `LabController`, `PythonClassificationClient`, `A25/A26/A27` suites; `config/intelligence.php` has an `enabled` flag | summarisation, AI safety governance | safety before capability |
+| L Creator OS | Creator workspace and tools | PARTIAL | `WritWorkflow` publishing history — real and CI-verified but **test-only** (no production route uses it; WZ-AZ-13 grep-confirmed); `creator_os.enabled` registered with no interface; no workspace controller/service/model/view/route | the entire workspace: calendar, Master Content, variants, entitlements (T-10 NOT STARTED) | WP-07 after WP-01 (authoritative pipeline) |
+| M Intelligence layer | AI classification, enrichment | PARTIAL | `LabController`, `PythonClassificationClient` (17 assertions), `A25/A26/A27` suites; `config/intelligence.php`. WZ-AZ-13 stub census: 13 zero-byte files under `app/Intelligence/` (six analyzer/report stub pairs + `Signals/QualitySignal.php`; the root `bootstrap/container.php` is also empty); `intelligence.enabled` gates nothing; lab routes carry no auth (F7, deferred with recorded reason) | stub resolution (implement or remove deliberately — WP-13), AI safety governance, summarisation | safety before capability; WP-13 |
 | N Notifications | Notification delivery | CI VERIFIED | `notifications` table extended, `NotificationService`, `DomainEvents`, scoped dismissal; `NotificationServiceRegression` PASS on CI #58 | delivery preferences UI, real-time | Stage 9 notification centre |
 | O Trust & moderation | Reporting, moderation, appeals | CI VERIFIED | `reports`, `moderation_actions`, `moderated_subjects`; `ReportingModerationRegression` and the restricted-read assertions in `IntegratedJourneysRegression` pass on CI | appeals workflow (policy first), abuse detection | appeal policy, then abuse detection |
 | P Reputation | Reputation and recognition | NOT STARTED | none | all | after O; abuse resistance designed first |
 | Q Organisation / WZ-CORP | Corporate identity and governance | BLOCKED | `docs/Corporate` design baseline only | owner decision | owner decision — unchanged from WZ-28 |
-| R Administration | Administrative control centre | PARTIAL | RBAC admin surfaces plus `FeatureSwitches` with audit history and `config/features.php` | role and content administration, dashboards | role and content admin surfaces |
+| R Administration | Administrative control centre | PARTIAL | RBAC admin surfaces; `FeatureSwitches` API with working audit history (125 rows); WZ-AZ-13 correction: `/dashboard` **exists** (auth + `admin.enabled` gate, WZ-41 St9) but renders a stub view; `PlatformAdminMiddleware` implemented and aliased but attached to zero routes | role administration UI, content administration, real dashboard content, switch-admin UI over the existing API, admin middleware wiring (WP-10) | WP-10 |
 | S Analytics | Platform analytics | NOT STARTED | `domain_events` is a durable, queryable event log with a claim protocol; no analytics surface reads it | every analytics surface | analytics surfaces reading the event log |
 | T APIs & integrations | Public API, webhooks, versioning | PARTIAL | internal routes only; no versioned API | public API, webhooks, versioning | approve scope first |
 | U UX & accessibility | Responsive, accessible interface | PARTIAL | `AccessibilityAssuranceRegression` covers every delivered view: labels, accessible names, heading order, empty states, CSRF | keyboard-only traversal and contrast measurement remain unmeasured | keyboard and contrast audit |
-| V Multilingual | i18n, l10n, RTL, Unicode | NOT STARTED | none | all | framework selection, then foundations |
-| W Workflow & automation | Background and scheduled jobs | PARTIAL | queue config; `MigratorRetryRegression` | durable runner, recovery, governance | durable job runner |
+| V Multilingual | i18n, l10n, RTL, Unicode | MINIMAL | **Moved NOT STARTED → MINIMAL by WZ-AZ-13 on new repository evidence:** a real, tested, CI-green Unicode/language foundation exists under the Intelligence stack — `A25LanguageFoundationRegression` (20 reserved language slots, unique codes, English default/active, Urdu reserved), `A26LanguageTextRegression` (Arabic/Chinese tokenisation through a shared processor), `A27LanguageSentenceRegression` (19 assertions incl. Arabic question boundaries and Chinese full-width punctuation). Placeholder language resources are deliberately empty (correct behaviour) | product-level i18n entirely: UI string localisation, RTL layout, user language preference, locale formatting; framework selection (D-009 when WP-15 starts) | WP-15 after the framework decision; the analysis foundation is reusable |
+| W Workflow & automation | Background and scheduled jobs | PARTIAL | durable `domain_events` store with claim protocol (936 rows); manual drain command (`scripts/notifications/dispatch.php`); `MigratorRetryRegression`. WZ-AZ-13 correction: the prior "queue config" evidence pointed at `config/queue.php`, which is **0 bytes** — there is no queue; two unbeged event buses (T-07 OPEN) | bus bridge (WP-02), durable runner (T-14/WP-14), scheduler, recovery governance | WP-02 then WP-14 |
 | X Security & privacy | Security controls | PARTIAL | CSRF, XSS, session, rate-limit suites PASS; CI secret handling | **R13D-07 open HIGH**; retention, isolation | R13D-07 owner exposure-window review |
 | Y Reliability & infra | Observability, DR, capacity | PARTIAL | CI green on both engines | observability, backup/restore testing, capacity | tested restore procedure |
 | Z Extensibility | Modular boundaries | PARTIAL | MVC + engines | plugin boundaries, dev docs | document; do not build speculatively |
 
 **Totals: COMPLETE 0 · ACCEPTED 0 · REVIEWED 0 · CI VERIFIED 6 · PARTIAL 16 ·
-NOT STARTED 3 · BLOCKED 1 · MINIMAL 0 (26).**
+NOT STARTED 2 · BLOCKED 1 · MINIMAL 1 (26).**
 
 The movement since the first version of this register, all within WZ-39:
 - **O Trust & moderation** moved PARTIAL → CI VERIFIED: reporting, a moderation queue, four audited
@@ -64,6 +65,18 @@ The movement since the first version of this register, all within WZ-39:
   owner decision.
 
 No domain is COMPLETE and none is claimed to be.
+
+The WZ-AZ-13 movement (2026-12-16, complete re-assessment at `ade8919`):
+- **V Multilingual** moved NOT STARTED → MINIMAL: the A2.5/A2.6/A2.7 suites are current,
+  CI-green repository evidence of a Unicode/language foundation; product-level i18n remains
+  unstarted, so MINIMAL — not higher — is the honest state.
+- Every other status holds. Evidence and next-action columns were refreshed against source:
+  C (three divergent write paths confirmed), E (community timeline renders an empty list),
+  L (version-history backend is test-only), M (thirteen 0-byte stubs censused), R (dashboard
+  route exists but is a stub; admin middleware unwired), W (queue-config evidence corrected —
+  `config/queue.php` is 0 bytes). The full assessment, dependency map and the WZ-AZ-14+
+  work-package register are in
+  `D:\WriteZone-Audit\AZ-COMPLETION\WZ-AZ-13-COMPLETE-AZ-GAP-ASSESSMENT.md`.
 
 ## Traceability
 

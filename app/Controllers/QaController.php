@@ -231,6 +231,67 @@ class QaController
         Response::redirect('/questions/' . (int) $id);
     }
 
+    /**
+     * WZ-AZ-08 / T-16: the edit form. The route existed since WZ-37 pointing
+     * at a method that never did; the router now fails closed on a missing
+     * handler, and this is the handler. Editing is the author's: a question
+     * that is not the author's, not visible, restricted, or no longer open
+     * gets the same privacy-preserving 404 the question pages use, so a
+     * stranger cannot confirm the question exists.
+     */
+    public function editForm(
+        Request $request,
+        string $id
+    ): string {
+        $blocked = FeatureGate::require('qa.enabled', $request);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+        $this->requireAuth();
+
+        $question = (new QaService())->findVisible((int) $id, (int) Auth::id());
+        if (
+            $question === null
+            || (int) $question['author_id'] !== (int) Auth::id()
+            || ($question['status'] ?? '') !== 'open'
+        ) {
+            http_response_code(404);
+            return view('qa.missing', []);
+        }
+
+        return view('qa.edit', ['question' => $question]);
+    }
+
+    /**
+     * WZ-AZ-08 / T-16: the edit submission. The service authorises the
+     * authorship and the open state; a refusal flashes and returns to the
+     * question, exactly as the other QA write paths do.
+     */
+    public function update(Request $request, string $id): void
+    {
+        $blocked = FeatureGate::require('qa.enabled', $request);
+        if ($blocked !== null) {
+            Response::redirect('/');
+            return;
+        }
+        $this->requireAuth();
+
+        $service = new QaService();
+        try {
+            $service->update(
+                (int) $id,
+                (int) Auth::id(),
+                (string) $request->input('title', ''),
+                (string) $request->input('body', '')
+            );
+            flash('success', 'Question updated.');
+        } catch (RuntimeException $e) {
+            flash('error', $e->getMessage());
+        }
+
+        Response::redirect('/questions/' . (int) $id);
+    }
+
     private function requireAuth(): void
     {
         if (! Auth::check()) {

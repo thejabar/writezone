@@ -13,6 +13,15 @@
     <?php endif; ?>
 </span>
 
+<?php /* WZ-AZ-08 / T-16: the author's edit link, shown only for an open
+         question - the form and the service both refuse the others, so the
+         interface does not offer what the backend will not do. */ ?>
+<?php if ($isAuthor && ($question['status'] ?? '') === 'open'): ?>
+    <span class="writ-meta">
+        &middot; <a href="/questions/<?= (int) $question['id'] ?>/edit">Edit question</a>
+    </span>
+<?php endif; ?>
+
 <?php if (! empty($question['topic'])): ?>
     <span class="writ-meta">
         <i class="fa-solid fa-hashtag"></i>

@@ -116,6 +116,49 @@ final class QaService
             ->execute([':q' => $questionId, ':u' => $userId]);
     }
 
+    /**
+     * WZ-AZ-08 / T-16: the author edits an open question.
+     *
+     * The edit routes existed since WZ-37 with no method behind them - the
+     * dangling-route defect. This is the method they point at. The rules:
+     *
+     *  - the author only: a stranger gets the same refusal as a non-visible
+     *    question, so nothing here confirms the question exists;
+     *  - open questions only: a closed question is settled, an archived one
+     *    retired, a removed one gone - none may be rewritten;
+     *  - a restricted question is not editable by its author, because the
+     *    restriction hides it from everyone (T-01's convention, asserted by
+     *    R11): the remediation path is a moderator's audited restore first;
+     *  - the validation mirrors ask(): trimmed, non-empty. Visibility is NOT
+     *    editable here - changing it would change who may see existing
+     *    answers, which is a separate, deliberate operation if ever built.
+     */
+    public function update(int $questionId, int $userId, string $title, string $body): array
+    {
+        $title = trim($title);
+        $body = trim($body);
+        if ($title === '' || $body === '') {
+            throw new RuntimeException('A question needs a title and a body.');
+        }
+
+        $question = $this->findVisible($questionId, $userId);
+        if ($question === null) {
+            throw new RuntimeException('The question is not visible to you.');
+        }
+        if ((int) $question['author_id'] !== $userId) {
+            throw new RuntimeException('Only the author can edit a question.');
+        }
+        if (($question['status'] ?? '') !== 'open') {
+            throw new RuntimeException('Only an open question can be edited.');
+        }
+
+        $pdo = Connection::getInstance();
+        $pdo->prepare('UPDATE questions SET title = :t, body = :b WHERE id = :q')
+            ->execute([':t' => $title, ':b' => $body, ':q' => $questionId]);
+
+        return ['id' => $questionId, 'title' => $title];
+    }
+
     public function findVisible(int $questionId, int $actingUserId, bool $includeRemoved = false): ?array
     {
         $pdo = Connection::getInstance();

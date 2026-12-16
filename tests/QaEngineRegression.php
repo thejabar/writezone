@@ -13,7 +13,10 @@ define('BASE_PATH', dirname(__DIR__));
 require BASE_PATH . '/vendor/autoload.php';
 
 use App\Models\User;
+use App\Services\ModerationService;
 use App\Services\QaService;
+use App\Services\ReportingService;
+use Core\Database\Connection;
 
 $dotenv = Dotenv\Dotenv::createImmutable(BASE_PATH);
 $dotenv->safeLoad();
@@ -134,6 +137,89 @@ try {
         $badRefused = true;
     }
     record($badRefused, 'Q12', 'Accepting a nonexistent answer is refused');
+
+    // ---- Q13-Q17 question editing (WZ-AZ-08 / T-16) ------------------------------------
+    // The edit routes existed since WZ-37 with no method behind them;
+    // QaService::update is the method they point at. These assertions pin its
+    // rules: the author only, open questions only, non-empty, and a restricted
+    // question is not editable by its author (T-01's convention applied to the
+    // write path - the remediation route is a moderator's audited restore).
+
+    $pdo = Connection::getInstance();
+    $titleOf = static function (int $qid) use ($pdo): string {
+        $stmt = $pdo->prepare('SELECT title FROM questions WHERE id = :i');
+        $stmt->execute([':i' => $qid]);
+        return (string) $stmt->fetchColumn();
+    };
+
+    // Q13: the author edits an open question; the edit is trimmed and persisted.
+    $openQ = $svc->ask($asker, 'Editable question ' . $topic, 'original body', null, null, $topic);
+    $upd = $svc->update((int) $openQ['id'], $asker, '  Edited title  ', '  edited body  ');
+    $stored = $pdo->prepare('SELECT title, body FROM questions WHERE id = :i');
+    $stored->execute([':i' => (int) $openQ['id']]);
+    $storedRow = $stored->fetch(\PDO::FETCH_ASSOC) ?: [];
+    record(
+        $upd['title'] === 'Edited title'
+        && ($storedRow['title'] ?? '') === 'Edited title'
+        && ($storedRow['body'] ?? '') === 'edited body',
+        'Q13', 'The author edits an open question; the edit is trimmed and persisted',
+        ['stored' => $storedRow]
+    );
+
+    // Q14: a stranger cannot edit, and the content is unchanged. The question
+    // is public, so the refusal confirms nothing the question page does not.
+    $strangerRefused = false;
+    try {
+        $svc->update((int) $openQ['id'], $outsider, 'hijacked', 'hijacked');
+    } catch (RuntimeException $e) {
+        $strangerRefused = true;
+    }
+    record(
+        $strangerRefused && $titleOf((int) $openQ['id']) === 'Edited title',
+        'Q14', 'A stranger cannot edit the question and the content is unchanged',
+        ['title_now' => $titleOf((int) $openQ['id'])]
+    );
+
+    // Q15: an empty title or body is refused, and nothing changes.
+    $emptyRefused = false;
+    try {
+        $svc->update((int) $openQ['id'], $asker, '   ', 'x');
+    } catch (RuntimeException $e) {
+        $emptyRefused = true;
+    }
+    record(
+        $emptyRefused && $titleOf((int) $openQ['id']) === 'Edited title',
+        'Q15', 'An empty title or body is refused for editing and nothing changes',
+        ['title_now' => $titleOf((int) $openQ['id'])]
+    );
+
+    // Q16: a closed question is settled and cannot be rewritten. $q was closed
+    // by the accepted answer above (Q3-Q6), so the status guard is exercised.
+    $closedRefused = false;
+    try {
+        $svc->update((int) $q['id'], $asker, 'revised', 'revised');
+    } catch (RuntimeException $e) {
+        $closedRefused = true;
+    }
+    record($closedRefused, 'Q16', 'A closed question cannot be edited');
+
+    // Q17: a restricted question is not editable by its author. The restriction
+    // hides it from everyone (R11's convention), so findVisible returns null
+    // and the edit is refused before any authorship question arises.
+    $restrictedQ = $svc->ask($asker, 'Restricted question ' . $topic, 'body', null, null, $topic);
+    $moderator = mk('mod');
+    ReportingService::report('question', (int) $restrictedQ['id'], $outsider, ReportingService::SPAM);
+    ModerationService::restrict('question', (int) $restrictedQ['id'], $moderator, 'Spam under current policy');
+    $restrictedRefused = false;
+    try {
+        $svc->update((int) $restrictedQ['id'], $asker, 'sneaky', 'sneaky');
+    } catch (RuntimeException $e) {
+        $restrictedRefused = true;
+    }
+    record(
+        $restrictedRefused,
+        'Q17', 'A restricted question is not editable by its author (T-01 convention on the write path)'
+    );
 } catch (Throwable $e) {
     record(false, 'Q-EXCEPTION', 'Harness exception: ' . $e->getMessage(), [
         'exception' => $e::class, 'message' => $e->getMessage(),

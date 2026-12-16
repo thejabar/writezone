@@ -48,6 +48,11 @@ applied to each dimension is stated where it is first used (section 2). The disc
 for owner resolution in the stage report and the continuity record; it is not resolved by this
 register unilaterally.
 
+**RESOLVED 2026-12-16 (owner decision D-001, `docs/DECISIONS.md`):** the fourteen enumerated
+dimensions are the operational assessment standard; the thirteen-dimensional reference is an
+inconsistent count and is formally superseded. All fourteen definitions are preserved; none is
+merged, renamed or removed. Subsequent registers and directives use fourteen.
+
 ## 2. Classification vocabulary and system-level assessments
 
 Per the directive, every dimension is classified **PASS / PARTIAL / FAIL / NOT APPLICABLE (with
@@ -168,7 +173,7 @@ otherwise; they are not repeated per switch below.
 ### 4.4 qa.enabled — Q&A
 - Config: `:70` · default **true** · requires publishing.enabled.
 - D7: **PASS** — index/unanswered/createForm/show (WZ-41); store/answer/accept/follow (WZ-AZ-04).
-- D8: **PARTIAL** — 13 routes registered; 11 resolve and are gated; **2 are dangling**: `GET /questions/{id}/edit` → `QaController::editForm` and `POST /questions/{id}` → `QaController::update` name methods that do not exist, and the router has no `method_exists` guard, so direct access 500s regardless of switch state. Tracked as **T-16** (next stage, WZ-AZ-08) — fail-closed router remediation plus an implement-or-retire decision record. This is a route-integrity defect, not a switch-enforcement gap: the dangling routes expose no capability.
+- D8: **PASS** (updated WZ-AZ-08/T-16) — the 2 previously dangling routes (`GET /questions/{id}/edit`, `POST /questions/{id}`) are **implemented** (decision D-003: implement, not retire — "Editing" is an enumerated Q&A capability): `QaService::update` (author-only, open questions only, restricted not editable per T-01's convention), `QaController::editForm`/`update` gated by `qa.enabled`, `qa/edit.php`, author edit link, and the router's missing-handler guard (fail-closed 404 + internal log). Proven by QaEngineRegression Q13–Q17, QaEditRouteRegression Q1–Q8, RouterFailClosedRegression G1–G6, E33/E34. All 13 routes now resolve and are gated.
 - D9: **N/A**. D10: **PASS** — E22–E25. D11: **PASS** — 1 nav entry.
 - D14: **PASS** — E22–E25, QaEngine suite, R20, G5.
 - DB: questions, answers, question_followers.
@@ -295,7 +300,7 @@ D1–D6/D12/D13 are system-level (S1–S8, PASS for all 21 unless noted). D7–D
 | publishing.enabled | PASS | PASS | N/A | PASS | PASS | PASS | ENFORCED |
 | communities.enabled | PASS | PASS | N/A | PASS | PASS | PASS | ENFORCED |
 | discussions.enabled | PASS | PASS | N/A | PASS | PASS | PASS | ENFORCED |
-| qa.enabled | PASS | **PARTIAL** (2 dangling routes, T-16) | N/A | PASS | PASS | PASS | ENFORCED |
+| qa.enabled | PASS | PASS (dangling routes implemented, T-16/D-003) | N/A | PASS | PASS | PASS | ENFORCED |
 | social.follow | PASS | PASS | N/A | PASS | N/A | PASS | ENFORCED |
 | reactions.enabled | PASS | PASS | PASS | PASS | N/A | PASS | ENFORCED |
 | notifications.enabled | PASS | PASS | PASS | PASS | PASS | PASS | ENFORCED |
@@ -328,7 +333,7 @@ above; every N/A carries its justification; the two PARTIAL entries carry their 
 | W-5 | The six pre-registrations have no interface | Recorded — blocked on product tasks T-10..T-14 etc., not switch defects |
 | W-6 | Wz41 P12's label ("Moderation queue returns its page") measures `ModerationService::queue()` directly — service-level performance, not the gated route | Recorded — label imprecision, no security impact (route behaviour asserted by H8 + the controller gate); fix the label at next touch of that suite |
 | W-7 | The audit route parser does not capture closure-registered routes (`/dashboard`) | Recorded — tool limit; the register cites source directly |
-| W-8 | The directive's "thirteen dimensions" have no canonical definition; the only existing enumeration is fourteen items | **Owner action required** — fourteen-item superset audited meanwhile; no dimension invented, renamed or merged |
+| W-8 | The directive's "thirteen dimensions" have no canonical definition; the only existing enumeration is fourteen items | **RESOLVED — owner decision D-001 (2026-12-16):** fourteen dimensions are the operational standard; the thirteen reference is formally superseded; no dimension invented, renamed or merged |
 | W-9 | E26/EX3 diagnosis: the enforcement suite's server **stderr pipe filled** (undrained during the run; ~100 bytes logged per request; the ~4 KB buffer crossed at the suite's ~41st request after E26 added two), blocking the single php -S worker; EX3 then failed at connection level (code 0) | **Diagnosed and fixed this stage** — server output now logs to files (`storage/audit/`, gitignored); the application was healthy throughout (clean server logs, every request served); **no retry mechanism used**, because there was no application defect to retry over. Suite green 74/74 after the fix. |
 
 ## 7. T-03/T-04 evidence reconciliation

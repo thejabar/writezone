@@ -247,7 +247,9 @@ final class Router
                 function () use (
                     $handler,
                     $matches,
-                    $request
+                    $request,
+                    $route,
+                    $method
                 ) {
 
                     if (
@@ -259,6 +261,34 @@ final class Router
                         $instance = $this->container->resolve(
                             $controller
                         );
+
+                        // WZ-AZ-08 / T-16: a route whose handler method does
+                        // not exist is a server misconfiguration. Calling it
+                        // would raise an uncontrolled fatal error - an HTTP
+                        // 500 with whatever the error boundary produces. Fail
+                        // closed instead: the same 404 a missing route
+                        // produces, which confirms nothing, plus an internal
+                        // log entry carrying the route, the controller and
+                        // the missing action. The guard is surgical - it
+                        // covers only a missing handler method, so unrelated
+                        // programming errors still propagate to the central
+                        // error boundary unchanged.
+                        if (
+                            ! method_exists(
+                                $instance,
+                                $action
+                            )
+                        ) {
+                            error_log(
+                                'Router: no handler method ' . $controller
+                                . '::' . $action . ' for route ' . $method
+                                . ' ' . $route
+                            );
+
+                            http_response_code(404);
+
+                            return '404 Not Found';
+                        }
 
                         return $instance->$action(
                             $request,

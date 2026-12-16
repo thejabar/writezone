@@ -662,6 +662,32 @@ try {
             ),
             'untouched' => 0,
         ],
+        // qa.enabled edit form + update (WZ-AZ-08 / T-16: the routes existed
+        // since WZ-37 pointing at methods that never did; both are implemented
+        // now and gated like every other QA write). The workflow, the
+        // stranger refusal and the failure paths are QaEditRouteRegression's
+        // evidence; these two cases are the switch-off half.
+        [
+            'id' => 'E33', 'label' => 'the question edit form', 'switch' => 'qa.enabled', 'kind' => 'string',
+            'fixture' => fn () => ['q' => $mkQuestion('fs-qedit-' . $run)],
+            'path' => fn (array $f) => '/questions/' . $f['q']['id'] . '/edit',
+            'data' => fn () => [],
+            'effect' => fn () => null, 'untouched' => null,
+            'on_side' => true,
+        ],
+        [
+            'id' => 'E34', 'label' => 'updating a question', 'switch' => 'qa.enabled', 'kind' => 'void',
+            'fixture' => fn () => ['q' => $mkQuestion('fs-qupdate-' . $run)],
+            'path' => fn (array $f) => '/questions/' . $f['q']['id'],
+            'data' => fn (array $f) => ['title' => 'revised by an enabled switch ' . $run, 'body' => 'revised body'],
+            'effect' => fn (array $f) => (string) $scalar(
+                'SELECT title FROM questions WHERE id = :i',
+                [':i' => $f['q']['id']]
+            ),
+            'untouched' => 'fs-qupdate-' . $run,
+            'achieved' => 'revised by an enabled switch ' . $run,
+            'on_side' => true,
+        ],
     ];
 
     // ---- the off-side run: every gated route, blocked and state-unchanged --------

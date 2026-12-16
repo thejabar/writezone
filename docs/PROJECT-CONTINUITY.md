@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `63241f7` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `3746476` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -170,6 +170,12 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   stay separate operations). `921faae` + casing fix `63241f7` (CI #105; #104 was
   cancelled by concurrency supersession, not a failure). Aggregate 65 suites,
   0 failures.
+- WZ-AZ-10 - T-15: the WSL claim formally withdrawn (decision D-004,
+  docs/DECISIONS.md) - the acceptance criterion's own withdrawal clause; Git Bash
+  + CI are the recorded verified paths; the 12-suite WSL failure set is recorded
+  with its environmental root cause so it is never mistaken for a code regression;
+  the shell-agnostic fix is preserved as an optional improvement. Registers
+  reconciled (implementation register T-15 line RESOLVED). `3746476` (CI #107).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -216,9 +222,10 @@ enforced through CommunityService::canSee(); moderation and reporting are connec
 workflow; notifications are delivered through the existing event infrastructure; search results
 respect visibility and restrictions; 14 of 21 registered feature switches are integrated into
 interfaces; tests pass from a fresh database under Git Bash/Windows PHP and under CI. The
-earlier claim that they also pass under WSL is corrected here: the WSL shell fails 12 suites
-on environment plumbing (empty $_ENV, output flushed before http_response_code), not on code.
-Changes are committed, pushed and CI-verified.
+earlier claim that they also pass under WSL is corrected here and formally withdrawn
+(WZ-AZ-10, D-004): the WSL shell fails 12 suites on environment plumbing (empty $_ENV,
+output flushed before http_response_code), not on code; Git Bash + CI are the verified
+paths. Changes are committed, pushed and CI-verified.
 
 WZ-41 acceptance criteria that are NOT met, with reasons:
 
@@ -234,15 +241,15 @@ WZ-41 acceptance criteria that are NOT met, with reasons:
 Owner decision required on both. Neither is an engineering gap that can be closed by writing
 code: one needs an approved dependency, the other needs an authorised reviewer.
 
-**Then (WZ-AZ execution order, WZ-AZ-09 section 10):** WP-D is done (`921faae` + casing
-fix `63241f7`, CI #105): the consolidated route inventory and the master implementation
-register are canonical at docs/engineering/. Next WZ-AZ-10: T-15 - inspect the original
-WSL finding (12 suites fail on environment plumbing; Git Bash + CI are the verified
-paths) and either make the suites shell-agnostic or formally withdraw the WSL claim.
-Then WZ-AZ-11: R-19 (docs-tree case variants - the WP-D stage hit the trap again and the
-new registers were moved to the lowercase path in `63241f7`); WZ-AZ-12: R-20 (tracked
-vendor); WZ-AZ-13: the 26-domain gap assessment; WZ-AZ-14 onward: dependency-ordered
-module development. Then Creator
+**Then (WZ-AZ execution order, WZ-AZ-09 section 10 / WZ-AZ-10 delivery):** WP-D is done
+(`921faae` + `63241f7`, CI #105) and T-15 is done (D-004: the WSL claim formally
+withdrawn - `3746476`, CI #107; Git Bash + CI are the verified paths). Next WZ-AZ-11:
+R-19 - the docs-tree case-variant reconciliation: the git index tracks both
+docs/Engineering/ and docs/engineering/, the WP-D stage hit the trap again, and the safe
+rename procedure must work across Windows and case-sensitive environments, verified via
+index + filesystem + fresh checkout. Then WZ-AZ-12: R-20 (tracked vendor); WZ-AZ-13: the
+26-domain gap assessment; WZ-AZ-14 onward: dependency-ordered module development.
+Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in
 docs/security/READ-SURFACE-INVENTORY.md and by the SWITCH-STATUS line of

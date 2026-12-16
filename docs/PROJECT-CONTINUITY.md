@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `7e7e35c` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `ac4ee81` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -182,6 +182,14 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   2 descriptive records preserved verbatim); RepositoryCaseIntegrityRegression
   (C1-C6) added and running in CI; aggregate 66 suites, 0 failures; fresh-checkout
   verification from origin on case-sensitive WSL ext4: 7/7. `7e7e35c` (CI #109).
+- WZ-AZ-12 - R-20: vendor untracked under decision D-005 (owner-approved
+  Composer-managed policy). Reproducibility proven FIRST on a clean clone
+  (validate --check-lock; from-scratch locked install; the regeneration exposed 7
+  already-stale tracked generator files; aggregate 66/0; composer audit clean),
+  then 95 index entries removed with the local copy preserved; /vendor/ retained;
+  fresh checkout from origin verified post-commit (0 tracked vendor, composer
+  recreates, aggregate 66/0); CI #111 green. Windows PHP zip extension enabled as an
+  installation-process correction (recorded). `ac4ee81` (CI #111).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -218,8 +226,9 @@ for every enforced switch, and the phpdotenv security bump), WZ-AZ-08 (T-16: the
 QA edit routes implemented + the router fail-closed handler guard + the owner
 decisions recorded), WZ-AZ-09 (WP-D: the consolidated route inventory + the master
 implementation register + the D-003 guardrail addendum), WZ-AZ-10 (T-15: the WSL claim
-formally withdrawn, D-004) and WZ-AZ-11 (R-19: the docs-tree case split permanently
-reconciled at the git index) are committed and CI-verified. Master report and full task register:
+formally withdrawn, D-004), WZ-AZ-11 (R-19: the docs-tree case split permanently
+reconciled at the git index) and WZ-AZ-12 (R-20: vendor untracked under D-005,
+Composer-managed dependency policy) are committed and CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
 
@@ -248,13 +257,14 @@ WZ-41 acceptance criteria that are NOT met, with reasons:
 Owner decision required on both. Neither is an engineering gap that can be closed by writing
 code: one needs an approved dependency, the other needs an authorised reviewer.
 
-**Then (WZ-AZ execution order, WZ-AZ-11 delivery):** R-19 is done (`7e7e35c`, CI #109):
-the git index is reconciled to the canonical lowercase docs/engineering/, the
-RepositoryCaseIntegrityRegression check (C1-C6) runs in CI, and the fresh-checkout
-verification from origin on case-sensitive ext4 passed 7/7. Next WZ-AZ-12: R-20 (the
-tracked vendor/ directory - establish the dependency-management policy and prove the
-replacement process before removing the tracked dependencies; do not delete and hope).
-Then WZ-AZ-13: the complete 26-domain gap assessment; WZ-AZ-14 onward: dependency-ordered
+**Then (WZ-AZ execution order, WZ-AZ-12 delivery):** R-19 is done (`7e7e35c`, CI #109)
+and R-20 is done (`ac4ee81`, CI #111, decision D-005): the git index is reconciled to
+the canonical lowercase docs/engineering/ with the case-integrity check (C1-C6) in CI,
+and vendor/ is untracked under the Composer-managed policy - reproducibility proven on
+a clean clone before removal, fresh checkout verified after, composer audit clean.
+Next WZ-AZ-13: the complete 26-domain product and technical gap assessment (the
+register statuses re-assessed against the delivered evidence; identifiers, names and
+definitions preserved; no status collapsed). Then WZ-AZ-14 onward: dependency-ordered
 module development. Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in

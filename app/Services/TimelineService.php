@@ -33,6 +33,7 @@ final class TimelineService
     public const FOLLOWING = 'following';
     public const DISCOVER = 'discover';
     public const PROFILE = 'profile';
+    public const COMMUNITY = 'community';
 
     private const SELECT = "
         SELECT
@@ -133,6 +134,136 @@ final class TimelineService
             ':user' => $userId,
             ':cursor_id' => $cursor ?? PHP_INT_MAX,
         ], $limit);
+    }
+
+    /**
+     * WZ-AZ-17 / WP-04: the community timeline.
+     *
+     * A community's actual content is its discussions and its questions - the
+     * artefacts a community owns. Writs do not belong to communities (the
+     * community_id lives on discussions and questions), so the timeline does
+     * not invent a writ-to-community relationship: membership never grants
+     * access to a writ, and a writ's visibility is never reinterpreted here
+     * (directive section 4: the two systems stay separate).
+     *
+     * Every row carries its own authoritative visibility predicate - the same
+     * rules DiscussionService::findVisible and the Q&A list queries enforce:
+     * public, or community-visible to an ACTIVE member of that community
+     * (requested/invited/declined/left memberships are not eligible), or
+     * private to its author - plus the not-removed and not-restricted rules.
+     * Authorisation is composed at query level: unauthorised rows are never
+     * retrieved and filtered afterwards, so counts and pages cannot leak them.
+     *
+     * Ordering is deterministic: created_at DESC, then kind, then id. The
+     * cursor is the composite (created_at, kind, id) of the last item, because
+     * ids are only unique within each table - an id-only cursor would collide
+     * across the two sources.
+     *
+     * @param array{0:string,1:string,2:int}|null $cursor [created_at, kind, id]
+     * @return array{items:array<int,array<string,mixed>>,next_cursor:?array{0:string,1:string,2:int}}
+     */
+    public static function community(
+        int $communityId,
+        int $viewerId,
+        int $limit = self::DEFAULT_LIMIT,
+        ?array $cursor = null
+    ): array {
+        $limit = self::boundLimit($limit);
+
+        $sql = '
+            SELECT * FROM (
+                SELECT
+                    \'discussion\' AS kind,
+                    d.id,
+                    d.author_id,
+                    d.title,
+                    d.body,
+                    d.created_at,
+                    u.handle,
+                    u.username
+                FROM discussions d
+                INNER JOIN users u ON u.id = d.author_id
+                WHERE d.community_id = :cid
+                  AND d.status <> \'removed\'
+                  AND NOT EXISTS (
+                      SELECT 1 FROM moderated_subjects ms
+                      WHERE ms.subject_type = \'discussion\' AND ms.subject_id = d.id
+                        AND ms.restricted = 1
+                  )
+                  AND (
+                      d.visibility = \'public\'
+                      OR (d.visibility = \'community\' AND EXISTS (
+                          SELECT 1 FROM community_members m
+                          WHERE m.community_id = d.community_id
+                            AND m.user_id = :viewer
+                            AND m.status = \'active\'))
+                      OR (d.visibility = \'private\' AND d.author_id = :viewer)
+                  )
+                UNION ALL
+                SELECT
+                    \'question\' AS kind,
+                    q.id,
+                    q.author_id,
+                    q.title,
+                    q.body,
+                    q.created_at,
+                    u.handle,
+                    u.username
+                FROM questions q
+                INNER JOIN users u ON u.id = q.author_id
+                WHERE q.community_id = :cid
+                  AND q.status <> \'removed\'
+                  AND NOT EXISTS (
+                      SELECT 1 FROM moderated_subjects ms
+                      WHERE ms.subject_type = \'question\' AND ms.subject_id = q.id
+                        AND ms.restricted = 1
+                  )
+                  AND (
+                      q.visibility = \'public\'
+                      OR (q.visibility = \'community\' AND EXISTS (
+                          SELECT 1 FROM community_members m
+                          WHERE m.community_id = q.community_id
+                            AND m.user_id = :viewer
+                            AND m.status = \'active\'))
+                      OR (q.visibility = \'private\' AND q.author_id = :viewer)
+                  )
+            ) AS feed
+        ';
+
+        $params = [
+            ':cid' => $communityId,
+            ':viewer' => $viewerId,
+        ];
+
+        if ($cursor !== null) {
+            $sql .= ' WHERE (feed.created_at, feed.kind, feed.id) < (:cursor_ts, :cursor_kind, :cursor_id)';
+            $params[':cursor_ts'] = (string) $cursor[0];
+            $params[':cursor_kind'] = (string) $cursor[1];
+            $params[':cursor_id'] = (int) $cursor[2];
+        }
+
+        $sql .= ' ORDER BY feed.created_at DESC, feed.kind DESC, feed.id DESC LIMIT :lim';
+
+        $stmt = Connection::getInstance()->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $items = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $row['id'] = (int) $row['id'];
+            $row['author_id'] = (int) $row['author_id'];
+            $items[] = $row;
+        }
+
+        $last = $items === [] ? null : $items[count($items) - 1];
+        $nextCursor = count($items) === $limit && $last !== null
+            ? [(string) $last['created_at'], (string) $last['kind'], (int) $last['id']]
+            : null;
+
+        return ['items' => $items, 'next_cursor' => $nextCursor];
     }
 
     /**

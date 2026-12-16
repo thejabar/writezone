@@ -25,6 +25,17 @@
     <?= (int) $community['member_count'] ?> members
 </span>
 
+<?php
+// WZ-AZ-17 / WP-04: the community's timeline is the route to its actual
+// content (discussions and questions), now that it is implemented.
+?>
+<p>
+    <a href="/communities/<?= (int) $community['id'] ?>/timeline" aria-label="Community timeline">
+        <i class="fa-solid fa-stream"></i>
+        View the community timeline
+    </a>
+</p>
+
 <hr>
 
 <?php

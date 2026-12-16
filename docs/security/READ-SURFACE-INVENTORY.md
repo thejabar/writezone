@@ -68,6 +68,7 @@ negative assertion is.
 | 31 | Hashtag suggestions (model surface) | writ | `Hashtag::search()` (WZ-AZ-16: the legacy `SearchService` wrapper was retired with the unified search migration; the model method remains and is asserted directly) | published + public | NOT EXISTS on moderated_subjects | ReadSurfaceInventoryRegression R21 |
 | 32 | Bookmark list | writ | `Bookmark::forUser()` | the authoritative writ access policy per viewer: the viewer's own writ in any state, or anyone's published public/unlisted writ | NOT EXISTS on moderated_subjects | ReadSurfaceInventoryRegression R22/R27 |
 | 33 | Writ detail page | writ | `WritController::show` → `Writ::viewableByPublicId()` | the authoritative writ access policy: owner any state; published public/unlisted anyone; restricted hidden from everyone | NOT EXISTS on moderated_subjects inside the policy | ReadSurfaceInventoryRegression R23–R26, R28; HttpJourneyRegression (nonexistent writ 404) |
+| 34 | Community timeline | discussion/question | `TimelineService::community()` (WZ-AZ-17 / WP-04) | each row's own authoritative visibility rule: public, or community-visible to an ACTIVE member of that community, or private to its author; not removed; community access via `canSee()` at the controller | restriction NOT EXISTS per subject type, composed at query level | CommunityTimelineRegression CT-01…CT-16 |
 
 Surfaces 31 and 32 were **found unregistered** during WZ-AZ-02/T-02 and are the reason both leaked:
 an unregistered surface escapes the enforcement discipline this inventory exists to impose. Both are

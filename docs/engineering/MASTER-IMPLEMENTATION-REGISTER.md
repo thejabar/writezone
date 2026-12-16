@@ -59,7 +59,8 @@ register is duplicated.
 | WZ-AZ-13 | `a10bc03` | #113 | complete 26-domain gap assessment + WZ-AZ-14+ work-package register + V→MINIMAL + R-21/R-22 |
 | WZ-AZ-14 (WP-01) | `ae2e020` | #115 | publishing-pipeline reconciliation (T-05, D-006): WritWorkflow authoritative, publisher facade, transactional version history |
 | WZ-AZ-15 (WP-02) | `4840827` | #117 | durable event-bus bridge (T-07): transactional event emission on publish/edit/archive, atomic claim, bounded explicit retry, stale-claim recovery, stats; historical 936 events preserved |
-| WZ-AZ-16 (WP-03) | (this stage) | (this stage) | unified search migration (T-06): UnifiedSearchService authoritative over 7 domains, legacy SearchService retired, viewer-aware access at query level |
+| WZ-AZ-16 (WP-03) | `e06c330` | #119 | unified search migration (T-06): UnifiedSearchService authoritative over 7 domains, legacy SearchService retired, viewer-aware access at query level |
+| WZ-AZ-17 (WP-04) | (this stage) | (this stage) | community timeline implementation: the empty `items` collection replaced by the community's actual discussions/questions under authoritative visibility rules, query-level authorisation, composite cursor pagination |
 | Handovers | `373e9c9`, `11e5a4b`, `6e3378b`, `fb8cbf2`, `506d10e`, `a8ccbba`, `375aa2f`, `ade8919` | #88, #90, #92, #94, #96, #101, #103, #112 | continuity record updates (docs-only) |
 
 ## 3. Technical debt and security findings (pointers, not duplicates)

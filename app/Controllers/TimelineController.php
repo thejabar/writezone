@@ -92,19 +92,29 @@ class TimelineController
             return 'That community is not available to you.';
         }
 
-        // A community timeline is listed once the community has been scoped. The
-        // query that produces it is the same published-and-public, restriction-
-        // enforced query the other timelines use; the community filter and its
-        // membership rule are Stage 4's discussion-surface work, not a new rule
-        // invented here.
+        // WZ-AZ-17 / WP-04: the community's actual content - its discussions and
+        // its questions, each under its own authoritative visibility rule
+        // (public, or community-visible to an active member, or private to its
+        // author), restriction-enforced, composed at query level. Before this
+        // stage the route rendered an empty items collection: the community
+        // filter was recorded as future work, and the timeline showed nothing.
+        // Membership never widens writ visibility, and writ visibility never
+        // widens membership - the two systems stay separate.
+        $page = TimelineService::community(
+            $communityId,
+            (int) Auth::id(),
+            20,
+            $this->communityCursor($request)
+        );
 
         return view(
-            'timelines.index',
+            'timelines.community',
             [
-                'items' => [],
-                'nextCursor' => null,
+                'community' => $community,
+                'items' => $page['items'],
+                'nextCursor' => $page['next_cursor'],
                 'heading' => 'Community timeline',
-                'subheading' => 'Writing shared inside this community.',
+                'subheading' => 'Discussions and questions from this community.',
             ]
         );
     }
@@ -119,5 +129,29 @@ class TimelineController
     {
         $value = $request->input('cursor');
         return $value !== null && $value !== '' ? (int) $value : null;
+    }
+
+    /**
+     * The community timeline's composite cursor: "created_at|kind|id". A
+     * malformed cursor is the first page, never an error - a cursor is a
+     * navigation hint, and the query itself authorises every row.
+     *
+     * @return array{0:string,1:string,2:int}|null
+     */
+    private function communityCursor(Request $request): ?array
+    {
+        $value = (string) $request->input('cursor', '');
+        if ($value === '') {
+            return null;
+        }
+        $parts = explode('|', $value);
+        if (count($parts) !== 3 || $parts[0] === '' || $parts[2] === '') {
+            return null;
+        }
+        $kind = $parts[1];
+        if ($kind !== 'discussion' && $kind !== 'question') {
+            return null;
+        }
+        return [$parts[0], $kind, (int) $parts[2]];
     }
 }

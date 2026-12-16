@@ -148,7 +148,7 @@ standalone discussions live here under E with this note.
 |---|---|---|---|---|---|---|
 | GET | /timeline | TimelineController::index | auth | timelines.personal | gate; discover feed visibility; R8 | ACTIVE |
 | GET | /timeline/following | TimelineController::following | auth | timelines.personal | gate; follows-based visibility; R8; T-suite | ACTIVE |
-| GET | /communities/{id}/timeline | TimelineController::community | auth | timelines.community | gate + community canSee() (service is the single authority); R8 | ACTIVE |
+| GET | /communities/{id}/timeline | TimelineController::community | auth | timelines.community | gate + community canSee() (service is the single authority); R8. **WZ-AZ-17 / WP-04:** now renders the community's actual discussions/questions under the authoritative visibility rules (query-level authorisation, restriction filters, composite cursor `created_at\|kind\|id`); previously an empty items collection | ACTIVE |
 
 ## M — Intelligence layer
 

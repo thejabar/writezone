@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `0727653` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `b380590` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -255,6 +255,21 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   double document; JourneyIntegrationRegression 45/45; the F4 pin caught and
   reverted a moderation-destination overreach (restricted subjects stay
   unlinkable by design); aggregate 72 suites, 0 failures. `0727653` (CI #125).
+- WZ-AZ-20 - WP-13 account lifecycle foundation (A).
+  The recorded WP-13 scope delivered: explicit lifecycle state + audited
+  one-way closure with content preservation (D-008; hard deletion deferred
+  pending confirmed retention/legal requirements); expiring single-use hashed
+  password recovery with an enumeration-identical response and a dedicated
+  rate-limit profile; credentials-epoch session invalidation (value comparison
+  - the suite caught a PHP/MySQL clock disagreement in the first wall-clock
+  design); lifecycle audit; AuthMiddleware enforces closed accounts and stale
+  epochs at the single chokepoint; layout error-flash rendering fixed
+  (pre-existing: error flashes were stored, never shown); admin-wiring deferred
+  to WP-10 (D-009). AccountLifecycleRegression 35/35; the first aggregate run
+  (7c17d7ce6dad, 71/2) caught two real defects, both fixed without weakening
+  anything (epoch stamp moved out of the DB-free core login into the App layer;
+  DDL-01 pin moved under its own coverage claim); aggregate 73 suites,
+  0 failures (feea5be24e44). `b380590` (CI #127).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -299,8 +314,9 @@ publishing pipeline reconciled on WritWorkflow, D-006) and WZ-AZ-15 (WP-02: the
 durable event-bus bridge, D-007) and WZ-AZ-16 (WP-03: the unified search
 migration - UnifiedSearchService authoritative, legacy service retired) and
 WZ-AZ-17 (WP-04: the community timeline renders actual authorised content) and
-WZ-AZ-18 (WP-05: the durable event reader) and WZ-AZ-19 (the full 26-domain
-reconciliation + WP-06 journey integration) are committed and CI-verified. Master report and full task register:
+WZ-AZ-18 (WP-05: the durable event reader), WZ-AZ-19 (the full 26-domain
+reconciliation + WP-06 journey integration) and WZ-AZ-20 (WP-13: the account
+lifecycle foundation) are committed and CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
 
@@ -357,10 +373,15 @@ WZ-AZ-19 is done (`0727653`, CI #125): the 26-domain reconciliation identified
 15 unnumbered requirement clusters and the journey integration joined the
 platform's broken seams (post-auth landing, report forms, notification
 destinations, dead-end routes, moderation links, rendering consistency).
-Next WZ-AZ-20: WP-13 - account lifecycle + password recovery (A): deletion with
-retention policy, recovery flow, admin-wiring decision; gates G/E/X integrity.
-Then WP-07 (taxonomy), WP-08 (topic search), WP-09 (creator drafts), T-09/T-12
-(bookmarks + library), per the reconciliation's dependency-ordered sequence.
+WZ-AZ-20 is done (`b380590`, CI #127): WP-13 account lifecycle foundation -
+explicit state + audited one-way closure with content preservation (D-008),
+expiring single-use hashed recovery, credentials-epoch session invalidation,
+lifecycle audit, chokepoint enforcement; admin-wiring deferred to WP-10 (D-009).
+Next WZ-AZ-21: the owner directive's PART 10 - reconcile the dependency graph
+again and prepare the next five dependency-ready work packages from the complete
+26-domain register (not the old candidate list), then execute in the
+reconciliation's order: WP-07 (taxonomy), WP-08 (topic search), WP-09 (creator
+drafts), T-09/T-12 (bookmarks + library).
 Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in

@@ -1,0 +1,133 @@
+# WriteZone Master Implementation Register
+
+**Canonical traceability register** (WZ-AZ-09 / WP-D). The relationship it carries:
+
+> Task → A–Z Domain → Module → Submodule → Feature Switch → Route/API → Controller → Service →
+> Model → Database → Test → CI → Review → Acceptance.
+
+Baseline: `feature/wz38-knowledge-network` @ `375aa2f` (CI #103 success), 2026-12-16.
+
+**Status vocabulary** (never collapsed): REPORTED · IMPLEMENTED · TESTED · CI VERIFIED ·
+REVIEWED · ACCEPTED · COMPLETE · BLOCKED · NOT STARTED. **CI VERIFIED never implies REVIEWED or
+ACCEPTED.** Independent review remains unavailable (0 reviews on all six PRs; the verified
+reviewer is not a collaborator), so no entry below carries REVIEWED or ACCEPTED unless an
+accepting authority exists — currently none does, and none is fabricated.
+
+This register is the mapping and status index. The detail lives in the authoritative record for
+each subject (the cross-register map is at the end); nothing here duplicates a register, and no
+register is duplicated.
+
+---
+
+## 1. Task register traceability (T-01 … T-16)
+
+| Task | Domain(s) | Module / submodule | Switch(es) | Key routes | Services / models | Database | Tests | CI | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| T-01 writ-detail visibility | C Publishing, X Security | Writs / detail + secondary surfaces | publishing (indirect); T-01 policy is switch-independent | `/writs/{id}`, bookmark/comment/reaction/related paths | `Writ::viewable*` (authoritative policy), controllers | writs, moderated_subjects | R23–R28, E-suite, EX2/EX3 | `eb89208` #95 | **CI VERIFIED** (HIGH finding closed on evidence; not REVIEWED/ACCEPTED) |
+| T-02 hashtag + bookmark filters | J Search, C Publishing | Search / hashtag suggestions; Library / bookmark list | search (context) | `/search`, `/bookmarks` | `Hashtag::search`, `Bookmark::forUser` | writs, bookmarks, moderated_subjects | R21, R22, R27 | `fb8d5df` #93 | **CI VERIFIED** |
+| T-03/T-04 switch gating | all module domains | per-module controllers | 15 enforced switches | all gated routes | FeatureGate::require at controller/service entry | feature_switch_state | E1–E32, EX1–EX3, F/G/K suites | `3b49de5` #91 | **CI VERIFIED** |
+| T-05 publishing pipeline reconciliation | C Publishing | Writs / edit pipeline | publishing | `/writs/{id}/update` | WritWorkflow vs WritPublisher (two paths) | writs, writ_versions | VS/PW suites pass; the reconciliation itself is open | — | **NOT STARTED — decision required** (which pipeline is authoritative) |
+| T-06 legacy search retirement | J Search | Search / legacy path | search | `/search` | SearchService (legacy) vs UnifiedSearchService | writs, users, discussions, questions | R4/R5/R19/R21 (legacy path filtered + inventoried) | done via WZ-AZ-05/07 | **PARTIAL** — inventory complete (route inventory F3, surfaces 3/31/32); migration to the unified service is a behaviour change, scoped deliberately, not yet done |
+| T-07 event bus bridge | W Workflow, N Notifications | Events / durable emission | — | — | in-memory EventDispatcher vs domain_events | domain_events | WZ-AZ audit finding (two unbeged buses) | — | **NOT STARTED — decision required** |
+| T-08 register summary reconciliation | governance | A–Z register | — | — | — | — | AZRegisterReconciliationRegression (AZ-1..AZ-9) | `dc0c651` #89 | **CI VERIFIED** |
+| T-09 bookmark delete/unbookmark | C Publishing (Library) | Library / bookmarks | — (no switch; W-4) | `POST /bookmarks/{id}` (exists); no delete route | Bookmark model | bookmarks | none yet (feature absent) | — | **NOT STARTED** |
+| T-10 Creator OS workspace | L Creator OS | Creator OS | creator_os.enabled (registered, no interface) | none | none | none | G10 names it no-interface | — | **NOT STARTED — product task** |
+| T-11 topic taxonomy | I Knowledge Graph, H Content Graph | Taxonomy | — | none | HashtagService (existing tag extraction — do not duplicate) | knowledge_edges, questions.topic | — | — | **NOT STARTED — decision (avoid a duplicate tag engine)** |
+| T-12 personal knowledge library | C Publishing (Library) | Library | — | `/bookmarks` (exists) | Bookmark | bookmarks | — | — | **NOT STARTED — depends on T-02 (done)** |
+| T-13 analytics surface | S Analytics | Analytics | creator_analytics / intelligence (registered, no interface) | none | domain_events (durable event log exists; no reader) | domain_events | — | — | **NOT STARTED** |
+| T-14 durable job runner | W Workflow | Queue | — | none | config/queue.php is 0 bytes | — | — | — | **NOT STARTED — decision** |
+| T-15 shell-agnostic suites | X Security (env quality) | Test infrastructure | — | — | — | — | aggregate under WSL fails 12 suites on environment plumbing | — | **NOT STARTED — WZ-AZ-10** (fix suites or formally withdraw the WSL claim) |
+| T-16 dangling QA routes | F Q&A | Q&A / edit | qa.enabled | `/questions/{id}/edit`, `POST /questions/{id}` | `QaService::update`, `QaController::editForm/update`, router guard | questions | Q13–Q17, Q1–Q8 (HTTP), G1–G6, E33/E34 | `75431a4` #102 | **CI VERIFIED** |
+
+## 2. WZ-AZ stage commits (programme history, preserved)
+
+| Stage | Commit(s) | CI | Content |
+|---|---|---|---|
+| WZ-AZ-01 | `e90413d` | #86 | manifest reconciliation + TestManifestCoverageRegression |
+| WZ-AZ-02 | `886c026` | #87 | QaService::unanswered + UnifiedSearchService::hashtags restriction fixes (R19/R20) |
+| WZ-AZ-03 (T-08) | `dc0c651` | #89 | A–Z register summary reconciled + pinned |
+| WZ-AZ-04 (T-03/04) | `3b49de5` | #91 | 25 gated actions + enforcement suite (E1–E25, EX1–EX3) |
+| WZ-AZ-05 (T-02) | `fb8d5df` | #93 | legacy hashtag + bookmark filters (R21/R22), surfaces 31/32 |
+| WZ-AZ-06 (T-01) | `eb89208` | #95 | authoritative writ access policy, six surfaces (R23–R28) |
+| WZ-AZ-07 (WP-C) | `7d87917`, `ae8f045`, `feb5d3c`, `6c62eb3` | #99, #100 (#97/#98 failed on external dependency-audit drift, superseded) | switch reconciliation register, derive gate + K19, E26–E32, casing fix, phpdotenv security bump, debt register R-19/R-20 |
+| WZ-AZ-08 (T-16) | `75431a4` | #102 | QA edit routes implemented + router fail-closed guard + decisions D-001/D-002/D-003 |
+| Handovers | `373e9c9`, `11e5a4b`, `6e3378b`, `fb8cbf2`, `506d10e`, `a8ccbba`, `375aa2f` | #88, #90, #92, #94, #96, #101, #103 | continuity record updates (docs-only) |
+
+## 3. Technical debt and security findings (pointers, not duplicates)
+
+- **Technical debt:** `docs/Engineering/TECHNICAL-DEBT-AND-RISK-REGISTER.md` (R-01…R-20) is
+  canonical. R-19 (docs-tree case variants) and R-20 (tracked vendor) are scheduled as WZ-AZ-11
+  and WZ-AZ-12.
+- **Security findings:** the master gap-audit report §7/§13 carries the register. Closed on
+  evidence: writ-detail HIGH (T-01), hashtag/bookmark leaks (T-02), view-only switches + ungated
+  writes (T-03/04), dangling-route 500 (T-16). **Open:** R13D-07 (HIGH — owner exposure-window
+  review; CI green is not closure; no self-approval); notification-creation gating at the
+  dispatcher layer (recorded, delivery-policy decision).
+
+## 4. Owner decisions (canonical log: `docs/DECISIONS.md`)
+
+- **D-001** (2026-12-16): fourteen assessment dimensions are the standard; the thirteen reference
+  is formally superseded.
+- **D-002** (2026-12-16): unlisted = link-accessible, listed nowhere; authorisation, restriction
+  and visibility still enforced; bookmarks/notifications never grant access; media must comply
+  when built.
+- **D-003** (2026-12-16): T-16 implement-vs-retire — implemented, with the owner's architectural
+  guardrail recorded as an addendum: moderator restoration and ordinary author editing remain
+  separate operations; no author route around the restricted-content policy (asserted by Q17 and
+  the editForm 404).
+- **Standing owner decisions (unchanged):** R13D-07 review; independent reviewer; browser
+  dependency; Domain Q (WZ-CORP); `wz_test_rmigprobe2` ownership; T-05/T-07 pipeline and event
+  decisions.
+
+## 5. A–Z domain representation (all 26; the register is authoritative for status)
+
+The canonical maturity record is `docs/A-Z-COMPLETENESS-REGISTER.md` (pinned by
+AZRegisterReconciliationRegression). Snapshot at this baseline — **0 COMPLETE, 0 ACCEPTED,
+0 REVIEWED**:
+
+- **CI VERIFIED (6):** F Q&A, I Knowledge Graph, J Search & discovery, K Feeds & recommendation,
+  N Notifications, O Trust & moderation.
+- **PARTIAL (16):** A Identity & access, B Profiles, C Publishing & Writs, D Discussion,
+  E Communities, G Social Graph, H Content Graph, L Creator OS, M Intelligence layer,
+  R Administration, T APIs & integrations, U UX & accessibility, W Workflow & automation,
+  X Security & privacy, Y Reliability & infra, Z Extensibility.
+- **NOT STARTED (3):** P Reputation, S Analytics, V Multilingual.
+- **BLOCKED (1):** Q Organisation / WZ-CORP (owner decision).
+
+**Domains without an implementation task (recorded gap):** P (Reputation) and V (Multilingual)
+have no T-task; tasks for them are created in the module completion programme (WZ-AZ-14 onward),
+with abuse-resistance design first for P (register's own next-action note) and framework
+selection first for V. S (Analytics) is covered by T-13.
+
+## 6. Cross-register consistency map (one authoritative record per subject)
+
+| Subject | Authoritative record |
+|---|---|
+| A–Z domain identities, definitions, maturity | `docs/A-Z-COMPLETENESS-REGISTER.md` |
+| Task traceability and stage history | this register |
+| Feature switches (definitions, enforcement, tests) | `docs/engineering/FEATURE-SWITCH-RECONCILIATION.md` |
+| Routes and APIs | `docs/engineering/ROUTE-INVENTORY.md` |
+| Read surfaces and their enforcement | `docs/security/READ-SURFACE-INVENTORY.md` |
+| Security findings | master gap-audit report §7/§13 + debt register R-xx |
+| Integration and acceptance evidence | `WZ-MASTER-AZ-COMPLETION-REPORT.md` (audit side) + this register's status column |
+| Technical debt | `docs/Engineering/TECHNICAL-DEBT-AND-RISK-REGISTER.md` |
+| Architecture decisions | `docs/Decisions/` (ADR-001…ADR-009) |
+| Product/technical decisions | `docs/DECISIONS.md` (D-001…D-003) |
+| Test manifest and CI evidence | `scripts/test/run.sh` + GitHub Actions + master completion report §10/§11 |
+| Module inventory (historical) | `docs/engineering/REPOSITORY-AND-MODULE-INVENTORY.md` (WZP era; current assessment: master gap-audit §5) |
+| Continuity and handover | `docs/PROJECT-CONTINUITY.md` |
+
+## 7. Unmapped and unresolved items (explicit)
+
+1. Six registered switches with no interface (creator_os, creator_analytics, intelligence,
+   recommendations, integrations, mobile_api) — blocked on the module completion programme;
+   `intelligence.enabled` additionally carries the capability-level finding in the route
+   inventory F7 (remediation deferred with reason, not a live bypass).
+2. T-05, T-07, T-11, T-14 await owner/technical decisions (recorded above; independent work
+   continues around them).
+3. P and V have no implementation tasks yet (section 5).
+4. W-4: comments, bookmarks and comment votes have no feature switch (governance decision, not
+   actioned unilaterally).
+5. R13D-07 remains HIGH — OPEN pending owner exposure-window review and independent assurance.
+6. Independent review: unavailable for every entry in this register; no entry is REVIEWED or
+   ACCEPTED, and none may be labelled otherwise without an authorised reviewer.

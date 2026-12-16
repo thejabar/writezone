@@ -107,8 +107,18 @@ Decisions are never invented, and owner authority is cited only where it exists.
    failure paths), RouterFailClosedRegression G1–G6 (guard properties), enforcement E33/E34
    (switch-off half). The qa.enabled route-integration assessment moves from PARTIAL to PASS.
 7. **Required implementation.** As delivered in the WZ-AZ-08 stage.
-8. **Verification evidence.** The four suites above, all green standalone; the isolated
-   aggregate; CI for the stage commits. This record is completed when those are confirmed.
+8. **Verification evidence.** The four suites above, all green standalone (QaEngine 17/17,
+   QaEditRoute 12/12, RouterFailClosed 7/7, enforcement 80/80); isolated aggregate 65 suites,
+   0 failures (run `aed4a64296a8`); stage commit `75431a4`, CI #102 success.
+
+**Addendum (owner, 2026-12-16, WZ-AZ-09 preamble):** one architectural detail remains protected —
+**moderator restoration and ordinary author editing are separate operations.** Do not accidentally
+give authors a route around the restricted-content policy. This is enforced today and asserted:
+`QaService::update` resolves through `findVisible`, which returns null for a restricted question
+(R11's convention), so an author's edit of a restricted question is refused (Q17); the edit form
+answers the privacy-preserving 404 for anything that is not the author's open question (Q2/Q3).
+The remediation path for restricted content is a moderator's audited restore — never an author
+edit, and never a switch or ownership bypass.
 
 ---
 

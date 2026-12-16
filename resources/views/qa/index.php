@@ -4,6 +4,11 @@
 
 <div class="mb-3">
     <a class="btn" href="/questions/create">Ask a question</a>
+    <?php
+    // WZ-AZ-19 / WP-06: the unanswered surface existed as a route but nothing
+    // linked to it; it is the Q&A module's participation entry point.
+    ?>
+    <a class="btn" href="/questions/unanswered">Unanswered questions</a>
 </div>
 
 <?php if (empty($questions)): ?>

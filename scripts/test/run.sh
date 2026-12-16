@@ -173,6 +173,7 @@ run_test "Event Bridge" tests/EventBridgeRegression.php
 run_test "Search Migration" tests/SearchMigrationRegression.php
 run_test "Community Timeline" tests/CommunityTimelineRegression.php
 run_test "Event Reader" tests/EventReaderRegression.php
+run_test "Journey Integration" tests/JourneyIntegrationRegression.php
     run_test "Notification HTTP Semantics" tests/NotificationHttpSemanticsRegression.php
     run_test "Controller Integration" tests/ControllerIntegrationRegression.php
     run_test "RBAC Foundation" tests/RbacFoundationRegression.php

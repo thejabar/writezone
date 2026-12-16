@@ -6,6 +6,18 @@
     <?= htmlspecialchars((string) $subheading) ?>
 </p>
 
+<?php
+// WZ-AZ-19 / WP-06: the Discover/Following switcher. Both routes were behind
+// the same switch; neither linked to the other.
+if (! empty($switchTo['href'])):
+    ?>
+    <p>
+        <a href="<?= htmlspecialchars((string) $switchTo['href']) ?>" aria-label="<?= htmlspecialchars((string) $switchTo['label']) ?>">
+            <?= htmlspecialchars((string) $switchTo['label']) ?>
+        </a>
+    </p>
+<?php endif; ?>
+
 <?php if (empty($items)): ?>
 
     <div class="card">
@@ -35,7 +47,12 @@
             </div>
 
             <div class="writ-content">
-                <?= nl2br(htmlspecialchars((string) $item['content'])) ?>
+                <?php
+                // WZ-AZ-19 / WP-06: mentions and hashtags render as links here
+                // exactly as they do on the writ, profile, search and bookmark
+                // surfaces - one rendering path, not two.
+                ?>
+                <?= \App\Services\MentionService::render((string) $item['content']) ?>
             </div>
 
             <div class="writ-meta">

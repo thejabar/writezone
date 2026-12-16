@@ -10,6 +10,21 @@
 ) ?>
 </p>
 <?php require BASE_PATH . '/resources/views/partials/reactions.php'; ?>
+<?php
+// WZ-AZ-19 / WP-06: the related-content surface existed as a route and view
+// but nothing linked to it. The link is gated by the same switch the route
+// enforces, so the entry and the refusal cannot drift apart.
+if (\App\Services\FeatureSwitches::enabled('knowledge_graph.enabled')):
+    ?>
+    <p>
+        <a href="/writs/<?= htmlspecialchars(
+            $writ->public_id
+        ) ?>/related" aria-label="Related content">
+            <i class="fa-solid fa-diagram-project"></i>
+            Related content
+        </a>
+    </p>
+<?php endif; ?>
 <?php require BASE_PATH . '/resources/views/partials/report-form.php'; ?>
 <hr>
 <?php if (

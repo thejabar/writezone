@@ -56,6 +56,11 @@ final class Navigation
         $entries[] = ['label' => 'Discussions', 'href' => '/discussions', 'icon' => 'fa-comments', 'switch' => 'discussions.enabled'];
         $entries[] = ['label' => 'Questions', 'href' => '/questions', 'icon' => 'fa-circle-question', 'switch' => 'qa.enabled'];
         $entries[] = ['label' => 'Timeline', 'href' => '/timeline', 'icon' => 'fa-timeline', 'switch' => 'timelines.personal'];
+        // WZ-AZ-19 / WP-06: the bookmark list was a dead-end route - saving a
+        // writ offered no way to the saved list. No switch governs bookmarks
+        // (the W-4 governance gap is recorded), so the entry carries none; the
+        // route's own auth middleware is the gate, as before.
+        $entries[] = ['label' => 'Bookmarks', 'href' => '/bookmarks', 'icon' => 'fa-bookmark', 'switch' => null];
 
         if (FeatureSwitches::enabled('notifications.enabled')) {
             $entries[] = ['label' => 'Notifications', 'href' => '/notifications', 'icon' => 'fa-bell', 'switch' => 'notifications.enabled'];

@@ -41,6 +41,10 @@ class TimelineController
                 'nextCursor' => $page['next_cursor'],
                 'heading' => 'Discover',
                 'subheading' => 'Published writing from across WriteZone.',
+                // WZ-AZ-19 / WP-06: the following timeline was a dead-end
+                // route - nothing linked to it. The switcher makes both
+                // reachable from either.
+                'switchTo' => ['href' => '/timeline/following', 'label' => 'Your timeline'],
             ]
         );
     }
@@ -68,6 +72,7 @@ class TimelineController
                 'nextCursor' => $page['next_cursor'],
                 'heading' => 'Your timeline',
                 'subheading' => 'Published writing from the people you follow.',
+                'switchTo' => ['href' => '/timeline', 'label' => 'Discover'],
             ]
         );
     }

@@ -36,6 +36,35 @@
     </a>
 </p>
 
+<?php
+// WZ-AZ-19 / WP-06: the community's discussion and question surfaces (lists +
+// creation) existed as routes but the community page linked to none of them.
+// Signed-in members only, and each entry carries the switch its route enforces,
+// so navigation and refusal cannot drift apart.
+if (\Core\Authentication\Auth::check()):
+    if (\App\Services\FeatureSwitches::enabled('discussions.enabled')):
+        ?>
+        <p>
+            <a href="/communities/<?= (int) $community['id'] ?>/discussions" aria-label="Community discussions">
+                <i class="fa-solid fa-comments"></i>
+                Discussions
+            </a>
+            &middot;
+            <a href="/communities/<?= (int) $community['id'] ?>/discussions/create">Start a discussion</a>
+        </p>
+    <?php endif; ?>
+    <?php if (\App\Services\FeatureSwitches::enabled('qa.enabled')): ?>
+        <p>
+            <a href="/communities/<?= (int) $community['id'] ?>/questions" aria-label="Community questions">
+                <i class="fa-solid fa-circle-question"></i>
+                Questions
+            </a>
+            &middot;
+            <a href="/communities/<?= (int) $community['id'] ?>/questions/create">Ask a question</a>
+        </p>
+    <?php endif; ?>
+<?php endif; ?>
+
 <hr>
 
 <?php

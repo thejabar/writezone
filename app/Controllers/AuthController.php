@@ -32,7 +32,12 @@ class AuthController
 
         Auth::login((int) $user->id);
         flash('success', 'Welcome back!');
-        Response::redirect('/dashboard');
+        // WZ-AZ-19 / WP-06: the post-authentication landing is the product's
+        // core, not an administrative surface. The dashboard is admin-gated:
+        // landing every sign-in there made the journey dead-end (503 whenever
+        // admin.enabled is off, a stub welcome page whenever it is on). The
+        // dashboard stays reachable from navigation for those who administer.
+        Response::redirect('/');
 
         return '';
     }
@@ -90,7 +95,9 @@ class AuthController
 
         Auth::login((int) $id);
         flash('success', 'Account created successfully.');
-        Response::redirect('/dashboard');
+        // WZ-AZ-19 / WP-06: same correction as login - a new account lands on
+        // the product's core, not on an admin-gated stub.
+        Response::redirect('/');
 
         return '';
     }

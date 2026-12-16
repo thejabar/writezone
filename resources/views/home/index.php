@@ -33,8 +33,13 @@
         </div>
 
         <div class="writ-content">
-            <?= nl2br(
-                htmlspecialchars($item->content)
+            <?php
+            // WZ-AZ-19 / WP-06: mentions and hashtags render as links here
+            // exactly as they do on the writ, profile, search and timeline
+            // surfaces - one rendering path, not two.
+            ?>
+            <?= \App\Services\MentionService::render(
+                (string) $item->content
             ) ?>
         </div>
 

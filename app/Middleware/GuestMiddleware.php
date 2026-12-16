@@ -11,7 +11,10 @@ class GuestMiddleware
         callable $next
     ): mixed {
         if (Auth::check()) {
-            Response::redirect('/dashboard');
+            // WZ-AZ-19 / WP-06: a signed-in visitor of a guest-only route goes
+            // to the product's core, not to an admin-gated surface (the same
+            // correction as the post-authentication landing).
+            Response::redirect('/');
         }
         return $next($request);
     }

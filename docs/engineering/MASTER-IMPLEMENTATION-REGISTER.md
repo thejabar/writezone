@@ -61,7 +61,8 @@ register is duplicated.
 | WZ-AZ-15 (WP-02) | `4840827` | #117 | durable event-bus bridge (T-07): transactional event emission on publish/edit/archive, atomic claim, bounded explicit retry, stale-claim recovery, stats; historical 936 events preserved |
 | WZ-AZ-16 (WP-03) | `e06c330` | #119 | unified search migration (T-06): UnifiedSearchService authoritative over 7 domains, legacy SearchService retired, viewer-aware access at query level |
 | WZ-AZ-17 (WP-04) | `2deb497` | #121 | community timeline implementation: the empty `items` collection replaced by the community's actual discussions/questions under authoritative visibility rules, query-level authorisation, composite cursor pagination |
-| WZ-AZ-18 (WP-05) | (this stage) | (this stage) | durable event reader: explicit event-to-consumer mapping pinned against the vocabulary, payload contract validation, notification-creation gating closed, read-only operational status CLI |
+| WZ-AZ-18 (WP-05) | `a2a0b9b` | #123 | durable event reader: explicit event-to-consumer mapping pinned against the vocabulary, payload contract validation, notification-creation gating closed, read-only operational status CLI |
+| WZ-AZ-19 (reconciliation + WP-06) | (this stage) | (this stage) | full 26-domain reconciliation (15 unnumbered requirement clusters identified; dependency-ordered backlog) + journey integration: post-auth landing, report forms, notification destinations, dead-end routes, moderation queue links, mention-rendering consistency; JourneyIntegrationRegression 45/45 |
 | Handovers | `373e9c9`, `11e5a4b`, `6e3378b`, `fb8cbf2`, `506d10e`, `a8ccbba`, `375aa2f`, `ade8919` | #88, #90, #92, #94, #96, #101, #103, #112 | continuity record updates (docs-only) |
 
 ## 3. Technical debt and security findings (pointers, not duplicates)

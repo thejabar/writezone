@@ -14,6 +14,24 @@
                 #<?= (int) $item['subject_id'] ?>
                 &middot; <?= (int) $item['report_count'] ?> open
                 <?= $item['restricted'] ? ' &middot; currently restricted' : '' ?>
+                <?php
+                // WZ-AZ-19 / WP-06: moderators review content they cannot
+                // navigate to. The subject resolves through the same closed
+                // registry the notification destinations use; an unresolvable
+                // subject stays plain text, never a fabricated link. The
+                // destination page re-checks access on its own route - this
+                // link navigates, it never grants.
+                $wzSubjectUrl = \App\Services\NotificationLinks::subjectUrl(
+                    (string) $item['subject_type'],
+                    (int) $item['subject_id']
+                );
+                if ($wzSubjectUrl !== null):
+                    ?>
+                    &middot;
+                    <a href="<?= htmlspecialchars($wzSubjectUrl) ?>" aria-label="View the reported <?= htmlspecialchars((string) $item['subject_type']) ?>">
+                        View content
+                    </a>
+                <?php endif; ?>
             </div>
 
             <?php foreach ($item['reports'] as $report): ?>

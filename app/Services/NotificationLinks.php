@@ -42,20 +42,81 @@ final class NotificationLinks
             case 'comment_created':
                 return self::writUrl($referenceId);
             case 'reply_created':
-                return self::pending('reply', $referenceType, $referenceId);
-            case 'mention_created':
-            case 'mention_reply':
+                // The reference is the parent comment the reply answers (the
+                // producer's unit of work); the destination is the writ the
+                // comment lives on - comments have no page of their own.
+                return self::commentWritUrl($referenceId);
             case 'mention_writ':
+                return self::writUrl($referenceId);
             case 'mention_comment':
-                return self::pending('mention', $referenceType, $referenceId);
+            case 'mention_reply':
+                // A mention of a comment or of a comment-reply: the reference
+                // is the comment id, and the destination is its writ.
+                return self::commentWritUrl($referenceId);
+            case 'mention_created':
+                // The generic mention resolves through its reference type.
+                return match ($referenceType) {
+                    'writ' => self::writUrl($referenceId),
+                    'comment' => self::commentWritUrl($referenceId),
+                    default => null,
+                };
             case 'discussion_created':
-                return self::pending('discussion', $referenceType, $referenceId);
+                return self::discussionUrl($referenceId);
             case 'question_asked':
             case 'answer_submitted':
             case 'answer_accepted':
-                return self::pending('question', $referenceType, $referenceId);
+                return self::questionUrl($referenceId);
             case 'moderation_action':
+            case 'content_removed':
+                // Both stay null on purpose. moderation_action's destination
+                // depends on the action taken: restricted content is hidden
+                // from everyone, author included (T-01), so a fixed link
+                // would be a dead end, and resolving per-action belongs with
+                // the notification fan-out work. The moderation journey's
+                // navigation fix is the queue's "View content" link
+                // (subjectUrl below), which JI-11 proves. content_removed's
+                // subject is gone by definition. A link that 404s is worse
+                // than an entry that is plainly not navigable.
                 return null;
+            case 'writ_updated':
+            case 'writ_archived':
+                // Lifecycle notifications resolve their writ through the
+                // closed registry; when their producers arrive (fan-out), the
+                // destination is the writ's page, which re-checks access.
+                return self::subjectUrl($referenceType, $referenceId);
+            case 'community_joined':
+                return self::communityUrl($referenceId);
+            default:
+                return null;
+        }
+    }
+
+    /**
+     * WZ-AZ-19 / WP-06: where a content subject lives, for surfaces that show
+     * subjects rather than notifications (the moderation queue). Resolves
+     * through the closed subject registry; an answer resolves to its question,
+     * because answers have no page of their own. An unknown or missing subject
+     * resolves to null - never a fabricated URL.
+     */
+    public static function subjectUrl(string $subjectType, int $subjectId): ?string
+    {
+        if ($subjectId <= 0) {
+            return null;
+        }
+        switch ($subjectType) {
+            case 'writ':
+                return self::writUrl($subjectId);
+            case 'discussion':
+                return self::discussionUrl($subjectId);
+            case 'question':
+                return self::questionUrl($subjectId);
+            case 'answer':
+                $stmt = \Core\Database\Connection::getInstance()->prepare(
+                    'SELECT question_id FROM answers WHERE id = :id LIMIT 1'
+                );
+                $stmt->execute([':id' => $subjectId]);
+                $questionId = $stmt->fetchColumn();
+                return is_numeric($questionId) ? self::questionUrl((int) $questionId) : null;
             default:
                 return null;
         }
@@ -83,6 +144,12 @@ final class NotificationLinks
             'comment_created' => '@%s commented on your writ.',
             'writ_bookmarked' => '@%s bookmarked your writ.',
             'moderation_action' => 'A moderator acted on your content.',
+            // WZ-AZ-19 / WP-06: the mention types the producers actually emit
+            // (MentionService) had no templates and rendered the generic
+            // fallback; they now say what happened and where.
+            'mention_writ' => '@%s mentioned you in a writ.',
+            'mention_comment' => '@%s mentioned you in a comment.',
+            'mention_reply' => '@%s mentioned you in a reply.',
         ];
 
         $template = $messages[$type] ?? 'You have a new notification.';
@@ -123,15 +190,40 @@ final class NotificationLinks
         return is_string($handle) && $handle !== '' ? '/@' . $handle : null;
     }
 
-    /**
-     * A destination whose route does not exist yet in the application.
-     *
-     * Returning null rather than a fabricated URL is deliberate: a link that
-     * 404s is worse than an entry that is plainly not yet navigable, and the
-     * routes arrive with the Stage 4-6 interfaces.
-     */
-    private static function pending(string $kind, string $referenceType, int $referenceId): ?string
+    private static function discussionUrl(int $discussionId): ?string
     {
-        return null;
+        $stmt = \Core\Database\Connection::getInstance()->prepare(
+            'SELECT id FROM discussions WHERE id = :id LIMIT 1'
+        );
+        $stmt->execute([':id' => $discussionId]);
+        return $stmt->fetchColumn() !== false ? '/discussions/' . $discussionId : null;
+    }
+
+    private static function questionUrl(int $questionId): ?string
+    {
+        $stmt = \Core\Database\Connection::getInstance()->prepare(
+            'SELECT id FROM questions WHERE id = :id LIMIT 1'
+        );
+        $stmt->execute([':id' => $questionId]);
+        return $stmt->fetchColumn() !== false ? '/questions/' . $questionId : null;
+    }
+
+    private static function communityUrl(int $communityId): ?string
+    {
+        $stmt = \Core\Database\Connection::getInstance()->prepare(
+            'SELECT id FROM communities WHERE id = :id LIMIT 1'
+        );
+        $stmt->execute([':id' => $communityId]);
+        return $stmt->fetchColumn() !== false ? '/communities/' . $communityId : null;
+    }
+
+    private static function commentWritUrl(int $commentId): ?string
+    {
+        $stmt = \Core\Database\Connection::getInstance()->prepare(
+            'SELECT writ_id FROM comments WHERE id = :id LIMIT 1'
+        );
+        $stmt->execute([':id' => $commentId]);
+        $writId = $stmt->fetchColumn();
+        return is_numeric($writId) ? self::writUrl((int) $writId) : null;
     }
 }

@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `a10bc03` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `ae2e020` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -200,6 +200,13 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   repo-wide); dependency map, journey audit and the WP-01..WP-19 backlog delivered.
   First WZ-AZ-14 package: WP-01 (publishing-pipeline reconciliation, T-05).
   `a10bc03` (CI #113).
+- WZ-AZ-14 - WP-01: the publishing pipeline is reconciled (T-05, decision
+  D-006 approved): WritWorkflow is the single authoritative path; WritPublisher
+  is a compatibility facade (legacy contract + mention notification preserved);
+  every live web edit records an immutable version transactionally - rollback
+  under a failed version record asserted by fault injection;
+  PublishingPipelineRegression 39/39; existing publishing suites green on the
+  new implementation; aggregate 67 suites, 0 failures. `ae2e020` (CI #115).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -238,8 +245,10 @@ decisions recorded), WZ-AZ-09 (WP-D: the consolidated route inventory + the mast
 implementation register + the D-003 guardrail addendum), WZ-AZ-10 (T-15: the WSL claim
 formally withdrawn, D-004), WZ-AZ-11 (R-19: the docs-tree case split permanently
 reconciled at the git index), WZ-AZ-12 (R-20: vendor untracked under D-005,
-Composer-managed dependency policy) and WZ-AZ-13 (the complete 26-domain gap
-assessment + the WP-01..WP-19 development backlog) are committed and CI-verified. Master report and full task register:
+Composer-managed dependency policy), WZ-AZ-13 (the complete 26-domain gap
+assessment + the WP-01..WP-19 development backlog) and WZ-AZ-14 (WP-01: the
+publishing pipeline reconciled on WritWorkflow, D-006) are committed and
+CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
 
@@ -273,14 +282,16 @@ and R-20 is done (`ac4ee81`, CI #111, decision D-005): the git index is reconcil
 the canonical lowercase docs/engineering/ with the case-integrity check (C1-C6) in CI,
 and vendor/ is untracked under the Composer-managed policy - reproducibility proven on
 a clean clone before removal, fresh checkout verified after, composer audit clean.
-WZ-AZ-13 is done (`a10bc03`, CI #113): all 26 domains re-assessed against source;
-V moved to MINIMAL on new evidence; new debt R-21/R-22 recorded; the dependency-ordered
-WP-01..WP-19 backlog is in D:/WriteZone-Audit/AZ-COMPLETION/
-WZ-AZ-13-COMPLETE-AZ-GAP-ASSESSMENT.md. Next WZ-AZ-14: WP-01 - publishing-pipeline
-reconciliation (T-05): WritWorkflow becomes the single authoritative path, live edits
-record versions, WritPublisher becomes a facade; decision D-006 recorded with the
-package. Then WP-02 (event-bus bridge), then the rest of the backlog in dependency
-order. Then Creator
+WZ-AZ-13 is done (`a10bc03`, CI #113) and WP-01 is done (`ae2e020`, CI #115,
+decision D-006): WritWorkflow is the single authoritative publishing path,
+WritPublisher is a compatibility facade, and every live edit records an immutable
+version transactionally (rollback under failure asserted by fault injection;
+PublishingPipelineRegression 39/39; aggregate 67 suites, 0 failures). Next
+WZ-AZ-15: WP-02 - the durable event-bus bridge (decision D-007 proposal): inspect
+the 936 recorded domain_events rows first, then give durable emission a single
+place to hang on the now-unified publish path. Then WP-03 (unified search
+migration), then the rest of the WP-01..WP-19 backlog in dependency order.
+Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in
 docs/security/READ-SURFACE-INVENTORY.md and by the SWITCH-STATUS line of

@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `e06c330` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `2deb497` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -227,6 +227,15 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   0 failures. No search index introduced (direct queries retained; the WP-02
   event contracts are the future mechanism); historical 936 events untouched.
   `e06c330` (CI #119).
+- WZ-AZ-17 - WP-04: the community timeline renders actual authorised
+  content. The empty items collection is replaced by the community's
+  discussions and questions under the authoritative visibility rules
+  (public / community-visible to active members / author-only), query-level
+  authorisation with restriction filters, composite cursor pagination,
+  deterministic ordering; membership never widens writ visibility (the query
+  has no writ source at all); CommunityTimelineRegression 36/36; nine
+  adjacent suites green; read surface 34 registered; aggregate 70 suites,
+  0 failures. `2deb497` (CI #121).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -269,7 +278,8 @@ Composer-managed dependency policy), WZ-AZ-13 (the complete 26-domain gap
 assessment + the WP-01..WP-19 development backlog), WZ-AZ-14 (WP-01: the
 publishing pipeline reconciled on WritWorkflow, D-006) and WZ-AZ-15 (WP-02: the
 durable event-bus bridge, D-007) and WZ-AZ-16 (WP-03: the unified search
-migration - UnifiedSearchService authoritative, legacy service retired) are
+migration - UnifiedSearchService authoritative, legacy service retired) and
+WZ-AZ-17 (WP-04: the community timeline renders actual authorised content) are
 committed and CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
@@ -314,12 +324,15 @@ WZ-AZ-16 is done (`e06c330`, CI #119, T-06 closed): UnifiedSearchService is the
 authoritative search service over 7 domains, viewer-aware at query level; the
 legacy SearchService is retired; the type filter narrows but never widens;
 ordering is deterministic; no search index introduced (direct queries retained,
-the event contracts are the future mechanism). Next WZ-AZ-17: WP-04 - community
-timeline implementation: the timeline must display actual authorised community
-content rather than the empty items collection; preserve the community-discussion
-vs writ-visibility distinction; do not expose private community activity to
-non-members. Then WP-05 (event reader), WP-06 (journey integration), then the
-rest of the WP-01..WP-19 backlog in dependency order. Then Creator
+the event contracts are the future mechanism). WZ-AZ-17 is done (`2deb497`, CI #121): the community timeline renders the
+community's actual discussions and questions under the authoritative visibility
+rules, with query-level authorisation and composite cursor pagination;
+membership never widens writ visibility. Next WZ-AZ-18: WP-05 - durable event
+reader: build on the WP-02 infrastructure (event contracts, notification
+handling, claiming, idempotency, retry); the 936 historical events remain
+preserved and any backfill is a separate explicit decision. Then WP-06 (journey
+integration), then the rest of the WP-01..WP-19 backlog in dependency order.
+Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in
 docs/security/READ-SURFACE-INVENTORY.md and by the SWITCH-STATUS line of

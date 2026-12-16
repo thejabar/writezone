@@ -122,7 +122,7 @@ Initial local state recorded before edits: branch `feature/mentor-engine`, HEAD 
 
 Created by WZP-01.4: `WZP-01-BASELINE-SCOPE-INVENTORIES.md`, `WZP-01-BASELINE-B-ACCEPTANCE-SPECIFICATION.md`, `CR-WZP-2026-11-09-01-CONTENT-REPORTING-SCOPE-SPECIFICATION.md`, `WZP-01-PACKAGE-DEPENDENCY-RECONCILIATION.md`, `WZP-01.4-OWNERSHIP-AND-RESPONSIBILITY-MATRIX.md`, `WZP-01-EXIT-EVIDENCE-REGISTER.md`, `WZP-01.4-DECISION-AND-BLOCKER-DASHBOARD.md`, and `WZP-01.4-MASTER-CONSOLIDATION-REPORT.md`.
 
-Updated by WZP-01.4: `docs/Engineering/INDEX.md`, `docs/Engineering/WZP-01-DEPENDENCY-AND-EXIT-CRITERIA.md`, `docs/Engineering/WZP-01-OWNERSHIP-AND-APPROVAL-MATRIX.md`, `docs/Engineering/WZP-01-CLOSURE-READINESS-REPORT.md`, `docs/Roadmap/README.md`, and `docs/README.md`. No application, database, configuration, credential, test, or Git history was modified.
+Updated by WZP-01.4: `docs/engineering/INDEX.md`, `docs/engineering/WZP-01-DEPENDENCY-AND-EXIT-CRITERIA.md`, `docs/engineering/WZP-01-OWNERSHIP-AND-APPROVAL-MATRIX.md`, `docs/engineering/WZP-01-CLOSURE-READINESS-REPORT.md`, `docs/Roadmap/README.md`, and `docs/README.md`. No application, database, configuration, credential, test, or Git history was modified.
 
 ## Final governance state
 

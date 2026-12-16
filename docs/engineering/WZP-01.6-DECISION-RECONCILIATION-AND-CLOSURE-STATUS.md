@@ -20,8 +20,8 @@ PO-01 requires the exact reviewed contents and revision identity to be recorded.
 
 | Artifact | Bytes | SHA-256 | Identity result |
 |---|---:|---|---|
-| `docs/Engineering/WZP-01-BASELINE-SCOPE-INVENTORIES.md` | 14,180 | `D32377640D2837C2665574EE0F03DEC213B66DF4936DCE0158088702FB3A788C` | Matches the accepted candidate content. |
-| `docs/Engineering/WZP-01-BASELINE-B-ACCEPTANCE-SPECIFICATION.md` | 16,528 | `5F363927DCC0EADF66F11CB35B128738CA71BC16FC79E5AD2BD6A3B4AC97F799` | Matches the accepted candidate content. |
+| `docs/engineering/WZP-01-BASELINE-SCOPE-INVENTORIES.md` | 14,180 | `D32377640D2837C2665574EE0F03DEC213B66DF4936DCE0158088702FB3A788C` | Matches the accepted candidate content. |
+| `docs/engineering/WZP-01-BASELINE-B-ACCEPTANCE-SPECIFICATION.md` | 16,528 | `5F363927DCC0EADF66F11CB35B128738CA71BC16FC79E5AD2BD6A3B4AC97F799` | Matches the accepted candidate content. |
 
 ## WZP-01.5 proposal disposition
 

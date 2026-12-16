@@ -55,7 +55,7 @@ register is duplicated.
 
 ## 3. Technical debt and security findings (pointers, not duplicates)
 
-- **Technical debt:** `docs/Engineering/TECHNICAL-DEBT-AND-RISK-REGISTER.md` (R-01…R-20) is
+- **Technical debt:** `docs/engineering/TECHNICAL-DEBT-AND-RISK-REGISTER.md` (R-01…R-20) is
   canonical. R-19 (docs-tree case variants) and R-20 (tracked vendor) are scheduled as WZ-AZ-11
   and WZ-AZ-12.
 - **Security findings:** the master gap-audit report §7/§13 carries the register. Closed on
@@ -110,7 +110,7 @@ selection first for V. S (Analytics) is covered by T-13.
 | Read surfaces and their enforcement | `docs/security/READ-SURFACE-INVENTORY.md` |
 | Security findings | master gap-audit report §7/§13 + debt register R-xx |
 | Integration and acceptance evidence | `WZ-MASTER-AZ-COMPLETION-REPORT.md` (audit side) + this register's status column |
-| Technical debt | `docs/Engineering/TECHNICAL-DEBT-AND-RISK-REGISTER.md` |
+| Technical debt | `docs/engineering/TECHNICAL-DEBT-AND-RISK-REGISTER.md` |
 | Architecture decisions | `docs/Decisions/` (ADR-001…ADR-009) |
 | Product/technical decisions | `docs/DECISIONS.md` (D-001…D-003) |
 | Test manifest and CI evidence | `scripts/test/run.sh` + GitHub Actions + master completion report §10/§11 |

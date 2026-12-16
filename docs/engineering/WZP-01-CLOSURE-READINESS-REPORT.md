@@ -30,7 +30,7 @@ The Project Owner’s [consolidated decision dated 2026-11-09](WZP-01-PROJECT-OW
 - Governance: `AGENTS.md`, `docs/ARCHITECTURE_AUTHORITY.md`, Engineering index, WZP-01 D01 decision record, decision register, ownership matrix, dependency/exit criteria, readiness assessment and sequencing recommendation.
 - Roadmap: package register, dependency graph, product acceptance, audit gates, beta governance and decision register.
 - Source: `routes/web.php`, `routes/api.php`; `app/Controllers/AuthController.php`, `WritController.php`, `ProfileController.php`, `SearchController.php`, `NotificationController.php`, `BookmarkController.php`, `CommentController.php`, `CommentVoteController.php`, and `FollowController.php`; `app/Services/WritPublisher.php` and `SearchService.php`; `app/Policies/WritPolicy.php`; `app/Models/Writ.php`; `app/Intelligence/Inspectors/FeedInspector.php`; and relevant views under `resources/views/auth/`, `profile/`, `writs/`, `search/`, `partials/`, `bookmarks/`, `notifications/`, and `comments/`.
-- Testing: `docs/Engineering/TESTING-AND-QUALITY-BASELINE.md` and existing test-side-effect findings. No tests were executed.
+- Testing: `docs/engineering/TESTING-AND-QUALITY-BASELINE.md` and existing test-side-effect findings. No tests were executed.
 - Corporate docs were checked to confirm WZ-ORG/IAM/GOV remain proposed and separate from public identities; corporate runtime is not a baseline B prerequisite.
 
 ### Evidence boundary
@@ -39,7 +39,7 @@ This is local source and documentation evidence only. No database, `.env`, crede
 
 ## 3. Decision-by-decision audit
 
-The first status below is the recorded status in `docs/Engineering/WZP-01-DECISION-REGISTER.md`. “WZP-01 closure” applies the current WZP-01 exit criteria; WZP-02 source-only scope, DB validation, implementation and beta gates remain distinct.
+The first status below is the recorded status in `docs/engineering/WZP-01-DECISION-REGISTER.md`. “WZP-01 closure” applies the current WZP-01 exit criteria; WZP-02 source-only scope, DB validation, implementation and beta gates remain distinct.
 
 | ID / recorded status | Governs and evidence | WZP-01 closure / WZP-02 applicability | Before implementation or beta; deferability | Project Owner action |
 |---|---|---|---|---|

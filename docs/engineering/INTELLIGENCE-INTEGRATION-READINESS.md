@@ -1,7 +1,7 @@
 # Intelligence Integration Readiness
 
 **Assessment date:** 2026-11-08
-**Authority:** WZ-MASTER-ROADMAP-2027.2 and docs/Engineering/PYTHON_INTELLIGENCE_CLIENT.md
+**Authority:** WZ-MASTER-ROADMAP-2027.2 and docs/engineering/PYTHON_INTELLIGENCE_CLIENT.md
 **Status:** Local code/documentation inspection only; no services or external providers started.
 
 ## Existing foundation

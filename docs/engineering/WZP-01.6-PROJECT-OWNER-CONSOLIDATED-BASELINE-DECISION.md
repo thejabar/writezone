@@ -140,7 +140,7 @@ The SHA-256 values below identify the exact local document bytes accepted as the
 
 | Accepted candidate document | Size in bytes | SHA-256 |
 |---|---:|---|
-| `docs/Engineering/WZP-01-BASELINE-SCOPE-INVENTORIES.md` | 14,180 | `D32377640D2837C2665574EE0F03DEC213B66DF4936DCE0158088702FB3A788C` |
-| `docs/Engineering/WZP-01-BASELINE-B-ACCEPTANCE-SPECIFICATION.md` | 16,528 | `5F363927DCC0EADF66F11CB35B128738CA71BC16FC79E5AD2BD6A3B4AC97F799` |
+| `docs/engineering/WZP-01-BASELINE-SCOPE-INVENTORIES.md` | 14,180 | `D32377640D2837C2665574EE0F03DEC213B66DF4936DCE0158088702FB3A788C` |
+| `docs/engineering/WZP-01-BASELINE-B-ACCEPTANCE-SPECIFICATION.md` | 16,528 | `5F363927DCC0EADF66F11CB35B128738CA71BC16FC79E5AD2BD6A3B4AC97F799` |
 
 The WZP-01.6 disposition of the options proposed in WZP-01.5, remaining evidence, and unchanged work-package status are summarized in [WZP-01.6 Decision Reconciliation and Closure Status](WZP-01.6-DECISION-RECONCILIATION-AND-CLOSURE-STATUS.md).

@@ -29,7 +29,7 @@ The recommended next gate is closure of the remaining WZP-01 conditions and deci
 
 **Verified locally:** branch feature/mentor-engine; upstream is origin/feature/mentor-engine; HEAD was 95527c3 (feat(events): integrate writ publication events); upstream divergence was 0 commits ahead and 0 behind at inspection. The worktree was already modified before this package.
 
-Pre-existing tracked modifications: board/CTO-roadmap.md, docs/Book-VI-Product/Product-Roadmap.md, and docs/README.md. Pre-existing untracked work included AGENTS.md, app/Intelligence/Remote/, config/intelligence.php, docs/Corporate/, docs/Roadmap/ (including WriteZone Roadmap.zip), docs/Engineering/PYTHON_INTELLIGENCE_CLIENT.md, services/, and tests/Intelligence/Remote/. These were preserved.
+Pre-existing tracked modifications: board/CTO-roadmap.md, docs/Book-VI-Product/Product-Roadmap.md, and docs/README.md. Pre-existing untracked work included AGENTS.md, app/Intelligence/Remote/, config/intelligence.php, docs/Corporate/, docs/Roadmap/ (including WriteZone Roadmap.zip), docs/engineering/PYTHON_INTELLIGENCE_CLIENT.md, services/, and tests/Intelligence/Remote/. These were preserved.
 
 This package adds nine engineering reports and updates the Engineering and top-level documentation indexes. No runtime files, existing roadmap/corporate/intelligence documents, or pre-existing changes are in scope.
 

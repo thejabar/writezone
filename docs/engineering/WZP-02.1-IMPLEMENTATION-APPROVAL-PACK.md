@@ -145,7 +145,7 @@ Each unit is independently scoped. Approval of one unit does not authorize the o
 | Field | Proposal |
 |---|---|
 | Objective | Align earlier acceptance wording with already approved PO-02/04/05 decisions and define remaining observable cases without changing B. |
-| Included files | `docs/Engineering/WZP-01-BASELINE-B-ACCEPTANCE-SPECIFICATION.md`, `docs/Engineering/WZP-01-BASELINE-SCOPE-INVENTORIES.md`, `docs/Roadmap/02-WORK-PACKAGE-REGISTER.md`, `docs/Roadmap/05-PRODUCT-ACCEPTANCE.md`. |
+| Included files | `docs/engineering/WZP-01-BASELINE-B-ACCEPTANCE-SPECIFICATION.md`, `docs/engineering/WZP-01-BASELINE-SCOPE-INVENTORIES.md`, `docs/Roadmap/02-WORK-PACKAGE-REGISTER.md`, `docs/Roadmap/05-PRODUCT-ACCEPTANCE.md`. |
 | Excluded | Runtime behavior, new product scope, B freeze, numerical success targets without approval. |
 | Method | Cite WZP-01.6 as controlling; replace stale “requires decision” text only where decision is already approved; leave technical/operational evidence open. |
 | Dependencies / risk | Product authority and Project Owner review; LOW documentation risk. |

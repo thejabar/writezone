@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `82646f5` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `fe26316` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -312,6 +312,19 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   1) -> T-09/T-12 (batch 2) -> WP-15 (batch 3); batches 4-6 carry the
   post-WP-15 reassessment. Planning documents committed under
   docs/Roadmap/. `82646f5` (CI #133).
+- WZ-AZ-24 - WP-09 creator draft interface (batch 1 of the batch
+  programme).
+  The draft lifecycle over the authoritative WritWorkflow: save-as-draft,
+  the owner's draft management surface (read surface 36), draft edit,
+  publish-from-draft, archive, delete - every transition through the workflow
+  (D-006, no competing write path; versions transactional, WP-01), T-01
+  conventions composed (a restricted owner draft is hidden from everyone),
+  the publishing gate governs the surface. Environment fact recorded: php -S
+  delivers Location-header responses as 302 regardless of the pre-set status
+  (the 403-refusal intent holds under FPM/Apache; the security invariant -
+  refusal to the neutral page + unchanged state - is what the suite asserts).
+  DraftJourneyRegression 33/33; aggregate 76 suites, 0 failures
+  (39ab60af0ff8). `fe26316` (CI #135).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -360,8 +373,8 @@ WZ-AZ-18 (WP-05: the durable event reader), WZ-AZ-19 (the full 26-domain
 reconciliation + WP-06 journey integration), WZ-AZ-20 (WP-13: the account
 lifecycle foundation), WZ-AZ-21 (the full dependency reconciliation +
 WP-07: the taxonomy foundation), WZ-AZ-22 (WP-08: topic search integration)
-and WZ-AZ-23 (the master execution batch programme - planning) are
-committed and CI-verified. Master report and full task register:
+WZ-AZ-23 (the master execution batch programme - planning) and
+WZ-AZ-24 (WP-09: the creator draft interface) are committed and CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
 
@@ -435,12 +448,16 @@ D-010 addendum records the CI case-variant semantics).
 WZ-AZ-23 is done (`82646f5`, CI #133): the master execution batch programme
 planning - six batches + the owner-gated register, 65 tasks, dependency
 graph, measured capacity posture; the decided sequence stands.
-Next WZ-AZ-24: batch 1 execution - WP-09, the creator draft interface on
-the authoritative WritWorkflow (BT1-01..12: draft save, management
-surface, edit, publish-from-draft, archive, delete, T-01 conventions,
-navigation, a11y, version verification, journeys, traceability). Then
-batch 2 (T-09/T-12 bookmarks + library), batch 3 (WP-15 profile
-completion), per the batch programme (docs/Roadmap/).
+WZ-AZ-24 is done (`fe26316`, CI #135): batch 1 execution - WP-09, the
+creator draft interface on the authoritative WritWorkflow (BT1-01..11:
+draft save, management surface (read surface 36), edit, publish-from-draft,
+archive, delete; DraftJourneyRegression 33/33; aggregate 76/0 run
+39ab60af0ff8; the php -S Location-header/302 environment fact recorded in
+the stage report).
+Next WZ-AZ-25: batch 2 - T-09/T-12 bookmarks + content library (one
+package, two independently testable layers; the access invariant -
+bookmarks never grant access - asserted throughout). Then batch 3 (WP-15
+profile completion), per the batch programme (docs/Roadmap/).
 Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in

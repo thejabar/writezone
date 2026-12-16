@@ -64,5 +64,9 @@ fwrite(STDOUT, json_encode([
     'run' => $result,
     'recovered_stale_claims' => $recovered,
     'stats' => $store->stats(),
+    // WP-05: contract failures are a distinct outcome - they are settled as
+    // failed with a diagnostic, and an operator deciding on retry needs to see
+    // them apart from consumer failures.
+    'contract_failed' => $result['contract_failed'] ?? 0,
 ], JSON_UNESCAPED_SLASHES) . "\n");
-exit($result['failed'] > 0 ? 1 : 0);
+exit($result['failed'] > 0 || ($result['contract_failed'] ?? 0) > 0 ? 1 : 0);

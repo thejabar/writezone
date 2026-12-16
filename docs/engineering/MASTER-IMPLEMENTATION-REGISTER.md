@@ -60,7 +60,8 @@ register is duplicated.
 | WZ-AZ-14 (WP-01) | `ae2e020` | #115 | publishing-pipeline reconciliation (T-05, D-006): WritWorkflow authoritative, publisher facade, transactional version history |
 | WZ-AZ-15 (WP-02) | `4840827` | #117 | durable event-bus bridge (T-07): transactional event emission on publish/edit/archive, atomic claim, bounded explicit retry, stale-claim recovery, stats; historical 936 events preserved |
 | WZ-AZ-16 (WP-03) | `e06c330` | #119 | unified search migration (T-06): UnifiedSearchService authoritative over 7 domains, legacy SearchService retired, viewer-aware access at query level |
-| WZ-AZ-17 (WP-04) | (this stage) | (this stage) | community timeline implementation: the empty `items` collection replaced by the community's actual discussions/questions under authoritative visibility rules, query-level authorisation, composite cursor pagination |
+| WZ-AZ-17 (WP-04) | `2deb497` | #121 | community timeline implementation: the empty `items` collection replaced by the community's actual discussions/questions under authoritative visibility rules, query-level authorisation, composite cursor pagination |
+| WZ-AZ-18 (WP-05) | (this stage) | (this stage) | durable event reader: explicit event-to-consumer mapping pinned against the vocabulary, payload contract validation, notification-creation gating closed, read-only operational status CLI |
 | Handovers | `373e9c9`, `11e5a4b`, `6e3378b`, `fb8cbf2`, `506d10e`, `a8ccbba`, `375aa2f`, `ade8919` | #88, #90, #92, #94, #96, #101, #103, #112 | continuity record updates (docs-only) |
 
 ## 3. Technical debt and security findings (pointers, not duplicates)
@@ -73,9 +74,13 @@ register is duplicated.
   reproducible clean-checkout install; `/vendor/` retained; `composer audit --locked` clean).
 - **Security findings:** the master gap-audit report §7/§13 carries the register. Closed on
   evidence: writ-detail HIGH (T-01), hashtag/bookmark leaks (T-02), view-only switches + ungated
-  writes (T-03/04), dangling-route 500 (T-16). **Open:** R13D-07 (HIGH — owner exposure-window
-  review; CI green is not closure; no self-approval); notification-creation gating at the
-  dispatcher layer (recorded, delivery-policy decision).
+  writes (T-03/04), dangling-route 500 (T-16); notification-creation gating at the dispatcher
+  layer (**CLOSED, WZ-AZ-18 / WP-05:** the dispatcher now gates notification creation on
+  `notifications.enabled` — the switch whose registered description covers "creating,
+  delivering and listing notifications"; with it off, events settle without notifying, the
+  same treatment a muted preference receives; asserted by EventReaderRegression ER-08).
+  **Open:** R13D-07 (HIGH — owner exposure-window review; CI green is not closure; no
+  self-approval).
 
 ## 4. Owner decisions (canonical log: `docs/DECISIONS.md`)
 

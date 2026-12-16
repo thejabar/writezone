@@ -33,7 +33,18 @@ final class NotificationDispatcher
      * Process pending events. Returns the counts, so a caller can tell "nothing
      * to do" from "everything failed".
      *
-     * @return array{processed:int,notified:int,failed:int,skipped:int}
+     * WP-05: the loop now runs through the explicit consumer framework
+     * (EventConsumers): contract validation before any consumer runs, the
+     * event-to-consumer mapping decides what an event means, and the
+     * notification consumer honours the notifications.enabled switch - the
+     * switch whose registered description covers "creating, delivering and
+     * listing notifications", and which closes the recorded open finding that
+     * notification creation was ungated at the dispatcher layer. With the
+     * switch off, a mapped event is settled without notifying (the same
+     * treatment a muted preference receives): the event is a record of what
+     * happened, and the switch decides delivery, not the record.
+     *
+     * @return array{processed:int,notified:int,failed:int,skipped:int,contract_failed:int}
      */
     public static function run(int $limit = 50): array
     {
@@ -44,6 +55,7 @@ final class NotificationDispatcher
         $notified = 0;
         $failed = 0;
         $skipped = 0;
+        $contractFailed = 0;
 
         foreach ($events as $event) {
             $id = (int) ($event['id'] ?? 0);
@@ -61,14 +73,45 @@ final class NotificationDispatcher
             }
 
             try {
-                $notificationId = self::deliver($event);
-                if ($notificationId !== null) {
+                // WP-05: contract validation before any consumer runs. A
+                // contracted event with a malformed payload is failed with a
+                // diagnostic, never processed against a malformed shape.
+                $eventName = (string) ($event['name'] ?? '');
+                $contractError = EventConsumers::validate($eventName, EventConsumers::decodePayload($event));
+                if ($contractError !== null) {
+                    $store->markFailed($id, $contractError);
+                    $contractFailed++;
+                    continue;
+                }
+
+                $consumers = EventConsumers::consumersFor($eventName);
+                $notificationProduced = false;
+
+                foreach ($consumers as $consumer) {
+                    if ($consumer !== 'notification') {
+                        // The mapping is closed and known; an unknown consumer
+                        // name is a programming error, settled as a failure
+                        // rather than silently ignored.
+                        throw new \RuntimeException('Unknown event consumer: ' . $consumer . '.');
+                    }
+                    if (! FeatureSwitches::enabled('notifications.enabled')) {
+                        // The switch gates creation (its registered description
+                        // covers it): settled without notifying, like a mute.
+                        continue;
+                    }
+                    $notificationId = self::deliver($event);
+                    if ($notificationId !== null) {
+                        $notificationProduced = true;
+                    }
+                }
+
+                $store->markProcessed($id);
+                $processed++;
+                if ($notificationProduced) {
                     $notified++;
                 } else {
                     $skipped++;
                 }
-                $store->markProcessed($id);
-                $processed++;
             } catch (\Throwable $e) {
                 // A failing event is not left pending: it is marked failed with the
                 // attempt counted, so it does not block the queue and its record
@@ -85,6 +128,7 @@ final class NotificationDispatcher
             'notified' => $notified,
             'failed' => $failed,
             'skipped' => $skipped,
+            'contract_failed' => $contractFailed,
         ];
     }
 

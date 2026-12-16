@@ -150,7 +150,7 @@ standalone discussions live here under E with this note.
 
 | Method | Path | Handler | Middleware | Switch | Enforcement / tests | Status |
 |---|---|---|---|---|---|---|
-| GET | /search | SearchController::index | — | search.enabled | gate (503 not empty page); results visibility-safe; G3/G4; S-suite; R4/R5/R19/R21; E27. **WZ-AZ-16 / WP-03:** delegates to UnifiedSearchService (7 domains, viewer-aware at query level); optional `type` filter (whitelist, narrows only); legacy SearchService retired | ACTIVE |
+| GET | /search | SearchController::index | — | search.enabled | gate (503 not empty page); results visibility-safe; G3/G4; S-suite; R4/R5/R19/R21; E27. **WZ-AZ-16 / WP-03:** delegates to UnifiedSearchService (7 domains, viewer-aware at query level); optional `type` filter (whitelist, narrows only); legacy SearchService retired. **WZ-AZ-22 / WP-08:** the hashtags domain is the topic domain over the canonical entity (visibility in the source scan; entity discoverability gate; bounded + name-ordered); query-length bound; TopicSearchRegression TS-01…TS-20 | ACTIVE |
 | GET | /hashtags/{tag} | HashtagController::show | — | — (no switch; query rules) | findWrits: published+public+unrestricted (R6); IntegratedJourneys J8. **WZ-AZ-21 / WP-07:** resolves through the canonical tag entity (lazy reconciliation, D-010); an archived tag still resolves with a notice — hidden from discovery, never from content (TT-08) | ACTIVE |
 
 ## K — Feeds & recommendation

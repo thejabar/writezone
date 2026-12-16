@@ -101,6 +101,18 @@ $jarAnon = tempnam(sys_get_temp_dir(), 'wztt_anon_');
 $jarUser = tempnam(sys_get_temp_dir(), 'wztt_user_');
 $jarMod = tempnam(sys_get_temp_dir(), 'wztt_mod_');
 
+// The aggregate convention: an HTTP suite starts with a fresh limiter
+// budget. The login profile is per-IP and earlier suites in the same run
+// log in from the same address, so without this the suite's own fixtures
+// could be refused by hits a previous suite earned (the topic-search run
+// proved it: TS-00 was 429'd by the accumulated budget).
+$rlDir = $root . '/storage/cache/rate-limit';
+if (is_dir($rlDir)) {
+    foreach (glob($rlDir . '/*.json') ?: [] as $f) {
+        @unlink($f);
+    }
+}
+
 register_shutdown_function(function () use ($proc, $jarAnon, $jarUser, $jarMod, $serverErrLog) {
     global $fail;
     if (is_resource($proc)) {

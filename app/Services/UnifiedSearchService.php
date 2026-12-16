@@ -32,6 +32,11 @@ use PDOStatement;
 final class UnifiedSearchService
 {
     public const MIN_QUERY_LENGTH = 2;
+    // WZ-AZ-22 / WP-08: the upper bound the lower bound always lacked. A
+    // query longer than this is refused with the same empty shape the
+    // too-short query produces - a safe refusal, never a truncation that
+    // would silently answer a different question.
+    public const MAX_QUERY_LENGTH = 200;
     public const MAX_PER_DOMAIN = 20;
     public const DEFAULT_PER_DOMAIN = 10;
 
@@ -41,6 +46,11 @@ final class UnifiedSearchService
     public const QUESTIONS = 'questions';
     public const ANSWERS = 'answers';
     public const COMMUNITIES = 'communities';
+    // The domain key is a contract (the type filter and saved links use it)
+    // and stays 'hashtags'; since WZ-AZ-22 / WP-08 the domain it names is
+    // the topic domain over the canonical WP-07 entity (D-010: the search
+    // side of topic results was always WP-08's scope). The key is recorded,
+    // not renamed, so no existing filter or link breaks.
     public const HASHTAGS = 'hashtags';
 
     /** @var string[] */
@@ -65,7 +75,7 @@ final class UnifiedSearchService
         int $perDomain = self::DEFAULT_PER_DOMAIN
     ): array {
         $query = trim($query);
-        if (mb_strlen($query) < self::MIN_QUERY_LENGTH) {
+        if (mb_strlen($query) < self::MIN_QUERY_LENGTH || mb_strlen($query) > self::MAX_QUERY_LENGTH) {
             return self::emptyResult($domains);
         }
 
@@ -266,11 +276,41 @@ final class UnifiedSearchService
     }
 
     /**
+     * WZ-AZ-22 / WP-08: the topic domain, over the canonical WP-07 entity.
+     *
+     * The design follows D-010 exactly: membership stays content-derived
+     * (HashtagService::extractTags remains the one extractor - no competing
+     * extraction mechanism and no association table), and the entity governs
+     * discoverability. Two enforcement points, both honest about what they
+     * are:
+     *
+     *  - VISIBILITY is a query-level predicate on the source scan, exactly
+     *    as every other domain composes it: published + public +
+     *    unrestricted, in the WHERE clause, before counting, ordering and
+     *    limiting. A tag is never retrieved from content the viewer may not
+     *    see and filtered afterwards; restricted content drops out of the
+     *    scan itself (ReadSurfaceInventoryRegression R19 asserts both
+     *    halves of that).
+     *  - DISCOVERABILITY is the entity: one batched lookup against the
+     *    canonical tags table removes every archived tag, so an archived
+     *    topic never appears in results (directive rule 6). A tag with no
+     *    entity row yet stays discoverable exactly as before - lazy
+     *    reconciliation means materialisation must never silently hide
+     *    content (D-010).
+     *
+     * The source scan stays bounded by the same per-domain limit as every
+     * other domain (tags derive from the most recent matching public writs
+     * - the existing retrieval boundary, kept, not silently widened).
+     * Results keep the 'tag' row contract the view and the pins use, and are
+     * ordered by name for a deterministic contract (the previous insertion
+     * order followed the source scan; name order is stable and matches the
+     * browse index's ordering rule).
+     *
      * @return array<int,array<string,mixed>>
      */
-    private static function hashtags(string $pattern, int $viewer, int $limit): array
+    private static function topics(string $pattern, int $viewer, int $limit): array
     {
-        // A hashtag is a tag on content, and only on content a viewer may see,
+        // A topic is a tag on content, and only on content a viewer may see,
         // so the aggregate is computed from the published public writs rather
         // than from every writ that carries the tag.
         $stmt = Connection::getInstance()->prepare(
@@ -294,7 +334,42 @@ final class UnifiedSearchService
                 }
             }
         }
-        return array_map(static fn ($t) => ['tag' => $t], array_keys($tags));
+        if ($tags === []) {
+            return [];
+        }
+
+        // The discoverability gate: one batched query against the canonical
+        // entity. Archived names are removed here; every other candidate -
+        // active or not yet materialised - passes, exactly as D-010 records.
+        // The exclusion set is keyed case-insensitively because the entity's
+        // identity is: the canonical name is unique case-insensitively
+        // (utf8mb4_unicode_ci), so an archived canonical hides its
+        // case-variant family, and the SQL comparison and the PHP comparison
+        // must agree - the suite caught the two sides disagreeing.
+        $names = array_keys($tags);
+        $placeholders = implode(',', array_fill(0, count($names), '?'));
+        $statusStmt = Connection::getInstance()->prepare(
+            "SELECT name FROM tags WHERE status = 'archived' AND name IN ($placeholders)"
+        );
+        $statusStmt->execute($names);
+        $archived = [];
+        foreach ($statusStmt->fetchAll(PDO::FETCH_COLUMN) ?: [] as $archivedName) {
+            $archived[strtolower((string) $archivedName)] = true;
+        }
+
+        $result = [];
+        foreach ($names as $tag) {
+            if (! isset($archived[strtolower((string) $tag)])) {
+                $result[] = ['tag' => $tag];
+            }
+        }
+        usort($result, static fn (array $a, array $b): int => strcmp((string) $a['tag'], (string) $b['tag']));
+
+        // The per-domain bound applies to the results like every other
+        // domain: a tag-rich source can carry more tags than the limit, and
+        // a limit that comes from the data is not a bound. Deterministic
+        // after the name sort, so the bound always keeps the same prefix.
+        return array_slice($result, 0, $limit);
     }
 
     /**
@@ -320,7 +395,7 @@ final class UnifiedSearchService
             case self::COMMUNITIES:
                 return self::communities($pattern, $viewer, $limit);
             case self::HASHTAGS:
-                return self::hashtags($pattern, $viewer, $limit);
+                return self::topics($pattern, $viewer, $limit);
             default:
                 throw new InvalidArgumentException('Unknown search domain: ' . $domain . '.');
         }

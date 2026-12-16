@@ -4,9 +4,12 @@
  *
  * Every domain the authoritative search service supports is rendered with a
  * clear attribution (creator, writ, discussion, question, answer, community,
- * hashtag), a type filter that narrows the search, and an empty state per
+ * topic), a type filter that narrows the search, and an empty state per
  * domain. Every result links to an authorised destination - the same routes
  * the rest of the application uses, which re-check access on their own.
+ * WZ-AZ-22 / WP-08: the topic domain renders the canonical entity's results
+ * (archived topics never appear); the domain key stays 'hashtags' by
+ * contract.
  *
  * @var string $query
  * @var array<string, array<int, array<string, mixed>>> $results
@@ -30,7 +33,7 @@ use App\Services\MentionService;
         id="search-q"
         name="q"
         value="<?= htmlspecialchars($query) ?>"
-        placeholder="Search writs, questions, answers, discussions, creators, communities and hashtags..."
+        placeholder="Search writs, questions, answers, discussions, creators, communities and topics..."
         autocomplete="off"
     >
     <label for="search-type">
@@ -48,7 +51,9 @@ use App\Services\MentionService;
             'discussions'  => 'Discussions',
             'users'        => 'Creators',
             'communities'  => 'Communities',
-            'hashtags'     => 'Hashtags',
+            // WZ-AZ-22 / WP-08: the domain key stays 'hashtags' (contract);
+            // the results it returns are topics from the canonical entity.
+            'hashtags'     => 'Topics',
         ];
         foreach ($labels as $value => $label):
             $selected = in_array($value, $domains, true) && count($domains) < 7 ? 'selected' : '';
@@ -232,10 +237,11 @@ use App\Services\MentionService;
 <?php if (in_array('hashtags', $domains, true)): ?>
 <hr>
 <h2>
-    Hashtags
+    Topics
 </h2>
 <?php if (empty($results['hashtags'])): ?>
-    <p>No hashtags found.</p>
+    <p>No topics found. Topics come from the hashtags on published public
+    writs; archived topics are hidden from discovery.</p>
 <?php else: ?>
     <?php foreach ($results['hashtags'] as $tagRow): ?>
         <article class="card">

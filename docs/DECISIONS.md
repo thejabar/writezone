@@ -437,6 +437,21 @@ edit, and never a switch or ownership bypass.
    (`D:\WriteZone-Audit\AZ-COMPLETION\WZ-AZ-21-WP-07-TAXONOMY-REPORT.md`): `TagTaxonomyRegression`
    40/40 (TT-00…TT-16), the migration safety evidence, the aggregate and CI.
 
+**Addendum (WZ-AZ-22 / WP-08, 2026-12-16) — case-variant identity as built.** Element 4
+above says case variants remain distinct tags. The schema as built is case-insensitive:
+`tags.name` inherits `utf8mb4_unicode_ci`, so the unique key treats `php` and `PHP` as the
+same name — case variants share one canonical row (the first materialised spelling wins),
+and the WP-08 discoverability gate matches them the same way (TS-03b/TS-05c assert both
+halves). The decision is unchanged — one entity, content-derived association, the
+discovery rules, no switch, no normalisation layer — and the deferrals stand; this
+addendum records the built semantics so the record cannot mislead: extraction keeps case
+(the vocabulary layer is case-sensitive, as before), the canonical entity is
+case-insensitively unique, and search/discovery are case-insensitive (the platform-wide
+convention — every search domain's LIKE is CI). The coherent reading: one lifecycle
+decision governs a case-variant family. A future owner decision could move the entity to
+case-sensitive identity; that would diverge from the platform's case-insensitive search
+and is deliberately not taken here.
+
 ---
 
 ## Architecture decision records

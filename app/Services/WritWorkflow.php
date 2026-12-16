@@ -21,8 +21,14 @@ use RuntimeException;
  *
  * Visibility is independent of status: a published writ may be private, unlisted or
  * public, and a draft is never visible to anyone but its author.
+ *
+ * WP-01 / D-006: the class is extensible (not final) and recordVersion is
+ * protected so the transactional guarantee - a failed version record rolls back
+ * the content update - can be proven by a fault-injection subclass in
+ * PublishingPipelineRegression. The seam changes no behaviour; every production
+ * construction is unchanged.
  */
-final class WritWorkflow
+class WritWorkflow
 {
     public const STATUS_DRAFT = 'draft';
     public const STATUS_PUBLISHED = 'published';
@@ -39,6 +45,9 @@ final class WritWorkflow
 
     /**
      * Create a draft. No WritPublished event: nothing is public yet.
+     *
+     * WP-01 / D-006: the writ row and its version-1 record persist in one
+     * transaction - a draft without its initial history is never committed.
      */
     public function createDraft(int $authorId, string $content): array
     {
@@ -46,24 +55,33 @@ final class WritWorkflow
             throw new RuntimeException('A draft cannot be empty.');
         }
 
-        $publicId = Writ::generatePublicId();
-        $writId = Writ::create([
-            'public_id'  => $publicId,
-            'user_id'    => $authorId,
-            'content'    => $content,
-            'status'     => self::STATUS_DRAFT,
-            'visibility' => self::VISIBILITY_PUBLIC,
-        ]);
+        return $this->withTransaction(function () use ($authorId, $content): array {
+            $publicId = Writ::generatePublicId();
+            $writId = Writ::create([
+                'public_id'  => $publicId,
+                'user_id'    => $authorId,
+                'content'    => $content,
+                'status'     => self::STATUS_DRAFT,
+                'visibility' => self::VISIBILITY_PUBLIC,
+            ]);
 
-        $this->recordVersion($writId, $authorId, $content, 'draft created', $this->nextVersion($writId));
+            $this->recordVersion($writId, $authorId, $content, 'draft created', $this->nextVersion($writId));
 
-        return ['id' => $writId, 'public_id' => $publicId, 'status' => self::STATUS_DRAFT];
+            return ['id' => $writId, 'public_id' => $publicId, 'status' => self::STATUS_DRAFT];
+        });
     }
 
     /**
      * Edit an existing writ, recording a version.
      *
      * Only the author may edit. Editing a published writ keeps it published.
+     *
+     * WP-01 / D-006: the content update and the version record succeed or fail
+     * together. If version creation fails, the content update rolls back - an
+     * edit that silently loses its history is exactly the defect this stage
+     * removes. The version number is computed inside the transaction, and the
+     * schema's UNIQUE KEY (writ_id, version) turns a concurrent-edit race into
+     * a rollback rather than a duplicate.
      */
     public function edit(int $writId, int $authorId, string $content, ?string $reason = null): array
     {
@@ -72,16 +90,18 @@ final class WritWorkflow
             throw new RuntimeException('An edit cannot empty a writ.');
         }
 
-        $nextVersion = $this->nextVersion($writId);
+        return $this->withTransaction(function () use ($writId, $authorId, $content, $reason, $writ): array {
+            $nextVersion = $this->nextVersion($writId);
 
-        Writ::updateById($writId, ['content' => $content]);
-        $this->recordVersion($writId, $authorId, $content, $reason, $nextVersion);
+            Writ::updateById($writId, ['content' => $content]);
+            $this->recordVersion($writId, $authorId, $content, $reason, $nextVersion);
 
-        return [
-            'id' => $writId,
-            'version' => $nextVersion,
-            'status' => (string) $writ['status'],
-        ];
+            return [
+                'id' => $writId,
+                'version' => $nextVersion,
+                'status' => (string) $writ['status'],
+            ];
+        });
     }
 
     /**
@@ -128,10 +148,12 @@ final class WritWorkflow
             throw new RuntimeException('The writ is already archived.');
         }
 
-        Writ::updateById($writId, ['status' => self::STATUS_ARCHIVED]);
-        $this->recordVersion($writId, $authorId, (string) $writ['content'], 'archived', $this->nextVersion($writId));
+        return $this->withTransaction(function () use ($writId, $authorId, $writ): array {
+            Writ::updateById($writId, ['status' => self::STATUS_ARCHIVED]);
+            $this->recordVersion($writId, $authorId, (string) $writ['content'], 'archived', $this->nextVersion($writId));
 
-        return ['id' => $writId, 'status' => self::STATUS_ARCHIVED];
+            return ['id' => $writId, 'status' => self::STATUS_ARCHIVED];
+        });
     }
 
     /**
@@ -170,6 +192,39 @@ final class WritWorkflow
         return $row;
     }
 
+    /**
+     * WP-01 / D-006: run a unit of work atomically on the shared connection.
+     *
+     * Nesting-safe: when a caller (the WritPublisher compatibility facade, for
+     * one) already holds an open transaction, the work joins it instead of
+     * attempting a second begin - PDO does not nest transactions, and a silent
+     * loss of atomicity is exactly what this stage exists to prevent.
+     *
+     * @template T
+     * @param callable():T $work
+     * @return T
+     */
+    private function withTransaction(callable $work): mixed
+    {
+        $pdo = \Core\Database\Connection::getInstance();
+
+        if ($pdo->inTransaction()) {
+            return $work();
+        }
+
+        $pdo->beginTransaction();
+        try {
+            $result = $work();
+            $pdo->commit();
+            return $result;
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     private function nextVersion(int $writId): int
     {
         $pdo = \Core\Database\Connection::getInstance();
@@ -178,7 +233,7 @@ final class WritWorkflow
         return ((int) $stmt->fetchColumn()) + 1;
     }
 
-    private function recordVersion(int $writId, int $authorId, string $content, ?string $reason, ?int $version = null): void
+    protected function recordVersion(int $writId, int $authorId, string $content, ?string $reason, ?int $version = null): void
     {
         $version ??= 1;
         $pdo = \Core\Database\Connection::getInstance();

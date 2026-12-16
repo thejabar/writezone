@@ -168,6 +168,7 @@ run_test "Feature Switch Route Enforcement" tests/FeatureSwitchRouteEnforcementR
 run_test "Router Fail-Closed" tests/RouterFailClosedRegression.php
 run_test "QA Edit Routes" tests/QaEditRouteRegression.php
 run_test "Repository Case Integrity" tests/RepositoryCaseIntegrityRegression.php
+run_test "Publishing Pipeline" tests/PublishingPipelineRegression.php
     run_test "Notification HTTP Semantics" tests/NotificationHttpSemanticsRegression.php
     run_test "Controller Integration" tests/ControllerIntegrationRegression.php
     run_test "RBAC Foundation" tests/RbacFoundationRegression.php

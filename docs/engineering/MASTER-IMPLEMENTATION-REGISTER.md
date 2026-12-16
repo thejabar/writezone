@@ -27,7 +27,7 @@ register is duplicated.
 | T-01 writ-detail visibility | C Publishing, X Security | Writs / detail + secondary surfaces | publishing (indirect); T-01 policy is switch-independent | `/writs/{id}`, bookmark/comment/reaction/related paths | `Writ::viewable*` (authoritative policy), controllers | writs, moderated_subjects | R23–R28, E-suite, EX2/EX3 | `eb89208` #95 | **CI VERIFIED** (HIGH finding closed on evidence; not REVIEWED/ACCEPTED) |
 | T-02 hashtag + bookmark filters | J Search, C Publishing | Search / hashtag suggestions; Library / bookmark list | search (context) | `/search`, `/bookmarks` | `Hashtag::search`, `Bookmark::forUser` | writs, bookmarks, moderated_subjects | R21, R22, R27 | `fb8d5df` #93 | **CI VERIFIED** |
 | T-03/T-04 switch gating | all module domains | per-module controllers | 15 enforced switches | all gated routes | FeatureGate::require at controller/service entry | feature_switch_state | E1–E32, EX1–EX3, F/G/K suites | `3b49de5` #91 | **CI VERIFIED** |
-| T-05 publishing pipeline reconciliation | C Publishing | Writs / edit pipeline | publishing | `/writs/{id}/update` | WritWorkflow vs WritPublisher (two paths) | writs, writ_versions | VS/PW suites pass; the reconciliation itself is open | — | **NOT STARTED — decision required** (which pipeline is authoritative) |
+| T-05 publishing pipeline reconciliation | C Publishing | Writs / edit pipeline | publishing | `/writs/{id}/update` | **WritWorkflow authoritative (D-006)**; WritPublisher is now a compatibility facade; WritController::update routes through the workflow | writs, writ_versions | PublishingPipelineRegression PP-01…PP-10 (39 assertions incl. transactional rollback under injected version failure); PW/VS/WE suites green on the new implementation | WZ-AZ-14 | **CI VERIFIED** (WZ-AZ-14, decision D-006 approved; every live edit records an immutable version transactionally; the domain is NOT complete — drafts UI, version-history view, scheduling and rich media remain) |
 | T-06 legacy search retirement | J Search | Search / legacy path | search | `/search` | SearchService (legacy) vs UnifiedSearchService | writs, users, discussions, questions | R4/R5/R19/R21 (legacy path filtered + inventoried) | done via WZ-AZ-05/07 | **PARTIAL** — inventory complete (route inventory F3, surfaces 3/31/32); migration to the unified service is a behaviour change, scoped deliberately, not yet done |
 | T-07 event bus bridge | W Workflow, N Notifications | Events / durable emission | — | — | in-memory EventDispatcher vs domain_events | domain_events | WZ-AZ audit finding (two unbeged buses) | — | **NOT STARTED — decision required** |
 | T-08 register summary reconciliation | governance | A–Z register | — | — | — | — | AZRegisterReconciliationRegression (AZ-1..AZ-9) | `dc0c651` #89 | **CI VERIFIED** |
@@ -56,7 +56,8 @@ register is duplicated.
 | WZ-AZ-10 (T-15) | `3746476` | #107 | WSL claim formally withdrawn (D-004) |
 | WZ-AZ-11 (R-19) | `7e7e35c` | #109 | docs-tree case split reconciled at the index + RepositoryCaseIntegrityRegression (C1–C6) |
 | WZ-AZ-12 (R-20) | `ac4ee81` | #111 | vendor untracked under D-005 (reproducibility proven first) |
-| WZ-AZ-13 | (this stage) | (this stage) | complete 26-domain gap assessment + WZ-AZ-14+ work-package register + V→MINIMAL + R-21/R-22 |
+| WZ-AZ-13 | `a10bc03` | #113 | complete 26-domain gap assessment + WZ-AZ-14+ work-package register + V→MINIMAL + R-21/R-22 |
+| WZ-AZ-14 (WP-01) | (this stage) | (this stage) | publishing-pipeline reconciliation (T-05, D-006): WritWorkflow authoritative, publisher facade, transactional version history |
 | Handovers | `373e9c9`, `11e5a4b`, `6e3378b`, `fb8cbf2`, `506d10e`, `a8ccbba`, `375aa2f`, `ade8919` | #88, #90, #92, #94, #96, #101, #103, #112 | continuity record updates (docs-only) |
 
 ## 3. Technical debt and security findings (pointers, not duplicates)
@@ -138,8 +139,8 @@ T-05 — dependency-ready, foundational, correctness-critical).
    recommendations, integrations, mobile_api) — blocked on the module completion programme;
    `intelligence.enabled` additionally carries the capability-level finding in the route
    inventory F7 (remediation deferred with reason, not a live bypass).
-2. T-05, T-07, T-11, T-14 await owner/technical decisions (recorded above; independent work
-   continues around them).
+2. T-07, T-11, T-14 await owner/technical decisions (recorded above; independent work
+   continues around them). T-05 is resolved (WZ-AZ-14, decision D-006).
 3. ~~P and V have no implementation tasks yet~~ — closed by the WZ-AZ-13 work-package
    register: P = WP-12, V = WP-15, S = WP-11 (section 5).
 4. W-4: comments, bookmarks and comment votes have no feature switch (governance decision, not

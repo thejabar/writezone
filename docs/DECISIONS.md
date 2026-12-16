@@ -213,6 +213,59 @@ edit, and never a switch or ownership bypass.
    autoload/bootstrap checks, full aggregate, `composer audit --locked`), the index removal
    diff review, and the post-commit fresh-checkout verification + CI runs.
 
+## D-006 — WP-01: the publishing pipeline is reconciled on WritWorkflow
+
+1. **Original question.** T-05 (WZ-AZ-13 §13, WP-01): the repository carried three
+   divergent writ write paths — `WritController::store` → `WritPublisher` (instant
+   publish, no version), `WritController::update` → direct `Writ::updateWhere`
+   (**no version recorded at all** — live edits silently destroyed the history the
+   `writ_versions` schema promises), and `WritWorkflow` (draft/edit/publish/archive
+   with versions, tested but used by tests only). Which path is authoritative, and
+   how do live edits become history-preserving?
+2. **Evidence.** `WritWorkflow` is the tested, version-preserving path
+   (`WritPublishingWorkflowRegression` 13/13, CI since WZ-31); `WritPublisher`'s
+   instant-publish behaviour matches the `writs.status` DB default (`'published'`),
+   so the lifecycle outcome of routing creation through the workflow
+   (createDraft → publish) is identical to today's; `writ_versions` has
+   `UNIQUE KEY uniq_writ_version (writ_id, version)` and cascade FKs; the PDO
+   connection is a singleton, so a workflow-level transaction covers the model
+   writes. The WZ-AZ-13 assessment verified all of this in source
+   (`WZ-AZ-13-COMPLETE-AZ-GAP-ASSESSMENT.md` §3.C).
+3. **Options considered.** (a) `WritWorkflow` authoritative, `WritPublisher` becomes
+   a compatibility facade, every live edit records a version transactionally;
+   (b) keep `WritPublisher` and add versioning to it (two publishing implementations,
+   the duplication the debt describes); (c) retire the workflow and version nothing
+   (destroys the history guarantee the schema and tests assert).
+4. **Decision.** The owner approved **(a)** on 2026-12-16 (WZ-AZ-14 directive):
+   `WritWorkflow` is the single business-operation boundary for draft creation,
+   draft updates, publishing, live editing, archiving and approved visibility
+   transitions; `WritPublisher` becomes a thin compatibility facade delegating to
+   it (existing signatures and caller behaviour preserved, including mention
+   notification and the single `WritPublished` event); every successful live edit
+   creates an immutable version; content update and version record persist in one
+   transaction — if version creation fails, the content update rolls back.
+   No parallel publishing service; no new lifecycle states; T-01/D-002 access rules
+   preserved.
+5. **Rationale.** The workflow is the only path that already implements the
+   product's stated guarantee ("an edit always creates a version, so prior content
+   is never silently destroyed"); the facade route preserves every existing caller
+   during migration; the transaction makes the history guarantee structural rather
+   than best-effort, which is the owner's stated architectural requirement.
+6. **Consequences.** `WritController::update` routes through the workflow (HTTP
+   concerns stay in the controller; business rules do not duplicate); new writs
+   created through the publisher carry a version-1 draft record before publishing
+   (additive; the published end-state is unchanged); the version-history guarantee
+   now holds for web edits, which it never did before; WP-02 (durable event bus)
+   hangs off the now-unified publish path.
+7. **Required implementation.** As delivered in the WZ-AZ-14 stage: workflow
+   transactions, publisher facade, controller reconciliation, `PublishingPipelineRegression`
+   (workflow/version/compatibility/security assertions), manifest registration,
+   aggregate + CI.
+8. **Verification evidence.** The WZ-AZ-14 stage report
+   (`D:\WriteZone-Audit\AZ-COMPLETION\WZ-AZ-14-WP-01-PUBLISHING-PIPELINE-REPORT.md`):
+   the new suite green, the existing publishing suites green, aggregate green,
+   CI on the stage commit, and the repository records updated.
+
 ---
 
 ## Architecture decision records

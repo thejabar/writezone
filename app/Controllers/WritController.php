@@ -9,16 +9,19 @@ use App\Models\Writ;
 use App\Services\FeatureGate;
     use App\Services\FeedService;
 use App\Services\WritPublisher;
+use App\Services\WritWorkflow;
 use Core\Authentication\Auth;
 use Core\Authorization\Authorization;
 use App\Policies\WritPolicy;
 use Core\Http\Request;
 use Core\Http\Response;
+use RuntimeException;
 
 class WritController
 {
     public function __construct(
-        private readonly WritPublisher $publisher
+        private readonly WritPublisher $publisher,
+        private readonly WritWorkflow $workflow
     ) {
     }
 
@@ -203,11 +206,21 @@ class WritController
             return;
         }
 
-        $affected = Writ::updateWhere(
-            ['content' => $content],
-            ['id' => (int) $writ->id, 'user_id' => (int) Auth::id()]
-        );
-        if ($affected < 1) {
+        // WP-01 / D-006: the edit goes through the authoritative workflow, so
+        // every successful live edit records its immutable version in the same
+        // transaction as the content update. Before this stage the controller
+        // wrote the row directly and the edit destroyed the history silently.
+        // The workflow re-checks ownership independently of the policy check
+        // above (defence in depth); a refusal maps to the same response the
+        // direct write path produced.
+        try {
+            $this->workflow->edit(
+                (int) $writ->id,
+                (int) Auth::id(),
+                $content,
+                'web edit'
+            );
+        } catch (RuntimeException) {
             flash('error', 'Unauthorized.');
             Response::redirect('/writs', 403);
             return;

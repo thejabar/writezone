@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `ae2e020` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `4840827` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -207,6 +207,17 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   under a failed version record asserted by fault injection;
   PublishingPipelineRegression 39/39; existing publishing suites green on the
   new implementation; aggregate 67 suites, 0 failures. `ae2e020` (CI #115).
+- WZ-AZ-15 - WP-02: the durable event-bus bridge (T-07, decision D-007).
+  The 936 historical events were inventoried read-only first (preserved, not
+  replayed); WritWorkflow now emits writ.published/writ.updated/writ.archived
+  durably INSIDE the WP-01 transactions; the consumer side gained an atomic
+  claim, bounded explicit retry, stale-claim recovery and payload-free stats;
+  EventBridgeRegression 33/33; compatibility suites green (EventArchitecture
+  11/11 incl. pinned semantics); aggregate 68 suites, 0 failures. The DDL
+  auditor caught the migration's first form (uncorrelatable guards); it was
+  rewritten in the auditable columnExists/indexExists form and the pins updated
+  per the suite's own precedent - recorded in the stage report.
+  `4840827` (CI #117).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -246,9 +257,9 @@ implementation register + the D-003 guardrail addendum), WZ-AZ-10 (T-15: the WSL
 formally withdrawn, D-004), WZ-AZ-11 (R-19: the docs-tree case split permanently
 reconciled at the git index), WZ-AZ-12 (R-20: vendor untracked under D-005,
 Composer-managed dependency policy), WZ-AZ-13 (the complete 26-domain gap
-assessment + the WP-01..WP-19 development backlog) and WZ-AZ-14 (WP-01: the
-publishing pipeline reconciled on WritWorkflow, D-006) are committed and
-CI-verified. Master report and full task register:
+assessment + the WP-01..WP-19 development backlog), WZ-AZ-14 (WP-01: the
+publishing pipeline reconciled on WritWorkflow, D-006) and WZ-AZ-15 (WP-02: the
+durable event-bus bridge, D-007) are committed and CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
 
@@ -282,16 +293,19 @@ and R-20 is done (`ac4ee81`, CI #111, decision D-005): the git index is reconcil
 the canonical lowercase docs/engineering/ with the case-integrity check (C1-C6) in CI,
 and vendor/ is untracked under the Composer-managed policy - reproducibility proven on
 a clean clone before removal, fresh checkout verified after, composer audit clean.
-WZ-AZ-13 is done (`a10bc03`, CI #113) and WP-01 is done (`ae2e020`, CI #115,
-decision D-006): WritWorkflow is the single authoritative publishing path,
-WritPublisher is a compatibility facade, and every live edit records an immutable
-version transactionally (rollback under failure asserted by fault injection;
-PublishingPipelineRegression 39/39; aggregate 67 suites, 0 failures). Next
-WZ-AZ-15: WP-02 - the durable event-bus bridge (decision D-007 proposal): inspect
-the 936 recorded domain_events rows first, then give durable emission a single
-place to hang on the now-unified publish path. Then WP-03 (unified search
-migration), then the rest of the WP-01..WP-19 backlog in dependency order.
-Then Creator
+WZ-AZ-13 is done (`a10bc03`, CI #113), WP-01 is done (`ae2e020`, CI #115, D-006)
+and WP-02 is done (`4840827`, CI #117, D-007): WritWorkflow is the single
+authoritative publishing path, every live edit records an immutable version
+transactionally, and publishing/editing/archiving now emit durable domain events
+inside those same transactions, consumed through an atomic claim with bounded
+explicit retry (EventBridgeRegression 33/33; aggregate 68 suites, 0 failures).
+Next WZ-AZ-16: WP-03 - unified search migration: one authoritative search path
+(the existing UnifiedSearchService; no new engine) serving all approved content
+types with visibility, restrictions and switches enforced; retire the legacy
+SearchService with its inventory updated. The event bridge is now available as
+the integration mechanism. Then WP-04 (community timeline), WP-05 (event reader),
+WP-06 (journey integration), then the rest of the WP-01..WP-19 backlog in
+dependency order. Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in
 docs/security/READ-SURFACE-INVENTORY.md and by the SWITCH-STATUS line of

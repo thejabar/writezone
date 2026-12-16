@@ -266,6 +266,58 @@ edit, and never a switch or ownership bypass.
    the new suite green, the existing publishing suites green, aggregate green,
    CI on the stage commit, and the repository records updated.
 
+## D-007 — WP-02: the durable event bus is authoritative; the in-memory bus serves listeners only
+
+1. **Original question.** T-07 (WZ-AZ-13 §13, WP-02): two event buses existed and never
+   both fired — the in-memory `EventDispatcher` (production registered zero listeners) and
+   the durable `domain_events` log (no producer wrote to it). Publishing produced no
+   durable event and no notification path. Which bus is authoritative, and how are
+   production operations connected to downstream consumers without losing events or
+   duplicating them?
+2. **Evidence.** The WZ-38 event store is transaction-safe by contract and dedupes on a
+   UNIQUE key (idempotent re-record, proven E2/E9); the WZ-40 dispatcher drains pending
+   events, honours preferences and settles failures without blocking the queue;
+   `NotificationService::fromDomainEvent` dedupes notifications on the event id; the
+   936 historical events were audited read-only before any change (zero dedupe duplicates,
+   zero state inconsistencies, dev-era test residue mixed with real domain events).
+   WP-01 had just unified the publish path, giving durable emission one place to hang.
+3. **Options considered.** (a) The durable `EventStore` bus is authoritative; production
+   operations record durable events inside their existing transactions; the in-memory bus
+   remains for in-process listeners; extend the existing infrastructure (atomic claim,
+   bounded explicit retry, stale-claim recovery, stats) — no external broker; (b) introduce
+   Redis/RabbitMQ/Kafka or another external message bus; (c) keep the in-memory bus and
+   add ad-hoc notification calls at each write site.
+4. **Decision.** The owner approved **(a)** on 2026-12-16 (WZ-AZ-15 directive): database-
+   backed event delivery on the existing `domain_events` infrastructure; transactional
+   event creation (content, version and event commit or roll back together); reliable
+   consumption with retries, idempotency and failure recovery; separation of concerns
+   (workflows produce events; consumers handle notifications, search indexing and other
+   downstream activities); **no duplicate event systems** — extend what exists unless a
+   demonstrated necessity says otherwise. The 936 historical events were inspected and are
+   preserved; they are not replayed automatically.
+5. **Rationale.** The existing infrastructure already had the two hard properties (atomic
+   transactional recording and dedupe); what it lacked was a producer, an exclusive claim,
+   bounded retry and observability — all addable without new infrastructure. An external
+   broker would add an operational dependency the current environment cannot reliably
+   operate (§6 of the directive) for no demonstrated need.
+6. **Consequences.** `WritWorkflow` emits `writ.published`/`writ.updated`/`writ.archived`
+   durably inside the WP-01 transactions; the consumer side gained an atomic claim
+   (`status='processing'` + `claimed_at`, via a re-runnable migration), bounded explicit
+   retry (`scripts/events/retry-failed.php` — nothing retries automatically), stale-claim
+   recovery and payload-free stats; the dispatch CLI recovers and reports. Follower
+   fan-out, search-index consumers and the durable job runner remain later packages: event
+   persistence working does not make notifications or search complete. Historical failed
+   events stay failed until an operator explicitly requeues them.
+7. **Required implementation.** As delivered in the WZ-AZ-15 stage: `EventStore` claim /
+   recover / retry / stats; `WritEdited` + `WritArchived` contracts; workflow emission;
+   claim-first dispatcher; `scripts/events/retry-failed.php`; migration
+   `2026_12_16_000001_event_claim_support`; `EventBridgeRegression` (33 assertions).
+8. **Verification evidence.** The WZ-AZ-15 stage report
+   (`D:\WriteZone-Audit\AZ-COMPLETION\WZ-AZ-15-WP-02-DURABLE-EVENT-BUS-REPORT.md`): the
+   936-event inventory, the compatibility suites green (EventArchitecture 11/11 incl. the
+   pinned E1–E11 semantics), aggregate and CI on the stage commit, and the preserved
+   historical count asserted by the suite.
+
 ---
 
 ## Architecture decision records

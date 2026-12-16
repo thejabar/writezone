@@ -6,6 +6,8 @@ namespace App\Services;
 
 use PDO;
 use App\Events\EventDispatcher;
+use App\Events\Events\WritArchived;
+use App\Events\Events\WritEdited;
 use App\Events\Events\WritPublished;
 use App\Models\Writ;
 use RuntimeException;
@@ -39,8 +41,21 @@ class WritWorkflow
     public const VISIBILITY_PRIVATE = 'private';
 
     public function __construct(
-        private readonly EventDispatcher $events
+        private readonly EventDispatcher $events,
+        private readonly ?EventStore $store = null
     ) {
+    }
+
+    /**
+     * WP-02: the durable event store used by the lifecycle operations.
+     * Defaults to a fresh store; injected for tests that need to observe or
+     * constrain it. EventStore::record() is transaction-safe by contract: it
+     * joins the caller's transaction, so an event commits with its content
+     * change or not at all.
+     */
+    private function eventStore(): EventStore
+    {
+        return $this->store ?? new EventStore();
     }
 
     /**
@@ -96,6 +111,21 @@ class WritWorkflow
             Writ::updateById($writId, ['content' => $content]);
             $this->recordVersion($writId, $authorId, $content, $reason, $nextVersion);
 
+            // WP-02: the durable event commits with the content change and its
+            // version record - one transaction, one outcome. The dedupe key
+            // carries the version, so each edit is a distinct event while a
+            // retried edit of the same version cannot duplicate it.
+            $this->eventStore()->record(
+                new WritEdited($writId, $authorId, $nextVersion),
+                [
+                    'subject_type' => 'writ',
+                    'subject_id'   => $writId,
+                    'actor_id'     => $authorId,
+                    'recipient_id' => null,
+                    'dedupe_key'   => 'writ.updated:' . $writId . ':v' . $nextVersion,
+                ]
+            );
+
             return [
                 'id' => $writId,
                 'version' => $nextVersion,
@@ -121,11 +151,29 @@ class WritWorkflow
             throw new RuntimeException('Unknown visibility.');
         }
 
-        Writ::updateById($writId, [
-            'status'       => self::STATUS_PUBLISHED,
-            'visibility'   => $visibility,
-            'published_at' => date('Y-m-d H:i:s'),
-        ]);
+        // WP-02: the status change and its durable event commit together. A
+        // successful publish never leaves its event missing; a failed one
+        // never leaves an orphaned event. Publishing is lifecycle-once per
+        // writ (an already-published writ is refused above), so the dedupe key
+        // is the writ's identity.
+        $this->withTransaction(function () use ($writId, $authorId, $visibility): void {
+            Writ::updateById($writId, [
+                'status'       => self::STATUS_PUBLISHED,
+                'visibility'   => $visibility,
+                'published_at' => date('Y-m-d H:i:s'),
+            ]);
+
+            $this->eventStore()->record(
+                new WritPublished($writId, $authorId),
+                [
+                    'subject_type' => 'writ',
+                    'subject_id'   => $writId,
+                    'actor_id'     => $authorId,
+                    'recipient_id' => null,
+                    'dedupe_key'   => 'writ.published:' . $writId,
+                ]
+            );
+        });
 
         $this->events->dispatch(new WritPublished($writId, $authorId));
 
@@ -151,6 +199,19 @@ class WritWorkflow
         return $this->withTransaction(function () use ($writId, $authorId, $writ): array {
             Writ::updateById($writId, ['status' => self::STATUS_ARCHIVED]);
             $this->recordVersion($writId, $authorId, (string) $writ['content'], 'archived', $this->nextVersion($writId));
+
+            // WP-02: archiving is lifecycle-once per writ (re-archiving is
+            // refused above), so the dedupe key is the writ's identity.
+            $this->eventStore()->record(
+                new WritArchived($writId, $authorId),
+                [
+                    'subject_type' => 'writ',
+                    'subject_id'   => $writId,
+                    'actor_id'     => $authorId,
+                    'recipient_id' => null,
+                    'dedupe_key'   => 'writ.archived:' . $writId,
+                ]
+            );
 
             return ['id' => $writId, 'status' => self::STATUS_ARCHIVED];
         });

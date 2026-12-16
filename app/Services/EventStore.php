@@ -89,6 +89,10 @@ final class EventStore
     /**
      * Claim and mark an event processed. Returns false when another processor has
      * already claimed it, so a redelivered event is not processed twice.
+     *
+     * WP-02: a claimed ('processing') event settles too - the claim is the
+     * worker's, and the settlement closes it. Pending events still settle
+     * directly (the WZ-38 contract is unchanged for direct callers).
      */
     public function markProcessed(int $id): bool
     {
@@ -96,10 +100,125 @@ final class EventStore
         $stmt = $pdo->prepare(
             "UPDATE domain_events SET status = 'processed',
                 processed_at = CURRENT_TIMESTAMP
+             WHERE id = :id AND status IN ('pending', 'processing')"
+        );
+        $stmt->execute([':id' => $id]);
+        return $stmt->rowCount() > 0;
+    }
+
+    /**
+     * WP-02: atomically claim a pending event for processing.
+     *
+     * The UPDATE is the claim: exactly one concurrent caller sees rowCount 1,
+     * so two dispatchers cannot both deliver the same event. The event stays
+     * recoverable: a worker that dies mid-processing leaves it 'processing'
+     * with its claimed_at stamp, and recoverStale() returns it to pending
+     * after an explicit interval - consumer idempotency makes the redelivery
+     * safe.
+     */
+    public function claim(int $id): bool
+    {
+        $pdo = Connection::getInstance();
+        $stmt = $pdo->prepare(
+            "UPDATE domain_events SET status = 'processing',
+                claimed_at = CURRENT_TIMESTAMP
              WHERE id = :id AND status = 'pending'"
         );
         $stmt->execute([':id' => $id]);
         return $stmt->rowCount() > 0;
+    }
+
+    /**
+     * WP-02: return claims older than the interval to pending.
+     *
+     * Recovery for workers that died mid-processing. This is repair of
+     * interrupted in-flight work, not replay of history: an event only reaches
+     * 'processing' through a claim, and a consumer is idempotent by contract.
+     *
+     * @return int the number of events returned to pending
+     */
+    public function recoverStale(int $olderThanSeconds, int $limit = 50): int
+    {
+        $pdo = Connection::getInstance();
+        $stmt = $pdo->prepare(
+            "UPDATE domain_events
+                SET status = 'pending', claimed_at = NULL
+              WHERE status = 'processing'
+                AND claimed_at IS NOT NULL
+                AND claimed_at < (CURRENT_TIMESTAMP - INTERVAL :secs SECOND)
+              LIMIT :lim"
+        );
+        $stmt->bindValue(':secs', $olderThanSeconds, PDO::PARAM_INT);
+        $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->rowCount();
+    }
+
+    /**
+     * WP-02: explicitly requeue failed events that are still under the attempt
+     * ceiling. Bounded by design: an event whose attempts have reached
+     * $maxAttempts stays failed - permanent failures do not retry forever.
+     *
+     * This is an operator action, never automatic: historical failed events
+     * are not replayed by the dispatcher or by any migration.
+     *
+     * @return int the number of events requeued
+     */
+    public function retryFailed(int $maxAttempts, int $limit = 50): int
+    {
+        $pdo = Connection::getInstance();
+        $stmt = $pdo->prepare(
+            "UPDATE domain_events
+                SET status = 'pending'
+              WHERE status = 'failed' AND attempts < :max
+              LIMIT :lim"
+        );
+        $stmt->bindValue(':max', $maxAttempts, PDO::PARAM_INT);
+        $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->rowCount();
+    }
+
+    /**
+     * WP-02: operational visibility (section 9). Counts and ages only - no
+     * event payload leaves this method, so a diagnostic surface can never
+     * expose event content.
+     *
+     * @return array{pending:int,processing:int,processed:int,failed:int,
+     *               oldest_pending:string|null,attempts_ceiling_seen:int,
+     *               recent_failures:array<int,array{name:string,last_error:string|null,attempts:int}>}
+     */
+    public function stats(): array
+    {
+        $pdo = Connection::getInstance();
+        $byStatus = [];
+        foreach ($pdo->query('SELECT status, COUNT(*) c FROM domain_events GROUP BY status')->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $byStatus[(string) $r['status']] = (int) $r['c'];
+        }
+        $oldest = $pdo->query("SELECT MIN(occurred_at) FROM domain_events WHERE status = 'pending'")->fetchColumn();
+        $ceiling = (int) $pdo->query('SELECT COALESCE(MAX(attempts), 0) FROM domain_events')->fetchColumn();
+        $recentFailures = [];
+        $stmt = $pdo->prepare(
+            "SELECT name, last_error, attempts FROM domain_events
+              WHERE status = 'failed' ORDER BY id DESC LIMIT 5"
+        );
+        $stmt->execute();
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $recentFailures[] = [
+                'name' => (string) $r['name'],
+                'last_error' => $r['last_error'] === null ? null : (string) $r['last_error'],
+                'attempts' => (int) $r['attempts'],
+            ];
+        }
+        return [
+            'pending' => $byStatus['pending'] ?? 0,
+            'processing' => $byStatus['processing'] ?? 0,
+            'processed' => $byStatus['processed'] ?? 0,
+            'failed' => $byStatus['failed'] ?? 0,
+            'oldest_pending' => $oldest === false || $oldest === null ? null : (string) $oldest,
+            'attempts_ceiling_seen' => $ceiling,
+            'recent_failures' => $recentFailures,
+        ];
     }
 
     public function markFailed(int $id, string $error): void

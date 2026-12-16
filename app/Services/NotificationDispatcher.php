@@ -37,7 +37,8 @@ final class NotificationDispatcher
      */
     public static function run(int $limit = 50): array
     {
-        $events = (new EventStore())->pending($limit);
+        $store = new EventStore();
+        $events = $store->pending($limit);
 
         $processed = 0;
         $notified = 0;
@@ -50,6 +51,15 @@ final class NotificationDispatcher
                 continue;
             }
 
+            // WP-02: claim before processing. The claim is a single atomic
+            // UPDATE, so exactly one concurrent worker wins an event and the
+            // other skips it - uncontrolled concurrent delivery is gone. A
+            // claimed event that this worker cannot finish stays 'processing'
+            // for stale-claim recovery, never blindly redelivered.
+            if (! $store->claim($id)) {
+                continue;
+            }
+
             try {
                 $notificationId = self::deliver($event);
                 if ($notificationId !== null) {
@@ -57,13 +67,15 @@ final class NotificationDispatcher
                 } else {
                     $skipped++;
                 }
-                (new EventStore())->markProcessed($id);
+                $store->markProcessed($id);
                 $processed++;
             } catch (\Throwable $e) {
                 // A failing event is not left pending: it is marked failed with the
                 // attempt counted, so it does not block the queue and its record
-                // shows the failure.
-                (new EventStore())->markFailed($id, $e->getMessage());
+                // shows the failure. Bounded retry is an explicit operator action
+                // (EventStore::retryFailed), never automatic - historical failed
+                // events are not replayed.
+                $store->markFailed($id, $e->getMessage());
                 $failed++;
             }
         }

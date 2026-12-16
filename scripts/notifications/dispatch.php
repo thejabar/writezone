@@ -12,6 +12,14 @@ declare(strict_types=1);
  *
  *   php scripts/notifications/dispatch.php [limit]
  *
+ * WP-02: the run now also recovers stale claims (a worker that died mid-
+ * processing leaves its event 'processing'; after the recovery interval it
+ * returns to pending - repair of interrupted in-flight work, and safe because
+ * consumers are idempotent by contract) and prints operational stats. Bounded
+ * retry of FAILED events is deliberately NOT automatic: historical failed
+ * events are historical records, and requeueing them is the explicit operator
+ * action scripts/events/retry-failed.php performs.
+ *
  * Exit 0 on a clean run, 1 on usage, 2 when the environment is undeclared.
  */
 
@@ -45,7 +53,16 @@ try {
     exit(2);
 }
 
+$store = new App\Services\EventStore();
+
+// Recovery interval: a claim older than this was abandoned by its worker.
+$recovered = $store->recoverStale(120, $limit);
+
 $result = NotificationDispatcher::run($limit);
 
-fwrite(STDOUT, json_encode($result, JSON_UNESCAPED_SLASHES) . "\n");
+fwrite(STDOUT, json_encode([
+    'run' => $result,
+    'recovered_stale_claims' => $recovered,
+    'stats' => $store->stats(),
+], JSON_UNESCAPED_SLASHES) . "\n");
 exit($result['failed'] > 0 ? 1 : 0);

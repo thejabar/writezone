@@ -90,14 +90,15 @@ try {
         '2026_12_14_000006_reporting_moderation',
         '2026_12_14_000007_notification_preferences',
         '2026_12_14_000008_community_governance',
+        '2026_12_16_000001_event_claim_support',
         '2025_01_01_000000_create_migrations_table',
         '2025_01_01_000001_create_users_table',
         '2025_01_01_000002_create_writs_table',
     ];
     $meta = MigrationDdlAuditor::auditDirectoryMeta($root . '/database/migrations');
     record('DDL-01', 'The auditor reports every committed migration file', $names === $expectNames
-        && $meta['discovered_file_count'] === 19
-        && $meta['audited_file_count'] === 18
+        && $meta['discovered_file_count'] === 20
+        && $meta['audited_file_count'] === 19
         && count($meta['excluded_files']) === 1
         && $meta['excluded_files'][0]['reason'] === 'interface declaration, not a migration'
         && count($meta['excluded_from_migrator']) === 3, [
@@ -160,11 +161,15 @@ try {
         && ($sum['unreadable_entries'] ?? []) === []
         && count($sum['contains_destructive_ddl']) === 1
         // WZ-41: a second guarded-ALTER migration was added this cycle
-        // (2026_12_14_000008_community_governance). The count is a
-        // position-dependent pin, and moving it is the honest update - the
-        // assertion that matters is above it: none is destructive-unguarded,
-        // destructive, non-idempotent, unrecognised or unreadable.
-        && count($sum['any_non_idempotent']) === 2, [
+        // (2026_12_14_000008_community_governance). WZ-AZ-15 adds a third
+        // (2026_12_16_000001_event_claim_support - the durable-event claim
+        // support, written in the auditable columnExists/indexExists guard
+        // form so the auditor correlates every ALTER with its guard). The
+        // count is a position-dependent pin, and moving it is the honest
+        // update - the assertion that matters is above it: none is
+        // destructive-unguarded, destructive, non-idempotent, unrecognised
+        // or unreadable.
+        && count($sum['any_non_idempotent']) === 3, [
         'summary' => $sum,
     ]);
 

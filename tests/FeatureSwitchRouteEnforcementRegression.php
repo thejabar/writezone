@@ -82,14 +82,29 @@ $docroot = $root . DIRECTORY_SEPARATOR . 'public_html';
 $php = PHP_BINARY;
 $router = $docroot . DIRECTORY_SEPARATOR . 'index.php';
 $cmd = [$php, '-S', "{$host}:{$port}", '-t', $docroot, $router];
-$desc = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
+// WZ-AZ-08: the server's stdout/stderr go to log files instead of pipes.
+// Pipes are a hang risk in the shutdown path (proven while diagnosing EX3)
+// and they discard the server's own error output, which is exactly the
+// evidence a connection-level failure needs. The log directory is under
+// storage/, which is gitignored.
+$logDir = $root . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'audit';
+if (! is_dir($logDir)) {
+    @mkdir($logDir, 0777, true);
+}
+$serverOutLog = $logDir . DIRECTORY_SEPARATOR . 'enforcement-server-out.log';
+$serverErrLog = $logDir . DIRECTORY_SEPARATOR . 'enforcement-server-err.log';
+@unlink($serverOutLog);
+@unlink($serverErrLog);
+$desc = [
+    0 => ['file', 'NUL', 'r'],
+    1 => ['file', $serverOutLog, 'a'],
+    2 => ['file', $serverErrLog, 'a'],
+];
 $proc = proc_open($cmd, $desc, $pipes, $root);
 if (! is_resource($proc)) {
     echo "[FAIL] could not start server\n";
     exit(1);
 }
-stream_set_blocking($pipes[1], false);
-stream_set_blocking($pipes[2], false);
 
 $jar = tempnam(sys_get_temp_dir(), 'wzFS_');
 $rlDir = $root . '/storage/cache/rate-limit';
@@ -103,12 +118,10 @@ function clear_rate_limits(string $rlDir): void
     }
 }
 
-register_shutdown_function(function () use ($proc, $pipes, $jar) {
-    foreach ($pipes as $p) {
-        if (is_resource($p)) {
-            @fclose($p);
-        }
-    }
+register_shutdown_function(function () use ($proc, $jar, $serverErrLog) {
+    // No pipe handles to close (the server logs to files now), and no pipe
+    // reads in the shutdown path - that is where the diagnosis repro hung.
+    global $fail;
     if (is_resource($proc)) {
         @proc_terminate($proc);
         if (strncasecmp(PHP_OS, 'WIN', 3) == 0) {
@@ -121,6 +134,14 @@ register_shutdown_function(function () use ($proc, $pipes, $jar) {
         }
     }
     @unlink($jar);
+    // Surface the server's own error output when the run failed, so a
+    // connection-level failure is diagnosable from the run log alone.
+    if ($fail > 0 && is_file($serverErrLog)) {
+        $tail = (string) file_get_contents($serverErrLog);
+        if (trim($tail) !== '') {
+            echo "--- server stderr (tail 2000 chars) ---\n" . substr($tail, -2000) . "\n";
+        }
+    }
 });
 
 function http_req(string $method, string $url, array $data = [], ?string $cookieFile = null): array
@@ -148,8 +169,13 @@ function http_req(string $method, string $url, array $data = [], ?string $cookie
     $hsize = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
     $headers = $raw === false ? '' : substr($raw, 0, $hsize);
     $body = $raw === false ? '' : substr($raw, $hsize);
+    // WZ-AZ-08: errno distinguishes "server refused" (7) from "server hung"
+    // (28) from "connection reset" (56) - the three ways a code-0 response
+    // can arise, with three different diagnoses. Recorded, not guessed.
+    $errno = (int) curl_errno($ch);
+    $errstr = (string) curl_error($ch);
     curl_close($ch);
-    return ['code' => $code, 'body' => $body, 'headers' => $headers];
+    return ['code' => $code, 'body' => $body, 'headers' => $headers, 'errno' => $errno, 'errstr' => $errstr];
 }
 
 function extract_csrf(string $html): ?string
@@ -568,6 +594,74 @@ try {
             ),
             'untouched' => 0, 'achieved' => 1,
         ],
+        // admin.enabled (WZ-AZ-07): the dashboard is a closure-registered route
+        // gated inline (routes/web.php:93-101), so the controller-reference scan
+        // never saw it; this case is the route-level evidence that the gate is
+        // real in both directions.
+        [
+            'id' => 'E26', 'label' => 'the administrative dashboard', 'switch' => 'admin.enabled', 'kind' => 'string',
+            'fixture' => fn () => [],
+            'path' => fn () => '/dashboard',
+            'data' => fn () => [],
+            'effect' => fn () => null, 'untouched' => null,
+            'on_side' => true,
+        ],
+        // WZ-AZ-07 / WP-C: route-level disabled proofs for the remaining
+        // interface switches, so every enforced switch has direct-route evidence
+        // and not only gate-level or source-wiring evidence. Their enabled-side
+        // reachability is already asserted by the journey suites (search and the
+        // personal timeline by HttpJourneyRegression, the related surface by its
+        // H8b, following by HttpIntegrationRegression and the MD journey).
+        [
+            'id' => 'E27', 'label' => 'search', 'switch' => 'search.enabled', 'kind' => 'string',
+            'fixture' => fn () => [],
+            'path' => fn () => '/search?q=' . $run,
+            'data' => fn () => [],
+            'effect' => fn () => null, 'untouched' => null,
+        ],
+        [
+            'id' => 'E28', 'label' => 'the related-content panel', 'switch' => 'knowledge_graph.enabled', 'kind' => 'string',
+            'fixture' => fn () => ['writ' => $mkWrit('kg')],
+            'path' => fn (array $f) => '/writs/' . $f['writ']['public_id'] . '/related',
+            'data' => fn () => [],
+            'effect' => fn () => null, 'untouched' => null,
+        ],
+        [
+            'id' => 'E29', 'label' => 'the personal timeline', 'switch' => 'timelines.personal', 'kind' => 'string',
+            'fixture' => fn () => [],
+            'path' => fn () => '/timeline',
+            'data' => fn () => [],
+            'effect' => fn () => null, 'untouched' => null,
+        ],
+        [
+            'id' => 'E30', 'label' => 'the community timeline', 'switch' => 'timelines.community', 'kind' => 'string',
+            'fixture' => fn () => ['cid' => $mkCommunity($GLOBALS['uidA'], 'fs-timeline-' . $GLOBALS['run'])['id']],
+            'path' => fn (array $f) => '/communities/' . $f['cid'] . '/timeline',
+            'data' => fn () => [],
+            'effect' => fn () => null, 'untouched' => null,
+        ],
+        [
+            'id' => 'E31', 'label' => 'filing a report', 'switch' => 'reporting.enabled', 'kind' => 'void',
+            'fixture' => fn () => ['writ' => $mkWrit('report')],
+            'path' => fn (array $f) => '/report/' . $f['writ']['public_id'],
+            'data' => fn () => ['subject_type' => 'writ', 'reason' => 'a blocked report', 'detail' => 'must not be filed'],
+            'effect' => fn (array $f) => (int) $scalar(
+                'SELECT COUNT(*) FROM reports WHERE subject_type = :t AND subject_id = :s AND reporter_id = :r',
+                [':t' => 'writ', ':s' => $f['writ']['id'], ':r' => $GLOBALS['uidA']]
+            ),
+            'untouched' => 0,
+        ],
+        [
+            'id' => 'E32', 'label' => 'following a user', 'switch' => 'social.follow', 'kind' => 'void',
+            'fixture' => fn () => [],
+            'path' => fn () => '/follow/' . $GLOBALS['uidB'],
+            'data' => fn () => [],
+            'effect' => fn () => (int) $scalar(
+                'SELECT COUNT(*) FROM follows WHERE follower_id = :f AND following_id = :t',
+                [':f' => $GLOBALS['uidA'], ':t' => $GLOBALS['uidB']]
+            ),
+            'untouched' => 0,
+        ],
     ];
 
     // ---- the off-side run: every gated route, blocked and state-unchanged --------
@@ -622,9 +716,16 @@ try {
             clear_rate_limits($rlDir);
             $data = ($case['data'])($fixture);
             $data['_token'] = $csrf;
-            $resp = http_req('POST', $base . ($case['path'])($fixture), $data, $jar);
+            // String-kind cases are GET routes (E26); their on-side proof is the
+            // success code alone - there is no state change to assert.
+            $method = $case['kind'] === 'string' ? 'GET' : 'POST';
+            $resp = http_req($method, $base . ($case['path'])($fixture), $data, $jar);
             ok(in_array($resp['code'], [200, 302, 303], true), $case['id'] . ' ' . $case['label'] . ' succeeds while ' . $case['switch'] . ' is on',
                 ['code' => $resp['code']]);
+
+            if ($case['kind'] === 'string') {
+                continue;
+            }
 
             $achieved = $case['achieved'];
             if ($case['id'] === 'E24') {
@@ -664,10 +765,16 @@ try {
     try {
         $index = http_req('GET', $base . '/writs', [], $jar);
         ok($index['code'] === 200, 'EX2 the writs index stays readable while publishing.enabled is off',
-            ['code' => $index['code']]);
+            ['code' => $index['code'], 'errno' => $index['errno'], 'errstr' => $index['errstr']]);
         $show = http_req('GET', $base . '/writs/' . $archiveWrit['public_id'], [], $jar);
         ok($show['code'] === 200, 'EX3 a writ detail page stays readable while publishing.enabled is off',
-            ['code' => $show['code']]);
+            [
+                'code' => $show['code'],
+                'errno' => $show['errno'],
+                'errstr' => $show['errstr'],
+                'public_id' => $archiveWrit['public_id'],
+                'writ_id' => $archiveWrit['id'],
+            ]);
     } finally {
         $switchOn('publishing.enabled');
     }

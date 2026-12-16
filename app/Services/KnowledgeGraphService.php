@@ -333,6 +333,19 @@ final class KnowledgeGraphService
      */
     public static function deriveHashtagEdges(int $writId, ?int $actorId = null): int
     {
+        // WZ-AZ-07 / WP-C: the knowledge_graph.derive switch governs this
+        // capability, and a disabled capability must not remain reachable
+        // through an internal service call - so the gate lives here, at the
+        // entry point, before any work. The switch defaults on, so nothing
+        // changes until an operator turns it off; then derivation is a no-op
+        // reporting zero edges added. The dependency on knowledge_graph.enabled
+        // is resolved by the switch system itself (a dependent cannot be
+        // enabled while its dependency is off), so no second decision is made
+        // here. Asserted by KnowledgeGraphRegression K19.
+        if (! FeatureSwitches::enabled('knowledge_graph.derive')) {
+            return 0;
+        }
+
         $writ = self::writ($writId);
         if ($writ === null) {
             throw new RuntimeException('Writ does not exist: ' . $writId . '.');

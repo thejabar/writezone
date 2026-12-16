@@ -341,6 +341,56 @@ try {
         'K18', 'A re-derivation adds nothing when the edge is already stored',
         ['added_again' => $again]
     );
+
+    // ---- K19 the derive switch governs derivation (WZ-AZ-07 / WP-C) ----------------------------------
+    // knowledge_graph.derive was registered but enforced nowhere: with the switch
+    // off, an internal service call still derived edges. The gate now lives at the
+    // service entry point, and this asserts both halves on a fresh pair carrying a
+    // tag no other fixture uses: with the switch off, derivation is a no-op and no
+    // edge exists; with the switch on, the same pair derives. The edge is checked
+    // directly in the table, so the assertion cannot pass on a leftover edge.
+    $k19Tag = 'wzk19' . $run;
+    $k19X = $writ('A writ about #' . $k19Tag . ' one');
+    $k19Y = $writ('A writ about #' . $k19Tag . ' two');
+
+    $k19EdgeExists = static function (int $x, int $y) use ($pdo): bool {
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM knowledge_edges
+             WHERE relation = :r AND from_type = :t AND to_type = :t2
+               AND LEAST(from_id, to_id) = :lo AND GREATEST(from_id, to_id) = :hi'
+        );
+        $stmt->execute([
+            ':r' => KnowledgeGraphService::SHARED_HASHTAG, ':t' => 'writ', ':t2' => 'writ',
+            ':lo' => min($x, $y), ':hi' => max($x, $y),
+        ]);
+        return (int) $stmt->fetchColumn() > 0;
+    };
+
+    // Defaults are chosen so a harness failure fails the assertion, not passes it.
+    $k19OffAdded = -1;
+    $k19OffEdge = true;
+    $k19OnAdded = -1;
+    $k19OnEdge = false;
+    try {
+        \App\Services\FeatureSwitches::set('knowledge_graph.derive', false, (int) $author, 'WZ-AZ-07 test: isolate derive', 'WZ-AZ-07');
+        $k19OffAdded = KnowledgeGraphService::deriveHashtagEdges($k19Y, (int) $author);
+        $k19OffEdge = $k19EdgeExists($k19X, $k19Y);
+
+        \App\Services\FeatureSwitches::set('knowledge_graph.derive', true, (int) $author, 'WZ-AZ-07 test: restore derive', 'WZ-AZ-07');
+        $k19OnAdded = KnowledgeGraphService::deriveHashtagEdges($k19Y, (int) $author);
+        $k19OnEdge = $k19EdgeExists($k19X, $k19Y);
+    } finally {
+        \App\Services\FeatureSwitches::set('knowledge_graph.derive', true, (int) $author, 'WZ-AZ-07 test: ensure derive restored', 'WZ-AZ-07');
+    }
+
+    record(
+        $k19OffAdded === 0 && ! $k19OffEdge && $k19OnAdded >= 1 && $k19OnEdge,
+        'K19', 'The derive switch governs derivation: off is a no-op with no edge, on derives the pair',
+        [
+            'off_added' => $k19OffAdded, 'off_edge' => $k19OffEdge,
+            'on_added' => $k19OnAdded, 'on_edge' => $k19OnEdge,
+        ]
+    );
 } catch (Throwable $e) {
     record(false, 'K-EXCEPTION', 'Harness exception: ' . $e->getMessage(), [
         'exception' => $e::class, 'message' => $e->getMessage(),

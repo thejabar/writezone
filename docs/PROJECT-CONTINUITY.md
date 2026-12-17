@@ -4,7 +4,7 @@
 repository alone, without any chat history. It is updated at every stable-stage commit.
 `board/WRITEZONE-SSH-PROJECT.md` is a disposable working artefact and is **not** the source of truth.
 
-`as_of`: 2026-12-16 · `latest verified commit`: `fe26316` (branch `feature/wz38-knowledge-network`) ·
+`as_of`: 2026-12-16 · `latest verified commit`: `917c6fd` (branch `feature/wz38-knowledge-network`) ·
 `main`: `893250f`
 
 ---
@@ -325,6 +325,21 @@ See `docs/A-Z-COMPLETENESS-REGISTER.md` — 26 domains, `as_of 2026-12-14`. **0 
   refusal to the neutral page + unchanged state - is what the suite asserts).
   DraftJourneyRegression 33/33; aggregate 76 suites, 0 failures
   (39ab60af0ff8). `fe26316` (CI #135).
+- WZ-AZ-25 - batch 2: T-09 bookmarks + T-12 content library.
+  One package, two independently testable layers; the invariant held
+  throughout - a bookmark is never an access grant. T-09: owner-scoped
+  idempotent unsave (POST /bookmarks/{id}/delete) closing the save-list-
+  unsave loop, with an indistinguishable response. T-12: the saved list
+  is the bounded (LIST_LIMIT), deterministically ordered personal library;
+  collections assessed and recorded unspecified (none invented). No
+  migration (the bookmarks schema already carries uniqueness + indexes).
+  Three independent suites - BookmarkRegression 16/16,
+  ContentLibraryRegression 13/13, BookmarkLibraryJourneyRegression
+  12/12 - neither passing solely on the other. Aggregate 79 suites,
+  0 failures (453807086e38). Environment: the WSL MariaDB instance (the
+  app's 127.0.0.1:3306 target) did not survive the overnight host reboot;
+  restarted on its existing datadir/config/credentials (no data modified),
+  wz_test_phase3 verified intact. `917c6fd` (CI #137).
 
 **On this records own currency:** a continuity record updated inside a commit can never name
 that commit, because the commit does not exist yet when the record is written. It is therefore
@@ -372,9 +387,10 @@ WZ-AZ-17 (WP-04: the community timeline renders actual authorised content) and
 WZ-AZ-18 (WP-05: the durable event reader), WZ-AZ-19 (the full 26-domain
 reconciliation + WP-06 journey integration), WZ-AZ-20 (WP-13: the account
 lifecycle foundation), WZ-AZ-21 (the full dependency reconciliation +
-WP-07: the taxonomy foundation), WZ-AZ-22 (WP-08: topic search integration)
-WZ-AZ-23 (the master execution batch programme - planning) and
-WZ-AZ-24 (WP-09: the creator draft interface) are committed and CI-verified. Master report and full task register:
+WP-07: the taxonomy foundation), WZ-AZ-22 (WP-08: topic search integration),
+WZ-AZ-23 (the master execution batch programme - planning),
+WZ-AZ-24 (WP-09: the creator draft interface) and WZ-AZ-25 (batch 2:
+T-09/T-12 bookmarks + content library) are committed and CI-verified. Master report and full task register:
 D:/WriteZone-Audit/AZ-COMPLETION/WRITEZONE-AZ-MASTER-GAP-AUDIT-AND-EXECUTION-REPORT.md.
 WZ-41's two blocked items (browser journeys, independent review) remain open owner decisions.
 
@@ -454,10 +470,15 @@ draft save, management surface (read surface 36), edit, publish-from-draft,
 archive, delete; DraftJourneyRegression 33/33; aggregate 76/0 run
 39ab60af0ff8; the php -S Location-header/302 environment fact recorded in
 the stage report).
-Next WZ-AZ-25: batch 2 - T-09/T-12 bookmarks + content library (one
-package, two independently testable layers; the access invariant -
-bookmarks never grant access - asserted throughout). Then batch 3 (WP-15
-profile completion), per the batch programme (docs/Roadmap/).
+WZ-AZ-25 is done (`917c6fd`, CI #137): batch 2 - T-09 bookmarks + T-12
+content library (one package, two independently testable layers; a bookmark
+is never an access grant; three independent suites 16/16 + 13/13 + 12/12;
+aggregate 79/0 run 453807086e38; the WSL MariaDB environment restored after
+the host reboot).
+Next WZ-AZ-26: batch 3 - WP-15 profile completion (the profile foundation
+before heavy Social Graph investment, per the owner's sequencing decision),
+then the remaining batches (4 social/community, 5 knowledge/intelligence,
+6 platform/operations), per the batch programme (docs/Roadmap/).
 Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in

@@ -496,11 +496,23 @@ boundary - community admins gain no platform authority; block/restrict + appeals
 assessed and recorded owner-gated (OG-08/OG-11); the private-join HTTP seam
 recorded, not silently changed; no migration; SocialCommunityJourneyRegression
 57/57; aggregate 81/0 run 14873687c07c).
-Next: batch 5 - intelligence and knowledge integration per the batch programme
-(docs/Roadmap/): reconcile the actual batch 4 implementation against the batch 5
-dependency graph before starting (BT5-01 proceeds on the mapping-expansion
-discipline + consumer pattern established here), then batch 6
-(platform/operations).
+WZ-AZ-28 is done (`6ebbb18`, CI #143): batch 5 - intelligence and knowledge
+integration (BT5-01..11: production KG derivation closed - the derivation consumer
+on writ.published, the second recorded mapping expansion under the WP-05 discipline,
+W-2 closed, consumer content gate keeps private/unlisted/restricted content out of
+intelligence processing; 2-hop UI navigation on the related surface, R15/R18 hold;
+intelligence governance document first + the 13 analyzer stubs removed deliberately;
+lab authentication closed F7's auth half; T-14 closed by D-013 - the durable event
+store IS the work queue, config/queue.php resolved, no second queue, no daemon
+scheduler; dead engine stack removed by D-012 - 12 orphaned files, live feed boundary
+declared; BT5-03/08/09 assessed and recorded owner-gated; no migration;
+KnowledgeIntelligenceJourneyRegression 30/30; aggregate 82/0 run 1a013f910d5c;
+EventReader pins moved under discipline including the ER-03b bounded-loop fix for
+the isolated-aggregate backlog).
+Next: batch 6 - platform/operations and programme completion per the batch programme
+(docs/Roadmap/): reconcile the entire A-Z register against the actual delivery
+evidence from batches 1-5; batch 6 does not automatically authorise production
+deployment or public beta.
 Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in

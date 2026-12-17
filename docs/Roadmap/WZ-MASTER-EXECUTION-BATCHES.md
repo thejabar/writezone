@@ -94,7 +94,7 @@ batch closed.
 | Total approved requirements (tracked) | 78 | 65 batch tasks + 13 owner-gated items |
 | Total decomposed tasks | 65 | task register, batches 1–6 |
 | Total batches | 6 | + 1 owner-gated register |
-| Tasks completed (CI VERIFIED) | 48 | Batch 1 (BT1-01..12, WZ-AZ-24 `fe26316`) + Batch 2 (BT2-01..08, WZ-AZ-25 `917c6fd`) + Batch 3 (BT3-01..11, WZ-AZ-26 `86ce754`) + Batch 4 (BT4-01/02/04/05/06/07/10/11/12, WZ-AZ-27 `9bd89ba`) + Batch 5 (BT5-01/02/04/05/06/07/10/11, WZ-AZ-28 (this stage)) |
+| Tasks completed (CI VERIFIED) | 48 | Batch 1 (BT1-01..12, WZ-AZ-24 `fe26316`) + Batch 2 (BT2-01..08, WZ-AZ-25 `917c6fd`) + Batch 3 (BT3-01..11, WZ-AZ-26 `86ce754`) + Batch 4 (BT4-01/02/04/05/06/07/10/11/12, WZ-AZ-27 `9bd89ba`) + Batch 5 (BT5-01/02/04/05/06/07/10/11, WZ-AZ-28 `6ebbb18`) |
 | Tasks implemented but not integrated | 0 | — |
 | Tasks integrated but not CI verified | 0 | — |
 | Tasks CI VERIFIED | 48 | per-task evidence in the task register; batch reports in `D:\WriteZone-Audit\AZ-COMPLETION\` |

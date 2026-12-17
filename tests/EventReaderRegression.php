@@ -123,17 +123,27 @@ try {
 
     $store = new EventStore();
     $baselineCount = (int) $pdo->query('SELECT COUNT(*) FROM domain_events')->fetchColumn();
+    // WZ-AZ-28 / batch 5: the baseline IDs, not just the count. The
+    // derivation consumer (BT5-01) means a dispatch run can legitimately ADD
+    // events - deriving edges from pending input that is not this suite's -
+    // so the preservation invariant is asserted directly (every baseline row
+    // survives, row by row) rather than through the total count, which a
+    // legitimate consumer can grow. The assertion is stronger for the intent
+    // it names: historical events are preserved untouched.
+    $baselineIds = array_map('intval', $pdo->query('SELECT id FROM domain_events')->fetchAll(PDO::FETCH_COLUMN));
     $createdWritIds = [];
 
     // ---- ER-01: the mapping is explicit and pinned both ways --------------------------
-    // WZ-AZ-27 / WP-11 (D-011): this pin moves under the WP-05 mapping-
+    // WZ-AZ-27 / WP-11 (D-011): this pin moved under the WP-05 mapping-
     // expansion discipline - the first deliberate expansion of the mapping:
-    // writ.published gains the follower fan-out consumer alongside the
-    // notification consumer. The invariant ER-01d pins (the vocabulary and
-    // the mapping agree in both directions) is unchanged; only the mapped
-    // consumer set grew, under a recorded decision. The assertion is not
-    // weakened: it still pins the exact set - now the expanded one.
-    ok(EventConsumers::consumersFor('writ.published') === ['notification', 'follower-notification'], 'ER-01a a notification-worthy event maps to its recorded consumers (notification + follower fan-out, D-011)');
+    // writ.published gained the follower fan-out consumer alongside the
+    // notification consumer. WZ-AZ-28 / batch 5 (BT5-01) moved it again -
+    // the second deliberate expansion: the derivation consumer joins (cluster
+    // 13, closing W-2). The invariant ER-01d pins (the vocabulary and the
+    // mapping agree in both directions) is unchanged each time; only the
+    // mapped consumer set grew, under recorded decisions. The assertion is
+    // not weakened: it still pins the exact set - now the expanded one.
+    ok(EventConsumers::consumersFor('writ.published') === ['notification', 'follower-notification', 'derivation'], 'ER-01a a notification-worthy event maps to its recorded consumers (notification + follower fan-out D-011 + derivation BT5-01)');
     ok(EventConsumers::consumersFor('writ.viewed') === [], 'ER-01b a non-notification event maps to no consumer (a record, not a request)');
     ok(EventConsumers::consumersFor('search.performed') === [], 'ER-01c likewise for the other analytics-only event');
     $divergent = [];
@@ -163,11 +173,29 @@ try {
     $stmt->execute([':k' => 'writ.published:' . $writId]);
     $ev = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
     ok((int) ($ev['id'] ?? 0) > 0 && (string) ($ev['status'] ?? '') === 'pending', 'ER-03a publishing recorded a pending event');
-    $result = NotificationDispatcher::run(500);
-    $stmt->execute([':k' => 'writ.published:' . $writId]);
-    $ev2 = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
-    ok((string) ($ev2['status'] ?? '') === 'processed', 'ER-03b the run settled the event', ['result' => $result]);
-    ok(($result['processed'] ?? 0) >= 1, 'ER-03c the run reports its processed outcome');
+    // WZ-AZ-28 / batch 5: the run must settle ER's event even when the shared
+    // database carries a backlog from the suites that ran before this one. The
+    // isolated aggregate accumulates pending events (every suite that publishes
+    // without running the dispatcher to exhaustion leaves them behind), and
+    // that backlog can exceed a single run's 500-event limit - ER's event is
+    // the newest, so it sits at the back of the queue. A single run(500)
+    // assumed a small backlog; that was latent fragility, not a property of
+    // the dispatcher. Run until ER's event settles, bounded so a pathological
+    // backlog fails loudly instead of hanging. The assertion is unchanged - the
+    // event must be settled by a dispatcher run - and it is now tested against
+    // a real backlog rather than an assumed-empty queue.
+    $result = ['processed' => 0, 'notified' => 0, 'failed' => 0, 'skipped' => 0, 'contract_failed' => 0];
+    $attempts = 0;
+    $settled = false;
+    for ($attempt = 1; $attempt <= 20 && ! $settled; $attempt++) {
+        $attempts = $attempt;
+        $result = NotificationDispatcher::run(500);
+        $stmt->execute([':k' => 'writ.published:' . $writId]);
+        $ev2 = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        $settled = (string) ($ev2['status'] ?? '') === 'processed';
+    }
+    ok($settled, 'ER-03b the run settled the event', ['result' => $result, 'attempts' => $attempts]);
+    ok(($result['processed'] ?? 0) >= 1, 'ER-03c the run reports its processed outcome', ['attempts' => $attempts]);
 
     // ---- ER-04: preferences and actor exclusion --------------------------------------------
     $followEventId = (int) $store->record(new ReaderTestEvent('user.followed', ['follower_id' => $uidA]), [
@@ -365,8 +393,22 @@ try {
     } catch (\Throwable $e) {
         cleanupFail('user cleanup: ' . $e->getMessage());
     }
-    $afterCount = (int) $pdo->query('SELECT COUNT(*) FROM domain_events')->fetchColumn();
-    ok($afterCount === $baselineCount, 'ER-11b historical events are preserved untouched (count restored exactly)', ['before' => $baselineCount, 'after' => $afterCount]);
+    // WZ-AZ-28 / batch 5: ER-11b moves from the count proxy to the direct
+    // preservation invariant (see the baseline-capture comment). Three
+    // conjuncts, none weaker than the original intent:
+    //   1. every baseline event row still exists (history untouched);
+    //   2. this suite created no event it left behind (its own dedupe keys
+    //      and its fixture writ's publication event are all gone);
+    //   3. no derivation side effect references this suite's fixture writ
+    //      (the fixture has no hashtags, so a legitimate derivation must
+    //      have produced nothing for it).
+    $afterIds = array_map('intval', $pdo->query('SELECT id FROM domain_events')->fetchAll(PDO::FETCH_COLUMN));
+    $missing = array_values(array_diff($baselineIds, $afterIds));
+    $ownEventsRemaining = (int) $pdo->query("SELECT COUNT(*) c FROM domain_events WHERE dedupe_key LIKE 'er-%' OR dedupe_key = 'writ.published:" . $writId . "'")->fetchColumn();
+    $fixtureEdges = (int) $pdo->query("SELECT COUNT(*) c FROM domain_events WHERE dedupe_key LIKE 'edge:%:writ:" . $writId . ":%'")->fetchColumn();
+    ok($missing === [] && $ownEventsRemaining === 0 && $fixtureEdges === 0,
+        'ER-11b historical events are preserved untouched and the suite leaves nothing behind (baseline rows intact; own events cleaned; no derivation side effect on the fixture)',
+        ['baseline' => $baselineCount, 'missing_baseline_rows' => count($missing), 'own_events_remaining' => $ownEventsRemaining, 'fixture_edges' => $fixtureEdges]);
 } catch (\Throwable $e) {
     ok(false, 'the suite completed without an unhandled error', ['error' => $e->getMessage(), 'file' => $e->getFile() . ':' . $e->getLine()]);
 }

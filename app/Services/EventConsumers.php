@@ -59,13 +59,23 @@ final class EventConsumers
      * notification-worthy (notificationType is non-null) and still mapped;
      * only the number of consumers grew, under a recorded decision.
      *
+     * WZ-AZ-28 / batch 5 (BT5-01, cluster 13): the second deliberate
+     * expansion. writ.published gains the 'derivation' consumer: shared-topic
+     * knowledge edges derive in production, not only in tests (the W-2 finding
+     * closes - the derive capability gains its production trigger). The
+     * requirement behind the entry is the registered cluster 13 task, and the
+     * gate (knowledge_graph.derive) is inherited at the service entry point
+     * (the K19 pattern). Derivation writes edges, never content, and is
+     * idempotent by construction (the exists()-before-link contract).
+     *
      * @var array<string, string[]>
      */
     public const MAPPINGS = [
         // Writ lifecycle (the production emitters, WP-02).
         // WZ-AZ-27 / WP-11 (D-011): the follower fan-out consumer joins the
         // notification consumer on the one event the policy fans out.
-        DomainEvents::WRIT_PUBLISHED => ['notification', 'follower-notification'],
+        // WZ-AZ-28 / batch 5 (BT5-01): the derivation consumer closes W-2.
+        DomainEvents::WRIT_PUBLISHED => ['notification', 'follower-notification', 'derivation'],
         DomainEvents::WRIT_UPDATED => ['notification'],
         DomainEvents::WRIT_ARCHIVED => ['notification'],
         DomainEvents::WRIT_BOOKMARKED => ['notification'],

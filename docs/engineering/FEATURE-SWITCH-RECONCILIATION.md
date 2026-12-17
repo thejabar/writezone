@@ -327,7 +327,7 @@ above; every N/A carries its justification; the two PARTIAL entries carry their 
 | ID | Finding | Disposition |
 |---|---|---|
 | W-1 | `knowledge_graph.derive` registered but enforced nowhere | **Remediated this stage** — service-entry gate + K19 |
-| W-2 | The derive capability has no production trigger | Recorded — gate inherited when a caller is added |
+| W-2 | The derive capability has no production trigger | **Closed WZ-AZ-28 / batch 5 (BT5-01, cluster 13)** — the production trigger is the derivation consumer on `writ.published` (the second recorded mapping expansion under the WP-05 discipline); the `knowledge_graph.derive` gate is inherited at the service entry point, exactly as this disposition anticipated |
 | W-3 | `admin.enabled` governs only `/dashboard` (the only admin surface) | Recorded — every future admin surface must gate itself |
 | W-4 | Comments, bookmarks and comment votes have **no feature switch** (they exist and are governed by T-01's access policy, auth, CSRF) | Recorded — creating switches for them is a governance decision (avoid fragmentation); not actioned |
 | W-5 | The six pre-registrations have no interface | Recorded — blocked on product tasks T-10..T-14 etc., not switch defects |

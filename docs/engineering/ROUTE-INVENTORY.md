@@ -174,9 +174,9 @@ standalone discussions live here under E with this note.
 
 | Method | Path | Handler | Middleware | Switch | Enforcement / tests | Status |
 |---|---|---|---|---|---|---|
-| GET | /lab | LabController::index | — | — (local analysis; see finding F7) | public by design: LOCAL text analysis only (no Python service call, no DB write); IntelligenceLab suites | ACTIVE |
-| POST | /lab | LabController::index | ratelimit, csrf | — | lab rate-limit profile (RateLimitMiddleware "Lab analyze shares lab profile"); CSRF | ACTIVE |
-| POST | /lab/analyze | LabController::analyze | ratelimit, csrf | — | lab profile; CSRF; JSON contract; PythonClassificationClient suites cover the (caller-less) remote boundary | ACTIVE |
+| GET | /lab | LabController::index | auth | — | **WZ-AZ-28 / BT5-06 (F7 auth half closed):** authenticated local-analysis surface (the product-purpose decision: removal was the alternative, not chosen); LOCAL text analysis only (no Python service call, no DB write); anonymous access 401 (KI-04a–c); IntelligenceLab suites | ACTIVE |
+| POST | /lab | LabController::index | auth, ratelimit, csrf | — | auth (F7) + lab rate-limit profile (RateLimitMiddleware "Lab analyze shares lab profile"); CSRF | ACTIVE |
+| POST | /lab/analyze | LabController::analyze | auth, ratelimit, csrf | — | auth (F7) + lab profile; CSRF; JSON contract; PythonClassificationClient suites cover the (caller-less) remote boundary | ACTIVE |
 
 ## N — Notifications
 
@@ -251,6 +251,14 @@ client entry now would break its transport suite, which constructs with explicit
 Remediation belongs to the Intelligence product work (domain M, WZ-AZ-14 onward): wire the
 caller AND compose the gate together, preserving the suite's explicit-config path. Recorded as
 a tracked gap, not a live bypass (no route or production path reaches the capability).
+
+**F7 status (WZ-AZ-28 / batch 5):** the finding had two halves. The LAB AUTH half is CLOSED
+(BT5-06: all three lab routes now carry `auth`; anonymous access is refused — the Intelligence
+Studio is an authenticated surface; the product-purpose decision and the recorded reasoning are
+in the route section above and in `docs/Intelligence/GOVERNANCE.md`). The PYTHON CLIENT WIRING
+half remains OPEN BY DESIGN: wiring a production caller without an approved capability
+requirement would be capability-first, which the governance document rules out. The client
+stays constructed, gated, fail-closed and caller-less until an approved capability requires it.
 
 **F8. `/dashboard` — forward requirement recorded:** the route is gated by `auth + admin.enabled`
 and currently renders a signed-in landing surface with **no admin data** (verified: the view is

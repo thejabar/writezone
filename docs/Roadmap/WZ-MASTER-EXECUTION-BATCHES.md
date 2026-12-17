@@ -36,7 +36,7 @@ register, not the old candidate list).
 | 2 | Personal Content Management | A | T-09 + T-12 (one package, two layers) | 8 (BT2-01…08) | YES after batch 1 (ordering per the decided sequence; technically independent) |
 | 3 | Identity and Profile Completion | A (+A/X) | WP-15 + object-level authorisation audit | 11 (BT3-01…11) | YES (WP-13 foundation delivered; independent of batches 1–2) |
 | 4 | Social and Community Integration | A+B | WP-11 fan-out + G list pages + WP-18 community moderation/rules | 9 executable + 2 owner-gated (assessed) + 1 deferred (BT4-01…12) | **DELIVERED (WZ-AZ-27)** — fan-out + lists + rules + community moderation delivered; block/restrict + appeals owner-gated (OG-08); community analytics deferred to batch 6. (The planning row's earlier "11 executable + 1 deferred + 1 blocked" was an arithmetic slip: BT4-01…12 is twelve tasks — 9 executable, BT4-03/BT4-09 owner-gated with their assess/record work done, BT4-08 deferred.) |
-| 5 | Knowledge, Intelligence and Discovery | A+C+H | cluster 13 derivation + 2-hop UI + WP-19 governance/stubs + T-14 runner | 8 executable + 3 blocked (BT5-01…11) | PARTIAL — derivation/2-hop/governance ready after batch 4's mapping discipline; ranking/multilingual owner-gated |
+| 5 | Knowledge, Intelligence and Discovery | A+C+H | cluster 13 derivation + 2-hop UI + WP-19 governance/stubs + T-14 runner | 8 executable + 3 blocked (BT5-01…11) | **DELIVERED (WZ-AZ-28)** — production derivation (W-2 closed) + 2-hop UI + governance-first stub resolution + lab auth (F7 auth half) + T-14 (D-013) + dead-stack removal (D-012) delivered; provenance edges / ranking weights / multilingual framework owner-gated (assessed and recorded) |
 | 6 | Platform, Trust and Operations | B+G+H | WP-17 analytics + WP-16 reputation + WP-21 reliability + R-21/R-22 debt | 10 executable + 1 blocked (BT6-01…12) | LATER — analytics/reputation depend on batch 4 fan-out; reliability/debt independent but sequenced last (debt packages close the programme cleanly) |
 
 Plus the **owner-gated register** (OG-01…OG-13) — cross-cutting items that must
@@ -94,13 +94,13 @@ batch closed.
 | Total approved requirements (tracked) | 78 | 65 batch tasks + 13 owner-gated items |
 | Total decomposed tasks | 65 | task register, batches 1–6 |
 | Total batches | 6 | + 1 owner-gated register |
-| Tasks completed (CI VERIFIED) | 40 | Batch 1 (BT1-01..12, WZ-AZ-24 `fe26316`) + Batch 2 (BT2-01..08, WZ-AZ-25 `917c6fd`) + Batch 3 (BT3-01..11, WZ-AZ-26 `86ce754`) + Batch 4 (BT4-01/02/04/05/06/07/10/11/12, WZ-AZ-27 `9bd89ba`) |
+| Tasks completed (CI VERIFIED) | 48 | Batch 1 (BT1-01..12, WZ-AZ-24 `fe26316`) + Batch 2 (BT2-01..08, WZ-AZ-25 `917c6fd`) + Batch 3 (BT3-01..11, WZ-AZ-26 `86ce754`) + Batch 4 (BT4-01/02/04/05/06/07/10/11/12, WZ-AZ-27 `9bd89ba`) + Batch 5 (BT5-01/02/04/05/06/07/10/11, WZ-AZ-28 (this stage)) |
 | Tasks implemented but not integrated | 0 | — |
 | Tasks integrated but not CI verified | 0 | — |
-| Tasks CI VERIFIED | 40 | per-task evidence in the task register; batch reports in `D:\WriteZone-Audit\AZ-COMPLETION\` |
-| Tasks blocked (owner-gated) | 4 in-batch + 13 register | BT4-03, BT4-09, BT5-03, BT5-08/09 (+ OG-01…OG-13) — BT4-03/BT4-09's assess/record work is delivered; the tasks themselves stay blocked until the owner decisions |
+| Tasks CI VERIFIED | 48 | per-task evidence in the task register; batch reports in `D:\WriteZone-Audit\AZ-COMPLETION\` |
+| Tasks blocked (owner-gated) | 5 in-batch + 13 register | BT4-03, BT4-09, BT5-03, BT5-08, BT5-09 (+ OG-01…OG-13) — the assess/record work of each is delivered; the tasks themselves stay blocked until the owner decisions (OG-08 trust/safety, OG-09 ranking weights, OG-12 multilingual framework, content-model decision for provenance edges) |
 | Tasks deferred (sequenced) | 1 in-batch | BT4-08 → batch 6 (BT6-10) |
-| Outstanding dependencies | batch 4 fan-out DELIVERED (D-011) → batch 5 derivation + batch 6 analytics/reputation may proceed on the consumer pattern; batch 1 → batch 2 ordering (decided sequence) | dependency graph document |
+| Outstanding dependencies | batches 4–5 DELIVERED (D-011 fan-out + D-013 runner + the consumer pattern) → batch 6 analytics/reputation may proceed on the fan-out events and consumer pattern; batch 1 → batch 2 ordering (decided sequence) | dependency graph document |
 | Open security findings | R13D-07 (HIGH, owner-side) | unchanged; no self-closure |
 | Remaining A-Z domain gaps | see the A-Z register per domain | 0 COMPLETE / 0 REVIEWED / 0 ACCEPTED holds |
 

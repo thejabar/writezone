@@ -881,22 +881,34 @@ return static function (Router $router): void {
     |--------------------------------------------------------------------------
     | Intelligence Studio
     |--------------------------------------------------------------------------
+    |
+    | WZ-AZ-28 / batch 5 (BT5-06, F7): the lab surface is an AI-adjacent
+    | surface and now carries auth. The product-purpose decision behind the
+    | gate: the Intelligence Studio is a local-analysis surface for signed-in
+    | users (it writes nothing and calls no external service); removal was
+    | the alternative and was not chosen - the surface has a purpose and the
+    | authentication boundary is the minimal honest closure. The recorded F7
+    | finding's other half (the Python client's production caller + gate)
+    | remains open by design: wiring a caller without an approved capability
+    | requirement would be capability-first, which the governance document
+    | (docs/Intelligence/GOVERNANCE.md) rules out.
     */
 
-    $router->get('/lab', [
+    $router->middleware('auth')
+        ->get('/lab', [
         LabController::class,
         'index',
     ]);
 
     $router
-        ->middleware(['ratelimit','csrf'])
+        ->middleware(['auth','ratelimit','csrf'])
         ->post('/lab', [
         LabController::class,
         'index',
     ]);
     
     $router
-        ->middleware(['ratelimit','csrf'])
+        ->middleware(['auth','ratelimit','csrf'])
         ->post('/lab/analyze', [
     LabController::class,
     'analyze',

@@ -511,6 +511,117 @@ with fan-out (a blocked follower) - owner-gated (OG-08), see BT4-03.
 
 ---
 
+## D-012 - cluster 12: the dead engine stack is removed; the live feed boundary is declared (WZ-AZ-28 / batch 5)
+
+**Status:** DECIDED and executed (WZ-AZ-28, batch 5, BT5-04)
+
+**Context.** Reconciliation cluster 12 recorded an unused engine stack: no-op
+pass-throughs, a superseded relationship engine, orphaned support classes and a
+0-byte `FeedContext`, all sitting beside the LIVE feed chain (`FeedEngine` ->
+`App\Ranking\*` -> `App\Feed\*`, reachable at `/` and `/writs`). The WZ-AZ-13
+assessment named the harm: the dead stack "actively obscures the boundary
+story" and "both claim the feed domain". BT5-04 required a recorded decision -
+removed or completed deliberately - with the work following the decision.
+
+**Decision: REMOVE the orphaned stack; the live feed boundary is declared.**
+"Complete" was not a viable path: completing the Discovery/Diversity/Freshness/
+Quality/Ranking pass-throughs means implementing ranking behaviour, and
+relevance ranking requires owner-approved weights (WZP-PUB-03 / R-17 / OG-09,
+BT5-08's gate). The dead stack's `Weight` constants (RELATIONSHIP=40,
+FRESHNESS=25, ...) are NOT approved weights - completing them would smuggle an
+unapproved ranking through a deletion-shaped task. Removal is the only path
+that respects the owner gate.
+
+**Removed (per-file, each verified zero-reference before removal - R-22's
+no-blanket-deletion rule satisfied by verification, not assumption):**
+
+| File | Why |
+|---|---|
+| `app/Engines/Feed/DiscoveryEngine.php` | no-op pass-through; discovery ranking is owner-gated (OG-09) |
+| `app/Engines/Feed/DiversityEngine.php` | no-op pass-through; same gate |
+| `app/Engines/Feed/FreshnessEngine.php` | no-op; the LIVE freshness processor is `App\Intelligence\Processors\FreshnessProcessor` |
+| `app/Engines/Feed/QualityEngine.php` | no-op; the LIVE quality engine is `App\Intelligence\Evaluation\QualityEngine` (the name collision is itself part of the boundary confusion) |
+| `app/Engines/Feed/RankingEngine.php` | no-op; collides with the LIVE `App\Ranking\Engines\RankingEngine`; ranking weights owner-gated |
+| `app/Engines/Feed/RelationshipEngine.php` | superseded by the LIVE `App\Intelligence\Processors\RelationshipProcessor` used by the live pipeline |
+| `app/Engines/Support/Pipeline.php` | orphaned; the live pipelines are `App\Pipeline\Pipeline` and `App\Feed\Pipeline\FeedPipeline` |
+| `app/Engines/Support/Score.php` | orphaned |
+| `app/Engines/Support/Weight.php` | orphaned; its constants are NOT approved ranking weights (the trap this removal closes) |
+| `app/Pipeline/Stage.php` | orphaned |
+| `app/Pipeline/CollectionPipeline.php` | orphaned |
+| `app/Feed/FeedContext.php` | 0-byte stub (R-22 census) |
+
+**Kept (live, verified by reference):** `app/Engines/Engine.php` (the abstract
+base `FeedEngine` extends), `app/Engines/Contracts/Processor.php` (the interface
+`App\Pipeline\Pipeline` and the Intelligence processors implement), and the
+whole `App\Ranking\*` / `App\Feed\*` / `App\Pipeline\Pipeline` chain.
+
+**Declared boundary:** the home/writs feed is `FeedEngine` ->
+`FeedCandidateFactory` -> `App\Feed\Pipeline\FeedPipeline` (Relationship +
+Freshness processors) -> `App\Ranking\Engines\RankingEngine` (recency-based
+ordering - the approved behaviour; weights remain owner-gated). Nothing else
+claims the feed domain.
+
+**Consequences.** Cluster 12 closes; R-22's code/config census loses
+`app/Feed/FeedContext.php`; the aggregate stays green (every removed class was
+verified orphaned, and the removal is asserted structurally by the batch 5
+journey suite). Documentation mentions of the dead stack become stale and are
+carry-forward items for the BT6-07 documentation sweep.
+
+---
+
+## D-013 - T-14: the durable event store IS the work queue; no second queue, no daemon scheduler (WZ-AZ-28 / batch 5)
+
+**Status:** DECIDED (WZ-AZ-28, batch 5, BT5-07)
+
+**Context.** T-14 (WP-14) required a durable job runner with claim/recovery
+semantics consistent with the event bus, governance for scheduled work, and a
+resolution for `config/queue.php` (0 bytes, read by nothing). The capacity
+record is explicit: no queue infrastructure exists, and the directive forbids
+claiming production-grade asynchronous processing where only bounded synchronous
+or existing event-reader processing is implemented.
+
+**Decision: recognise and harden what exists; do not build a second queue.**
+
+1. **The durable event store (`domain_events` + `EventStore`) is the platform's
+   work queue.** Its claim protocol (atomic UPDATE-rowcount claim), stale-claim
+   recovery (120 s), bounded explicit retry (operator-only, attempt ceiling,
+   never automatic) and idempotent-consumer contract ARE the runner semantics
+   T-14 requires. A separate queue would be a second piece of work-queue
+   infrastructure competing with the authoritative one - the same anti-pattern
+   the batch rules forbid for event buses, dispatchers and search.
+2. **The durable job runner is the consumer framework + dispatch CLI:**
+   `EventConsumers` (explicit mapping, contract validation before any consumer
+   runs) + `NotificationDispatcher::run` (claim -> validate -> gate -> deliver
+   -> settle) + `scripts/notifications/dispatch.php` (stale recovery, bounded
+   run, exit ladder). The runner is operator-invoked; its identity is the CLI
+   process; its target guard is `MigrationTargetGuard` (the established CLI
+   pattern). Batch 5's derivation consumer (BT5-01) rides this runner unchanged.
+3. **`config/queue.php` is resolved:** the 0-byte file carried a configuration
+   shape for infrastructure that the decision rules out. It is replaced by this
+   decision record (the file now documents the architecture and points here),
+   so the resolution is visible at the file rather than only in a register.
+4. **Scheduled work governance:** there is no daemon scheduler and none is
+   planned in this batch. Scheduled work means operator-invoked, bounded runs
+   (limit capped, target-guarded, explicit failure outcomes). A daemon scheduler
+   would be a separate owner-approved decision with its own governance (it
+   introduces always-on processes into a capacity envelope measured at ~0.8 GB
+   free RAM and max_connections 20). Recorded with reason - this is the
+   "decision recorded with a schedule" path of BT5-07's acceptance criterion.
+5. **Runner safety is pinned, not re-invented:** claim exclusivity (ER-06),
+   attempt-ceiling retry (ER-09), stale-claim recovery (ER-10) and the
+   event-bridge semantics are pinned by `EventReaderRegression` and
+   `EventBridgeRegression`; the batch 5 journey suite extends the coverage to
+   the derivation consumer through the same claim semantics.
+
+**Consequences.** T-14 closes as "the runner works" (the runner is the delivered
+event-reader infrastructure, now carrying a second consumer) + "the scheduler
+decision is recorded with its schedule". W domain's gap narrows to: scheduler
+(owner-gated posture), search-index consumers (future), and the remaining
+0-byte config stubs (BT6-03/07). The no-claim rule stands: bounded synchronous
+and event-reader processing only.
+
+---
+
 ## Architecture decision records
 
 The architectural ADRs (MVC boundaries, service layer, engine layer, pipeline, feed

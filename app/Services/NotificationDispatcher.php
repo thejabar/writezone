@@ -97,17 +97,32 @@ final class NotificationDispatcher
                 $notificationProduced = false;
 
                 foreach ($consumers as $consumer) {
-                    if ($consumer !== 'notification' && $consumer !== 'follower-notification') {
+                    if ($consumer !== 'notification' && $consumer !== 'follower-notification'
+                        && $consumer !== 'derivation') {
                         // The mapping is closed and known; an unknown consumer
                         // name is a programming error, settled as a failure
                         // rather than silently ignored.
                         throw new \RuntimeException('Unknown event consumer: ' . $consumer . '.');
                     }
+                    if ($consumer === 'derivation') {
+                        // WZ-AZ-28 / batch 5 (BT5-01, cluster 13): shared-topic
+                        // knowledge edges derive in production. Derivation is
+                        // graph work, not notification, so:
+                        //   - the notifications.enabled gate does not govern it
+                        //     (that switch covers notification creation; the
+                        //     derivation gate, knowledge_graph.derive, lives at
+                        //     the service entry point - the K19 pattern);
+                        //   - the notification counters do not move for it
+                        //     (ER-14's result keys stand unchanged).
+                        self::deliverDerivation($event);
+                        continue;
+                    }
                     if (! FeatureSwitches::enabled('notifications.enabled')) {
                         // The switch gates creation (its registered description
                         // covers it): settled without notifying, like a mute.
                         // WZ-AZ-27 / WP-11: the gate is inherited by every
-                        // consumer of the event, the fan-out consumer included.
+                        // notification-side consumer of the event, the fan-out
+                        // consumer included.
                         continue;
                     }
                     if ($consumer === 'follower-notification') {
@@ -276,6 +291,65 @@ final class NotificationDispatcher
         }
 
         return $produced;
+    }
+
+    /**
+     * WZ-AZ-28 / batch 5 (BT5-01, cluster 13): run production knowledge-graph
+     * derivation for one event.
+     *
+     * Only writ.published is mapped to this consumer; the name guard is
+     * defensive. The work is delegated wholesale to
+     * KnowledgeGraphService::deriveHashtagEdges, which owns the gate
+     * (knowledge_graph.derive, at its service entry point - the K19 pattern),
+     * the content rule (published + public peers only), the bounded peer scan
+     * and the idempotent exists()-before-link contract. The consumer adds no
+     * policy of its own: derivation writes edges, never content, and a
+     * notification is never a side effect of it.
+     *
+     * @param array<string,mixed> $event
+     * @return int the number of edges added (0 when the gate is off, the event
+     *             is for another event name, or nothing new connects)
+     */
+    public static function deliverDerivation(array $event): int
+    {
+        if ((string) ($event['name'] ?? '') !== DomainEvents::WRIT_PUBLISHED) {
+            return 0;
+        }
+
+        $payload = EventConsumers::decodePayload($event);
+        $writId = (int) ($payload['writ_id'] ?? 0);
+        if ($writId <= 0) {
+            return 0;
+        }
+
+        // WZ-AZ-28 / batch 5 (BT5-01): the content gate. Intelligence
+        // processing does not touch private, unlisted or restricted content
+        // merely because the bus can retrieve it - the same composition
+        // every read surface makes, and the same gate the fan-out consumer
+        // makes at fan-out time (D-011). A private or unlisted publication
+        // is a record of something happening, not input for the graph.
+        $gate = Connection::getInstance()->prepare(
+            "SELECT 1 FROM writs w
+             WHERE w.id = :w
+               AND w.status = 'published'
+               AND w.visibility = 'public'
+               AND NOT EXISTS (
+                   SELECT 1 FROM moderated_subjects ms
+                   WHERE ms.subject_type = 'writ' AND ms.subject_id = w.id
+                     AND ms.restricted = 1
+               )
+             LIMIT 1"
+        );
+        $gate->execute([':w' => $writId]);
+        if (! $gate->fetchColumn()) {
+            return 0;
+        }
+
+        // The service owns the derive gate and the peer content rule; a writ
+        // that no longer resolves raises inside the service and the
+        // dispatcher's failure path settles the event explicitly (bounded
+        // retry is an operator action, never automatic).
+        return KnowledgeGraphService::deriveHashtagEdges($writId);
     }
 
     /**

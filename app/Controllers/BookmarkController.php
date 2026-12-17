@@ -53,4 +53,37 @@ class BookmarkController
             ]
         );
     }
+
+    /**
+     * WZ-AZ-25 / T-09: unsave - remove the owner's bookmark of a writ.
+     *
+     * The removal is owner-scoped in the model (Bookmark::remove keys on
+     * user_id), so a caller can only ever remove their OWN bookmark - the
+     * ownership predicate is in the WHERE clause, not a check that could be
+     * bypassed. The response is deliberately identical whether the writ
+     * exists, whether the bookmark exists, or neither: the same redirect and
+     * the same flash, so the endpoint reveals nothing about content the
+     * viewer cannot read and confirms nothing about bookmark state. Idempotent
+     * by construction - an already-absent bookmark removes zero rows and is
+     * not an error (the same contract the save side has via the unique key).
+     *
+     * A bookmark is a pointer, never an access grant: removing the pointer is
+     * a data operation on the owner's own row, and the content the pointer
+     * referred to is re-authorised on its own surface regardless (T-01).
+     */
+    public function destroy(
+        Request $request,
+        string $id
+    ): void {
+        // Resolve the public_id to the row the delete is scoped to. The writ's
+        // current state is irrelevant to removing the owner's own bookmark
+        // reference; an unresolvable id simply removes nothing.
+        $writ = Writ::findByPublicId($id);
+        if ($writ !== null) {
+            Bookmark::remove((int) Auth::id(), (int) $writ->id);
+        }
+
+        flash('success', 'Bookmark removed.');
+        Response::redirect('/bookmarks');
+    }
 }

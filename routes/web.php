@@ -384,6 +384,16 @@ return static function (Router $router): void {
             'store',
         ]);
 
+    // WZ-AZ-25 / T-09: unsave. The owner-scoped delete behind the same
+    // auth + ratelimit + csrf composition as the save; idempotent, and the
+    // response reveals nothing about content or bookmark state.
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/bookmarks/{id}/delete', [
+            BookmarkController::class,
+            'destroy',
+        ]);
+
     /*
     |--------------------------------------------------------------------------
     | Notifications

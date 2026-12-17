@@ -85,6 +85,8 @@ $expectedPostRoutes = [
     '/writs/draft',
     '/writs/{id}/publish',
     '/writs/{id}/archive',
+    // WZ-AZ-25 / T-09: the owner-scoped bookmark unsave.
+    '/bookmarks/{id}/delete',
 ];
 
 preg_match_all(
@@ -107,8 +109,8 @@ foreach ($matches as $match) {
 }
 
 check_composition(
-    count($actualPostRoutes) === 50,
-    'Exactly 50 POST routes are registered'
+    count($actualPostRoutes) === 51,
+    'Exactly 51 POST routes are registered'
 );
 
 foreach ($expectedPostRoutes as $expectedRoute) {
@@ -168,6 +170,8 @@ $authRequired = [
     '/writs/draft',
     '/writs/{id}/publish',
     '/writs/{id}/archive',
+    // WZ-AZ-25 / T-09: bookmark unsave is a signed-in write.
+    '/bookmarks/{id}/delete',
 ];
 
 foreach ($authRequired as $expectedRoute) {

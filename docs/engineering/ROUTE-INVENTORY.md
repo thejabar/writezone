@@ -6,10 +6,10 @@ artefact under the gitignored `storage/`), then enriched with the feature-switch
 authorisation and test mappings. Baseline: `feature/wz38-knowledge-network` @ `375aa2f`
 (CI #103 success).
 
-**Counts: 93 routes — 43 GET, 50 POST** (the POST count is pinned by
-`SecurityCompositionRegression`: "Exactly 50 POST routes are registered"). One closure handler
-(`GET /dashboard`); the remaining 92 are array handlers. Re-verified with
-`scripts/audit/route-inventory.php` after the WZ-AZ-24 / WP-09 draft-lifecycle routes.
+**Counts: 94 routes — 43 GET, 51 POST** (the POST count is pinned by
+`SecurityCompositionRegression`: "Exactly 51 POST routes are registered"). One closure handler
+(`GET /dashboard`); the remaining 93 are array handlers. Re-verified with
+`scripts/audit/route-inventory.php` after the WZ-AZ-25 / T-09 bookmark-unsave route.
 
 **Route names:** this codebase registers routes anonymously (no named-route mechanism exists),
 so the name column is structurally empty — recorded, not omitted.
@@ -73,6 +73,7 @@ the boundary.
 | POST | /writs/{id}/react | ReactionController::react | auth, ratelimit, csrf | reactions.enabled | gate (T-03) + T-01 viewability; E1; ReactionEngine; A6 | ACTIVE |
 | GET | /bookmarks | BookmarkController::index | auth | — (no switch; W-4) | T-01 per-viewer policy; R22/R27; HttpJourney reachable | ACTIVE |
 | POST | /bookmarks/{id} | BookmarkController::store | auth, ratelimit, csrf | — (no switch; W-4) | T-01 policy at save (back door closed, R27); Phase3D idempotency (1062); HttpIntegration actor scoping | ACTIVE |
+| POST | /bookmarks/{id}/delete | BookmarkController::destroy | auth, ratelimit, csrf | — (no switch; W-4) | WZ-AZ-25 / T-09: owner-scoped idempotent unsave (Bookmark::remove keys on user_id); response indistinguishable (existing/absent/invalid identical); a bookmark is never an access grant; BookmarkRegression BM-01..04, BookmarkLibraryJourneyRegression BL-04/07/08 | ACTIVE |
 
 ## D — Discussion (writ comments, replies, votes)
 

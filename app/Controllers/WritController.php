@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Models\Bookmark;
 use App\Models\Comment;
 use App\Models\Writ;
 use App\Services\FeatureGate;
@@ -260,6 +261,13 @@ class WritController
 
         return view('writs.show', [
             'writ' => $writ,
+            // WZ-AZ-25 / T-09: the saved state, so the detail page can offer
+            // unsave where it offers save. Anonymous viewers resolve to
+            // user_id 0, which owns no bookmark - the state is simply false.
+            'bookmarked' => Bookmark::isBookmarked(
+                (int) Auth::id(),
+                (int) $writ->id
+            ),
             'comments' => Comment::forWrit(
                 (int) $writ->id
             ),

@@ -30,18 +30,38 @@ if (\App\Services\FeatureSwitches::enabled('knowledge_graph.enabled')):
 <?php if (
     \Core\Authentication\Auth::check()
 ): ?>
-    <form
-        method="POST"
-        action="/bookmarks/<?= htmlspecialchars(
-            $writ->public_id
-        ) ?>"
-    >
-        <?= csrf_field() ?>
-        <button type="submit">
-            <i class="fa-solid fa-bookmark"></i>
-            Save Bookmark
-        </button>
-    </form>
+    <?php // WZ-AZ-25 / T-09: the saved state decides the control - remove a
+          // bookmark where one exists, offer one where it does not. Both are
+          // plain POST forms (the app is form-driven), owner-scoped at the
+          // route, and the detail page re-authorises the writ itself (T-01):
+          // the bookmark control never changes what this page may show. ?>
+    <?php if (! empty($bookmarked)): ?>
+        <form
+            method="POST"
+            action="/bookmarks/<?= htmlspecialchars(
+                $writ->public_id
+            ) ?>/delete"
+        >
+            <?= csrf_field() ?>
+            <button type="submit" aria-label="Remove bookmark">
+                <i class="fa-solid fa-bookmark"></i>
+                Remove Bookmark
+            </button>
+        </form>
+    <?php else: ?>
+        <form
+            method="POST"
+            action="/bookmarks/<?= htmlspecialchars(
+                $writ->public_id
+            ) ?>"
+        >
+            <?= csrf_field() ?>
+            <button type="submit" aria-label="Save bookmark">
+                <i class="fa-regular fa-bookmark"></i>
+                Save Bookmark
+            </button>
+        </form>
+    <?php endif; ?>
     <hr>
 <?php endif; ?>
 <h2>

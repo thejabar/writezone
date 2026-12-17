@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Services\CommunityService;
 use App\Services\FeatureGate;
 use App\Services\FeatureSwitches;
+use App\Services\ModerationService;
 use Core\Authentication\Auth;
 use Core\Http\Request;
 use Core\Http\Response;
@@ -109,7 +110,12 @@ class CommunityController
         // The visibility decision is taken by the service and nowhere else. A
         // community that does not resolve, or that this user may not see, is a
         // 404 rather than a 403: a 403 would confirm the community exists.
-        if ($community === null || ! $service->canSee((array) $community, (int) Auth::id())) {
+        // WZ-AZ-27 / BT4-07: a restricted community joins the same treatment -
+        // hidden from everyone (the T-01 convention the moderation machinery
+        // composes), and the 404 confirms nothing about why.
+        if ($community === null
+            || ModerationService::isRestricted('community', (int) $community['id'])
+            || ! $service->canSee((array) $community, (int) Auth::id())) {
             http_response_code(404);
             return view('communities.missing', []);
         }
@@ -153,7 +159,11 @@ class CommunityController
 
         try {
             $community = $service->find((int) $id);
-            if ($community === null || ! $service->canSee((array) $community, (int) Auth::id())) {
+            // WZ-AZ-27 / BT4-07: a restricted community accepts no new
+            // members - the same refusal an invisible community produces.
+            if ($community === null
+                || ModerationService::isRestricted('community', (int) $community['id'])
+                || ! $service->canSee((array) $community, (int) Auth::id())) {
                 Response::redirect('/');
                 return;
             }

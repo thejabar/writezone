@@ -159,17 +159,25 @@ final class CommunityService
     /**
      * Discovery is visibility-aware: a caller sees public communities plus the
      * private ones they are an active member of. Nothing else is returned.
+     * WZ-AZ-27 / BT4-07: restricted communities are excluded by the query
+     * itself - a community under platform moderation leaves discovery for
+     * everyone, the composition every moderated read surface makes.
      */
     public function discover(int $actingUserId, int $limit = 20, int $offset = 0): array
     {
         $pdo = Connection::getInstance();
+        // WZ-AZ-27 / BT4-07: a restricted community leaves discovery - the
+        // restriction composition every read surface makes, at the query
+        // level. The visibility OR is parenthesised so the restriction AND
+        // cannot bind to one branch of it (AND binds tighter than OR).
         $stmt = $pdo->prepare(
             "SELECT c.* FROM communities c
-             WHERE c.visibility = 'public'
+             WHERE (c.visibility = 'public'
                 OR c.id IN (
                     SELECT m.community_id FROM community_members m
                     WHERE m.user_id = :u AND m.status = 'active'
-                )
+                ))"
+                . ModerationService::restrictionFilter('c.id', 'community') . "
              ORDER BY c.member_count DESC, c.created_at DESC
              LIMIT :lim OFFSET :off"
         );

@@ -49,18 +49,43 @@ use Core\Authentication\Auth;
         <span><strong><?= (int) ($contributions['discussions'] ?? 0) ?></strong> Discussions</span>
     </div>
 <?php endif; ?>
+<?php
+// WZ-AZ-27 / BT4-01: the counts become the entry to the list pages while
+// the capability is on; while it is off the counts stay plain text rather
+// than linking to a surface that fails closed (G4 discipline: no entry to
+// a disabled capability).
+$followSwitchOn = App\Services\FeatureSwitches::enabled('social.follow');
+?>
 <div class="profile-stats">
     <span>
-        <strong>
-            <?= $followersCount ?>
-        </strong>
-        Followers
+        <?php if ($followSwitchOn): ?>
+            <a href="/@<?= htmlspecialchars((string) ($user->handle ?? '')) ?>/followers">
+                <strong>
+                    <?= $followersCount ?>
+                </strong>
+                Followers
+            </a>
+        <?php else: ?>
+            <strong>
+                <?= $followersCount ?>
+            </strong>
+            Followers
+        <?php endif; ?>
     </span>
     <span>
-        <strong>
-            <?= $followingCount ?>
-        </strong>
-        Following
+        <?php if ($followSwitchOn): ?>
+            <a href="/@<?= htmlspecialchars((string) ($user->handle ?? '')) ?>/following">
+                <strong>
+                    <?= $followingCount ?>
+                </strong>
+                Following
+            </a>
+        <?php else: ?>
+            <strong>
+                <?= $followingCount ?>
+            </strong>
+            Following
+        <?php endif; ?>
     </span>
 </div>
 <?php if (

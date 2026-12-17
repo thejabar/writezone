@@ -126,7 +126,14 @@ try {
     $createdWritIds = [];
 
     // ---- ER-01: the mapping is explicit and pinned both ways --------------------------
-    ok(EventConsumers::consumersFor('writ.published') === ['notification'], 'ER-01a a notification-worthy event maps to the notification consumer');
+    // WZ-AZ-27 / WP-11 (D-011): this pin moves under the WP-05 mapping-
+    // expansion discipline - the first deliberate expansion of the mapping:
+    // writ.published gains the follower fan-out consumer alongside the
+    // notification consumer. The invariant ER-01d pins (the vocabulary and
+    // the mapping agree in both directions) is unchanged; only the mapped
+    // consumer set grew, under a recorded decision. The assertion is not
+    // weakened: it still pins the exact set - now the expanded one.
+    ok(EventConsumers::consumersFor('writ.published') === ['notification', 'follower-notification'], 'ER-01a a notification-worthy event maps to its recorded consumers (notification + follower fan-out, D-011)');
     ok(EventConsumers::consumersFor('writ.viewed') === [], 'ER-01b a non-notification event maps to no consumer (a record, not a request)');
     ok(EventConsumers::consumersFor('search.performed') === [], 'ER-01c likewise for the other analytics-only event');
     $divergent = [];

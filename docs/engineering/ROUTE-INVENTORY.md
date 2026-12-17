@@ -6,10 +6,10 @@ artefact under the gitignored `storage/`), then enriched with the feature-switch
 authorisation and test mappings. Baseline: `feature/wz38-knowledge-network` @ `375aa2f`
 (CI #103 success).
 
-**Counts: 96 routes — 44 GET, 52 POST** (the POST count is pinned by
+**Counts: 98 routes — 46 GET, 52 POST** (the POST count is pinned by
 `SecurityCompositionRegression`: "Exactly 52 POST routes are registered"). One closure handler
-(`GET /dashboard`); the remaining 95 are array handlers. Re-verified with
-`scripts/audit/route-inventory.php` after the WZ-AZ-26 / WP-15 profile-edit routes.
+(`GET /dashboard`); the remaining 97 are array handlers. Re-verified with
+`scripts/audit/route-inventory.php` after the WZ-AZ-27 / BT4-01 follower-list routes.
 
 **Route names:** this codebase registers routes anonymously (no named-route mechanism exists),
 so the name column is structurally empty — recorded, not omitted.
@@ -143,6 +143,8 @@ standalone discussions live here under E with this note.
 |---|---|---|---|---|---|---|
 | POST | /follow/{id} | FollowController::follow | auth, ratelimit, csrf | social.follow | gate (WZ-41); MD-05..MD-10; G7/G8; self-follow refused | ACTIVE |
 | POST | /unfollow/{id} | FollowController::unfollow | auth, ratelimit, csrf | — deliberately ungated | trap principle (original form); idempotent; MD-08/MD-09 | ACTIVE |
+| GET | /@{handle}/followers | FollowController::followers | — | social.follow (controller gate, G3) | **WZ-AZ-27 / BT4-01:** the follower list; public data under the existing follow convention (no new access rule); bounded (50) + deterministic (newest relationship first); unknown handle 404; SJ-01a/c/d/e/g | ACTIVE |
+| GET | /@{handle}/following | FollowController::following | — | social.follow (controller gate, G3) | **WZ-AZ-27 / BT4-01:** the following list; same convention; the profile entries disappear while the switch is off (G4 discipline); SJ-01b/f/g/h | ACTIVE |
 
 ## I — Knowledge Graph
 

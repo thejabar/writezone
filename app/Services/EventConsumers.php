@@ -41,18 +41,31 @@ final class EventConsumers
      * path implemented by NotificationDispatcher.
      *
      * The rule this mapping encodes: an event that the vocabulary marks
-     * notification-worthy has exactly the notification consumer; an event
-     * that is not (writ.viewed, search.performed) has no consumer at all -
-     * it is a record, not a request. The EventReaderRegression suite pins
-     * the mapping against the vocabulary in both directions, so the two can
-     * never silently diverge. WP-11's fan-out will add the first new entry;
-     * adding one is a product decision made with a requirement behind it.
+     * notification-worthy has the notification consumer (and, where the
+     * recorded policy calls for it, a fan-out consumer); an event that is
+     * not (writ.viewed, search.performed) has no consumer at all - it is a
+     * record, not a request. The EventReaderRegression suite pins the
+     * mapping against the vocabulary in both directions, so the two can
+     * never silently diverge. Adding an entry is a product decision made
+     * with a requirement behind it.
+     *
+     * WZ-AZ-27 / WP-11 (D-011): the first deliberate expansion. writ.published
+     * gains the 'follower-notification' consumer alongside 'notification':
+     * the author's followers are notified about a new public publication.
+     * The policy that governs it (which events fan out, to whom, bounded and
+     * deduplicated how) is recorded as D-011 in docs/DECISIONS.md - this is
+     * the expansion WP-05's discipline exists to control, not a casual one.
+     * The two-way invariant is unchanged: writ.published is still
+     * notification-worthy (notificationType is non-null) and still mapped;
+     * only the number of consumers grew, under a recorded decision.
      *
      * @var array<string, string[]>
      */
     public const MAPPINGS = [
         // Writ lifecycle (the production emitters, WP-02).
-        DomainEvents::WRIT_PUBLISHED => ['notification'],
+        // WZ-AZ-27 / WP-11 (D-011): the follower fan-out consumer joins the
+        // notification consumer on the one event the policy fans out.
+        DomainEvents::WRIT_PUBLISHED => ['notification', 'follower-notification'],
         DomainEvents::WRIT_UPDATED => ['notification'],
         DomainEvents::WRIT_ARCHIVED => ['notification'],
         DomainEvents::WRIT_BOOKMARKED => ['notification'],

@@ -14,12 +14,21 @@
     </span>
 <?php endif; ?>
 
-<?php if (! empty($community['rules'])): ?>
-    <div class="card">
-        <h3>Community rules</h3>
+<?php
+// WZ-AZ-27 / BT4-06: the rules card is always present now. A community with
+// rules publishes them; a community without them shows the absence honestly
+// instead of hiding the surface. Display is not enforcement - the column is
+// the declaration, and enforcement is the platform moderation boundary and
+// membership management (the recorded scope note, WZP-PUB-02).
+?>
+<div class="card">
+    <h3>Community rules</h3>
+    <?php if (! empty($community['rules'])): ?>
         <?= nl2br(htmlspecialchars((string) $community['rules'])) ?>
-    </div>
-<?php endif; ?>
+    <?php else: ?>
+        <p class="writ-meta">This community has not published rules yet.</p>
+    <?php endif; ?>
+</div>
 
 <span class="writ-meta">
     <?= (int) $community['member_count'] ?> members

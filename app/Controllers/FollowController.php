@@ -107,4 +107,84 @@ class FollowController
             '/@' . $targetUser->handle
         );
     }
+
+    /**
+     * WZ-AZ-27 / BT4-01: who follows this user. The relationship is visible
+     * through the timeline filter today; the list pages close it.
+     *
+     * The visibility convention is the existing one, not a new rule: follows
+     * are public data (the profile has always shown the counts to anyone), so
+     * the list composes no new access rule and needs no authentication. The
+     * genuinely undecided privacy detail (whether a future private-account
+     * concept would narrow the lists) is an owner decision - recorded in the
+     * batch report, not invented here.
+     */
+    public function followers(
+        Request $request,
+        string $handle
+    ): string {
+        return $this->relationshipList(
+            $request,
+            $handle,
+            true
+        );
+    }
+
+    /**
+     * WZ-AZ-27 / BT4-01: who this user follows. Same convention as
+     * followers().
+     */
+    public function following(
+        Request $request,
+        string $handle
+    ): string {
+        return $this->relationshipList(
+            $request,
+            $handle,
+            false
+        );
+    }
+
+    private function relationshipList(
+        Request $request,
+        string $handle,
+        bool $followers
+    ): string {
+        // WZ-AZ-27 / BT4-01: following is a switchable capability (G3): the
+        // list pages fail closed through the same gate the follow action
+        // uses, so a disabled capability has no browsable surface either.
+        // Unfollowing stays ungated (WZ-40): a switch must not trap a user
+        // in a relationship they can see the edges of.
+        $blocked = FeatureGate::require(
+            'social.follow',
+            $request
+        );
+        if ($blocked !== null) {
+            return $blocked;
+        }
+
+        $user = User::where(
+            'handle',
+            $handle
+        );
+        if (! $user) {
+            http_response_code(404);
+            return 'User not found.';
+        }
+
+        $userId = (int) $user->id;
+
+        return view('follow.list', [
+            'user' => $user,
+            'kind' => $followers ? 'followers' : 'following',
+            'users' => Follow::listRelationships(
+                $userId,
+                $followers
+            ),
+            'total' => $followers
+                ? Follow::followersCount($userId)
+                : Follow::followingCount($userId),
+            'limit' => 50,
+        ]);
+    }
 }

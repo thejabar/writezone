@@ -454,6 +454,63 @@ and is deliberately not taken here.
 
 ---
 
+## D-011 - WP-11: the follower fan-out policy (WZ-AZ-27 / batch 4)
+
+**Status:** DECIDED (implemented in WZ-AZ-27)
+
+**Context.** WP-11's fan-out was the recorded open gap in the N domain: durable
+events were recorded and consumed by the single-recipient notification path,
+but a new publication told nobody who follows the author. WP-05's discipline
+exists for exactly this moment: the 17-event mapping is pinned, and expansion
+is a recorded decision, never a casual one. This decision is that record.
+
+**Decision.** `writ.published` fans out to the author's followers, under these
+rules (all implemented in `NotificationDispatcher::deliverToFollowers`, pinned
+by the batch 4 journey suite):
+
+1. **One event fans out.** Only `writ.published` gains the second consumer
+   (`follower-notification`, alongside `notification`). Author-activity types
+   (`writ.updated`, `writ.archived`) deliberately do NOT fan out: a version
+   bump or a removal is not news to an audience, and fanning them out would
+   train followers to ignore the channel. The recipient-based consumers for
+   those events are unchanged.
+2. **Recipients are active followers.** The query joins `users` on
+   `status = 'active'`: a closed account receives nothing. Its follow row
+   stays intact for audit (D-008) - the relationship is preserved, the
+   delivery is not.
+3. **The content gate is the read-surface rule.** The writ must be published,
+   public and unrestricted at fan-out time (the same composition every read
+   surface makes). A notification is never produced for content a recipient
+   cannot see; unlisted and private publications fan out to nobody.
+4. **Preferences are per recipient.** Each follower's `writ_published`
+   preference is honoured individually - a mute is one user's choice, not the
+   event's. The `notifications.enabled` dispatcher gate is inherited
+   unchanged (WP-05).
+5. **Dedupe is per recipient.** Each notification carries
+   `evt:{event_id}:f{follower_id}`, so a retry of the same event cannot
+   produce a duplicate (the event-level `evt:{event_id}` key belongs to the
+   single-recipient consumer and is not reused).
+6. **The audience is bounded and deterministic.** At most `FANOUT_LIMIT` (500)
+   followers per event, oldest follow first. The platform has no queue
+   infrastructure; a dispatch run processes inline, and an unbounded fan-out
+   would let one large audience stall the run. The bound is recorded here so
+   it is a policy, not an accident.
+7. **`user.followed` stays controller-direct.** The follow notification is
+   created by `FollowController` synchronously (single recipient, immediate,
+   deduped on the relationship). Routing it through the bus as well would
+   duplicate it under a different key; the mapping is unchanged.
+
+**Consequences.** The ER-01a pin moves under the WP-05 discipline (the two-way
+invariant ER-01d is unchanged); the N domain's recorded gap ("follower/
+recipient fan-out (WP-11)") closes; batch 5's BT5-01 and batch 6's BT6-01/
+BT6-02 get the consumer pattern and the fan-out events they depend on.
+
+**Not decided here (remains open).** Real-time delivery (the N gap's second
+half) - the dispatch run remains pull-based. Block/restriction interactions
+with fan-out (a blocked follower) - owner-gated (OG-08), see BT4-03.
+
+---
+
 ## Architecture decision records
 
 The architectural ADRs (MVC boundaries, service layer, engine layer, pipeline, feed

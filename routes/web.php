@@ -391,6 +391,28 @@ return static function (Router $router): void {
 
     /*
     |--------------------------------------------------------------------------
+    | Follower lists (WZ-AZ-27 / BT4-01)
+    |--------------------------------------------------------------------------
+    |
+    | The relationship becomes browsable: the profile has always shown the
+    | counts; these pages show the people behind them. Public data under the
+    | existing follow convention (no new access rule); the controller gates
+    | the capability switch (G3) and an unknown handle is the same 404 the
+    | profile page produces.
+    */
+
+    $router->get('/@{handle}/followers', [
+        FollowController::class,
+        'followers',
+    ]);
+
+    $router->get('/@{handle}/following', [
+        FollowController::class,
+        'following',
+    ]);
+
+    /*
+    |--------------------------------------------------------------------------
     | Bookmarks
     |--------------------------------------------------------------------------
     */

@@ -30,6 +30,15 @@ use PDO;
 final class NotificationDispatcher
 {
     /**
+     * WZ-AZ-27 / WP-11 (D-011): the fan-out bound. One publication notifies at
+     * most this many followers, in deterministic order (oldest follow first).
+     * The bound exists because the platform has no queue infrastructure: a
+     * dispatch run processes events inline, and an unbounded fan-out would let
+     * one large audience stall the whole run.
+     */
+    public const FANOUT_LIMIT = 500;
+
+    /**
      * Process pending events. Returns the counts, so a caller can tell "nothing
      * to do" from "everything failed".
      *
@@ -88,7 +97,7 @@ final class NotificationDispatcher
                 $notificationProduced = false;
 
                 foreach ($consumers as $consumer) {
-                    if ($consumer !== 'notification') {
+                    if ($consumer !== 'notification' && $consumer !== 'follower-notification') {
                         // The mapping is closed and known; an unknown consumer
                         // name is a programming error, settled as a failure
                         // rather than silently ignored.
@@ -97,6 +106,18 @@ final class NotificationDispatcher
                     if (! FeatureSwitches::enabled('notifications.enabled')) {
                         // The switch gates creation (its registered description
                         // covers it): settled without notifying, like a mute.
+                        // WZ-AZ-27 / WP-11: the gate is inherited by every
+                        // consumer of the event, the fan-out consumer included.
+                        continue;
+                    }
+                    if ($consumer === 'follower-notification') {
+                        // WZ-AZ-27 / WP-11 (D-011): the author's followers are
+                        // notified about a new public publication - recipients
+                        // resolved at the query level, per-recipient preferences
+                        // and per-recipient dedupe.
+                        if (self::deliverToFollowers($event) > 0) {
+                            $notificationProduced = true;
+                        }
                         continue;
                     }
                     $notificationId = self::deliver($event);
@@ -156,6 +177,105 @@ final class NotificationDispatcher
         }
 
         return NotificationService::fromDomainEvent($event);
+    }
+
+    /**
+     * WZ-AZ-27 / WP-11 (D-011): deliver one event to the author's followers.
+     *
+     * Only writ.published is mapped to this consumer; the name guard is
+     * defensive. The recipient set is resolved at the query level under the
+     * recorded policy:
+     *
+     *   - the writ must still be published, public and unrestricted at fan-out
+     *     time - a notification is never produced for content a recipient
+     *     cannot see (the same rule every read surface composes);
+     *   - recipients are the author's ACTIVE followers: a closed account
+     *     receives nothing (its follow row stays intact for audit, D-008);
+     *   - the audience is bounded (FANOUT_LIMIT) and deterministic (oldest
+     *     follow first), so the bound cannot silently reorder who is heard;
+     *   - each recipient's writ_published preference is honoured individually -
+     *     a mute is one user's choice, not the event's;
+     *   - each notification carries a per-recipient dedupe key
+     *     (evt:{event_id}:f{follower_id}), so a retry of the same event cannot
+     *     produce a duplicate.
+     *
+     * Actor exclusion is composed by NotificationService::notify (an actor is
+     * never their own recipient); the author cannot follow themselves anyway
+     * (FollowController refuses self-follows), so the set cannot contain them.
+     *
+     * @param array<string,mixed> $event
+     * @return int the number of notifications produced
+     */
+    public static function deliverToFollowers(array $event): int
+    {
+        if ((string) ($event['name'] ?? '') !== DomainEvents::WRIT_PUBLISHED) {
+            return 0;
+        }
+
+        $payload = EventConsumers::decodePayload($event);
+        $writId = (int) ($payload['writ_id'] ?? 0);
+        $authorId = (int) ($payload['author_id'] ?? 0);
+        if ($writId <= 0 || $authorId <= 0) {
+            return 0;
+        }
+
+        $pdo = Connection::getInstance();
+
+        // The content gate: published, public, unrestricted - at fan-out time.
+        $stmt = $pdo->prepare(
+            "SELECT 1 FROM writs w
+             WHERE w.id = :w
+               AND w.status = 'published'
+               AND w.visibility = 'public'
+               AND NOT EXISTS (
+                   SELECT 1 FROM moderated_subjects ms
+                   WHERE ms.subject_type = 'writ' AND ms.subject_id = w.id
+                     AND ms.restricted = 1
+               )
+             LIMIT 1"
+        );
+        $stmt->execute([':w' => $writId]);
+        if (! $stmt->fetchColumn()) {
+            return 0;
+        }
+
+        $stmt = $pdo->prepare(
+            "SELECT f.follower_id
+             FROM follows f
+             INNER JOIN users u ON u.id = f.follower_id AND u.status = 'active'
+             WHERE f.following_id = :a
+             ORDER BY f.id ASC
+             LIMIT :lim"
+        );
+        $stmt->bindValue(':a', $authorId, PDO::PARAM_INT);
+        $stmt->bindValue(':lim', self::FANOUT_LIMIT, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $eventId = (string) ($event['event_id'] ?? '');
+        $data = $payload;
+        $data['event_id'] = $eventId;
+
+        $produced = 0;
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) ?: [] as $followerId) {
+            $followerId = (int) $followerId;
+            if ($followerId <= 0 || ! NotificationService::prefers($followerId, 'writ_published')) {
+                continue;
+            }
+            $notificationId = NotificationService::notify(
+                $followerId,
+                'writ_published',
+                $authorId,
+                'writ',
+                $writId,
+                $data,
+                'evt:' . $eventId . ':f' . $followerId
+            );
+            if ($notificationId !== null) {
+                $produced++;
+            }
+        }
+
+        return $produced;
     }
 
     /**

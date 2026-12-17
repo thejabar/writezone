@@ -68,4 +68,45 @@ class Follow extends Model
 
         return (int) $stmt->fetchColumn();
     }
+
+    /**
+     * WZ-AZ-27 / BT4-01: the bounded, deterministic list behind the
+     * follower/following list pages. $followers true lists who follows the
+     * user; false lists who the user follows. Either way the order is newest
+     * relationship first (follows.id DESC) and the result is bounded, so a
+     * large audience cannot stall a page render.
+     *
+     * The column names are derived from the $followers flag - internal
+     * constants, never request input - and both bound parameters are bound
+     * as integers (PDO string-binding turns LIMIT into a syntax error).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function listRelationships(
+        int $userId,
+        bool $followers,
+        int $limit = 50
+    ): array {
+
+        $db = Connection::getInstance();
+
+        $relationshipColumn = $followers ? 'following_id' : 'follower_id';
+        $userColumn = $followers ? 'follower_id' : 'following_id';
+
+        $stmt = $db->prepare(
+            "SELECT u.id, u.handle, u.display_name, u.username,
+                    f.created_at AS followed_at
+             FROM follows f
+             INNER JOIN users u ON u.id = f.{$userColumn}
+             WHERE f.{$relationshipColumn} = :uid
+             ORDER BY f.id DESC
+             LIMIT :lim"
+        );
+
+        $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
+        $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
 }

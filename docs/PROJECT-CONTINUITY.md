@@ -484,8 +484,22 @@ and identifier manipulation are structurally impossible; avatar upload +
 privacy controls assessed and recorded as deferred/owner-gated; Social Graph
 integration contracts prepared, no follow tables; ProfileCompletionRegression
 29/29; aggregate 80/0 run 6b4c6e457404; read surface 37).
-Next: batch 4 - social/community foundations per the batch programme
-(docs/Roadmap/), then batch 5 (knowledge/intelligence) and batch 6
+WZ-AZ-27 is done (`9bd89ba`, CI #141): batch 4 - social graph and community
+foundations (BT4-01..12: the WP-11 fan-out closed under the D-011 policy record
+- the first deliberate mapping expansion under the WP-05 discipline, writ.published
+fans out to active followers, query-level recipient resolution, per-recipient
+preferences + dedupe, bounded 500; follower/following list pages on the public
+follow convention, read surface 38; relationship integrity verified - closed
+accounts refused at the chokepoint, rows preserved per D-008, excluded from
+fan-out; community rules display + moderation within the existing platform
+boundary - community admins gain no platform authority; block/restrict + appeals
+assessed and recorded owner-gated (OG-08/OG-11); the private-join HTTP seam
+recorded, not silently changed; no migration; SocialCommunityJourneyRegression
+57/57; aggregate 81/0 run 14873687c07c).
+Next: batch 5 - intelligence and knowledge integration per the batch programme
+(docs/Roadmap/): reconcile the actual batch 4 implementation against the batch 5
+dependency graph before starting (BT5-01 proceeds on the mapping-expansion
+discipline + consumer pattern established here), then batch 6
 (platform/operations).
 Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z

@@ -475,10 +475,18 @@ content library (one package, two independently testable layers; a bookmark
 is never an access grant; three independent suites 16/16 + 13/13 + 12/12;
 aggregate 79/0 run 453807086e38; the WSL MariaDB environment restored after
 the host reboot).
-Next WZ-AZ-26: batch 3 - WP-15 profile completion (the profile foundation
-before heavy Social Graph investment, per the owner's sequencing decision),
-then the remaining batches (4 social/community, 5 knowledge/intelligence,
-6 platform/operations), per the batch programme (docs/Roadmap/).
+WZ-AZ-26 is done (`86ce754`, CI #139): batch 3 - WP-15 profile completion
+(BT3-01..11: owner-facing profile editing over an additive guarded migration
+- self-reported expertise/interests as JSON tag claims, never credentials;
+public-scope contribution summary composed at the query level so a count
+cannot leak; the profile write targets Auth::id(), so cross-user modification
+and identifier manipulation are structurally impossible; avatar upload +
+privacy controls assessed and recorded as deferred/owner-gated; Social Graph
+integration contracts prepared, no follow tables; ProfileCompletionRegression
+29/29; aggregate 80/0 run 6b4c6e457404; read surface 37).
+Next: batch 4 - social/community foundations per the batch programme
+(docs/Roadmap/), then batch 5 (knowledge/intelligence) and batch 6
+(platform/operations).
 Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in

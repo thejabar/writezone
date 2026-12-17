@@ -12,8 +12,14 @@ class User extends Model
         return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
 
-    /** Public-safe columns; never include password/email in public projections. */
-    public const PUBLIC_COLUMNS = 'id, username, handle, display_name, bio, avatar, created_at';
+    /**
+     * Public-safe columns; never include password/email in public projections.
+     * WZ-AZ-26 / WP-15: expertise and interests are user-provided public
+     * profile claims (like bio and display_name), so they join the public
+     * projection - they are claims, not credentials, and carry no private
+     * data.
+     */
+    public const PUBLIC_COLUMNS = 'id, username, handle, display_name, bio, avatar, expertise, interests, created_at';
     private const SENSITIVE_COLUMNS = ['password'];
 
     public static function search(string $query): array

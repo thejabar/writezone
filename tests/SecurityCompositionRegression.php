@@ -87,6 +87,8 @@ $expectedPostRoutes = [
     '/writs/{id}/archive',
     // WZ-AZ-25 / T-09: the owner-scoped bookmark unsave.
     '/bookmarks/{id}/delete',
+    // WZ-AZ-26 / WP-15: the owner-scoped profile save (targets Auth::id()).
+    '/profile/edit',
 ];
 
 preg_match_all(
@@ -109,8 +111,8 @@ foreach ($matches as $match) {
 }
 
 check_composition(
-    count($actualPostRoutes) === 51,
-    'Exactly 51 POST routes are registered'
+    count($actualPostRoutes) === 52,
+    'Exactly 52 POST routes are registered'
 );
 
 foreach ($expectedPostRoutes as $expectedRoute) {
@@ -172,6 +174,8 @@ $authRequired = [
     '/writs/{id}/archive',
     // WZ-AZ-25 / T-09: bookmark unsave is a signed-in write.
     '/bookmarks/{id}/delete',
+    // WZ-AZ-26 / WP-15: the profile save is a signed-in write.
+    '/profile/edit',
 ];
 
 foreach ($authRequired as $expectedRoute) {

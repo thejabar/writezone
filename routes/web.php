@@ -276,6 +276,31 @@ return static function (Router $router): void {
 
     /*
     |--------------------------------------------------------------------------
+    | Profile editing (WZ-AZ-26 / WP-15)
+    |--------------------------------------------------------------------------
+    |
+    | The owner's own profile edit surface. Auth-gated; the write targets
+    | Auth::id(), never request input, so there is no identifier to tamper
+    | into editing someone else's profile. The POST carries ratelimit + csrf
+    | like every state change.
+    */
+
+    $router
+        ->middleware('auth')
+        ->get('/profile/edit', [
+            ProfileController::class,
+            'editForm',
+        ]);
+
+    $router
+        ->middleware(['auth','ratelimit','csrf'])
+        ->post('/profile/edit', [
+            ProfileController::class,
+            'update',
+        ]);
+
+    /*
+    |--------------------------------------------------------------------------
     | Comments
     |--------------------------------------------------------------------------
     */

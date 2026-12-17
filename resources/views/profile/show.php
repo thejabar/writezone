@@ -13,6 +13,42 @@ use Core\Authentication\Auth;
         ?? $user->username
     ) ?>
 </p>
+<?php if (! empty($user->bio)): ?>
+    <p>
+        <?= nl2br(htmlspecialchars((string) $user->bio)) ?>
+    </p>
+<?php endif; ?>
+<?php if (! empty($isOwner)): ?>
+    <p>
+        <a href="/profile/edit">Edit profile</a>
+    </p>
+<?php endif; ?>
+<?php if (! empty($expertise)): ?>
+    <div class="profile-tags">
+        <strong>Expertise</strong>
+        <span class="writ-meta">(self-reported)</span>:
+        <?php foreach ($expertise as $i => $tag): ?>
+            <?= $i > 0 ? ', ' : '' ?><span class="tag"><?= htmlspecialchars((string) $tag) ?></span>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>
+<?php if (! empty($interests)): ?>
+    <div class="profile-tags">
+        <strong>Interests</strong>
+        <span class="writ-meta">(self-reported)</span>:
+        <?php foreach ($interests as $i => $tag): ?>
+            <?= $i > 0 ? ', ' : '' ?><span class="tag"><?= htmlspecialchars((string) $tag) ?></span>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>
+<?php if (! empty($contributions)): ?>
+    <div class="profile-stats">
+        <span><strong><?= (int) ($contributions['writs'] ?? 0) ?></strong> Writs</span>
+        <span><strong><?= (int) ($contributions['questions'] ?? 0) ?></strong> Questions</span>
+        <span><strong><?= (int) ($contributions['answers'] ?? 0) ?></strong> Answers</span>
+        <span><strong><?= (int) ($contributions['discussions'] ?? 0) ?></strong> Discussions</span>
+    </div>
+<?php endif; ?>
 <div class="profile-stats">
     <span>
         <strong>

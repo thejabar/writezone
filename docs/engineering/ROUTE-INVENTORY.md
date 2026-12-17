@@ -6,10 +6,10 @@ artefact under the gitignored `storage/`), then enriched with the feature-switch
 authorisation and test mappings. Baseline: `feature/wz38-knowledge-network` @ `375aa2f`
 (CI #103 success).
 
-**Counts: 94 routes — 43 GET, 51 POST** (the POST count is pinned by
-`SecurityCompositionRegression`: "Exactly 51 POST routes are registered"). One closure handler
-(`GET /dashboard`); the remaining 93 are array handlers. Re-verified with
-`scripts/audit/route-inventory.php` after the WZ-AZ-25 / T-09 bookmark-unsave route.
+**Counts: 96 routes — 44 GET, 52 POST** (the POST count is pinned by
+`SecurityCompositionRegression`: "Exactly 52 POST routes are registered"). One closure handler
+(`GET /dashboard`); the remaining 95 are array handlers. Re-verified with
+`scripts/audit/route-inventory.php` after the WZ-AZ-26 / WP-15 profile-edit routes.
 
 **Route names:** this codebase registers routes anonymously (no named-route mechanism exists),
 so the name column is structurally empty — recorded, not omitted.
@@ -52,7 +52,9 @@ the boundary.
 
 | Method | Path | Handler | Middleware | Switch | Enforcement / tests | Status |
 |---|---|---|---|---|---|---|
-| GET | /@{handle} | ProfileController::show | — | — | public profile; Phase3D missing-profile 404 (body + no leakage); registry query excludes restricted/unpublished (R3) | ACTIVE |
+| GET | /@{handle} | ProfileController::show | — | — | public profile; Phase3D missing-profile 404 (body + no leakage); registry query excludes restricted/unpublished (R3). **WZ-AZ-26 / WP-15:** renders self-reported expertise/interests + a public-scope contribution summary (read surface 37); counts are query-level, restricted/draft/private excluded | ACTIVE |
+| GET | /profile/edit | ProfileController::editForm | auth | — | WZ-AZ-26 / WP-15: the owner's profile edit form; auth-gated; edits the authenticated user only (no handle/user parameter) | ACTIVE |
+| POST | /profile/edit | ProfileController::update | auth, ratelimit, csrf | — | WZ-AZ-26 / WP-15: owner-scoped profile save (targets Auth::id(), never request input — a forged user field cannot redirect the write); identity/auth columns outside the update set; validation errors re-render; PC-02/07/08/14 | ACTIVE |
 
 ## C — Publishing & Writs (incl. bookmarks and reactions)
 

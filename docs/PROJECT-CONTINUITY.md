@@ -509,10 +509,26 @@ declared; BT5-03/08/09 assessed and recorded owner-gated; no migration;
 KnowledgeIntelligenceJourneyRegression 30/30; aggregate 82/0 run 1a013f910d5c;
 EventReader pins moved under discipline including the ER-03b bounded-loop fix for
 the isolated-aggregate backlog).
-Next: batch 6 - platform/operations and programme completion per the batch programme
-(docs/Roadmap/): reconcile the entire A-Z register against the actual delivery
-evidence from batches 1-5; batch 6 does not automatically authorise production
-deployment or public beta.
+WZ-AZ-29 is done (`fbb75aa`, CI #145): batch 6 - the programme's closing batch
+(BT6-01..12: the analytics surfaces - the durable event log's first reader, the
+creator_analytics switch interface, platform analytics behind the admin
+middleware's first attachment, community analytics for managers; the reputation
+design delivered abuse-resistance-first with the scored surface gated; the
+tested backup/restore procedure with the target guard extended; R-10 logging
+redaction/rotation/retention; GET /health + the ops status CLI; capacity
+baselines with the envelope stated and no production claim; R-21 closed - the
+34-table snapshot regenerated reproducibly; R-22 closed - 140 zero-byte files
+adjudicated to exactly one deliberate file, the pinned no-API guard; the
+module-boundary contract; the task-count reconciliation 65 -> 66; the four
+closing documents. No migration. CapacityBaseline 11/11;
+PlatformOperationsJourney 24/24; aggregate 84/0 run 946bd378573c). The
+six-batch programme is COMPLETE: 52 of 66 tasks CI VERIFIED, 6 owner-gated,
+8/26 domains CI VERIFIED, 0 domains COMPLETE (no independent reviewer exists,
+OG-10); production and public beta remain unauthorised (the 8 launch blockers
+are in docs/Roadmap/WZ-INITIAL-RELEASE-READINESS.md).
+Next: the owner decides. The programme's own gates are closed; everything
+outstanding is owner-side (the gap register's 22 items, the 8 launch blockers,
+R13D-07, OG-10/OG-11 assurance).
 Then Creator
 OS, topic taxonomy, personal knowledge library, analytics, public API, and the remaining A-Z
 modules in dependency order. Seven feature switches still have no interface and are named in

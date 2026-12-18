@@ -155,6 +155,12 @@ final class ErrorHandler
             mkdir($directory, 0755, true);
         }
 
+        // WZ-AZ-29 / batch 6 (BT6-03): the R-10 remediation. Redaction scrubs
+        // credential-shaped values out of the message before anything reaches
+        // the file; rotation caps the active log's size and retains a bounded
+        // number of rotated files; created files are owner-readable only.
+        self::rotate($logFile, $config);
+
         $requestId = self::requestId();
 
         $entry = sprintf(
@@ -162,12 +168,70 @@ final class ErrorHandler
             date('c'),
             $type,
             $requestId,
-            $message,
+            self::redact($message),
             $file,
             $line
         );
 
         error_log($entry, 3, $logFile);
+
+        $permissions = (int) ($config['log_permissions'] ?? 0600);
+        @chmod($logFile, $permissions);
+    }
+
+    /**
+     * Redact credential-shaped values from a log message (R-10): key/value
+     * pairs whose key names a credential are replaced with a redaction marker,
+     * and a bare long hex token (the platform's session/token shapes) is
+     * masked. The message stays useful for diagnosis; the secret does not
+     * reach the file.
+     */
+    private static function redact(string $message): string
+    {
+        $message = preg_replace(
+            "/((?:password|pass|token|secret|authorization|api[_-]?key|db_password)['\"]?\s*[:=]\s*)(['\"][^'\"]*['\"]|[^\s&,;}]+)/i",
+            '$1[REDACTED]',
+            $message
+        ) ?? $message;
+
+        // A bare token-shaped run (32+ hex chars) is masked to its first four
+        // characters, so correlation is still possible.
+        $message = preg_replace_callback(
+            '/\b[0-9a-f]{32,128}\b/i',
+            static fn (array $m): string => substr($m[0], 0, 4) . '[REDACTED]',
+            $message
+        ) ?? $message;
+
+        return $message;
+    }
+
+    /**
+     * Rotate the log when it exceeds the configured size cap, retaining a
+     * bounded number of rotated files (R-10's rotation and retention
+     * ownership). Rotation happens before the write, so the active file stays
+     * bounded.
+     */
+    private static function rotate(string $logFile, array $config): void
+    {
+        $maxBytes = (int) ($config['log_max_bytes'] ?? 1048576);
+        $keep = max(1, (int) ($config['log_keep'] ?? 3));
+
+        if ($maxBytes <= 0 || ! is_file($logFile) || filesize($logFile) < $maxBytes) {
+            return;
+        }
+
+        // app.log.N -> app.log.(N+1) from the oldest; the oldest beyond the
+        // retention count is deleted by the shift itself.
+        for ($i = $keep; $i >= 1; $i--) {
+            $from = $i === 1 ? $logFile : $logFile . '.' . ($i - 1);
+            $to = $logFile . '.' . $i;
+            if (is_file($from)) {
+                if ($i === $keep && is_file($to)) {
+                    @unlink($to);
+                }
+                @rename($from, $to);
+            }
+        }
     }
 
     private static function requestId(): string

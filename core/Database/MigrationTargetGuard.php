@@ -25,7 +25,14 @@ use RuntimeException;
  */
 final class MigrationTargetGuard
 {
-    public const COMMANDS = ['status', 'baseline', 'migrate'];
+    /**
+     * WZ-AZ-29 / BT6-03: 'backup' and 'restore' join the guarded command set.
+     * A backup reads the whole target; a restore replaces it - both are
+     * write-shaped on the target and both must pass the same fail-closed
+     * allowlist discipline as migrate. The allowlist itself is unchanged:
+     * local/test only, staging/production blocked on the ordinary path.
+     */
+    public const COMMANDS = ['status', 'baseline', 'migrate', 'backup', 'restore'];
 
     public const ENVIRONMENTS = ['local', 'test', 'staging', 'production'];
 

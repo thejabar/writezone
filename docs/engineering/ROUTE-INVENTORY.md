@@ -6,10 +6,18 @@ artefact under the gitignored `storage/`), then enriched with the feature-switch
 authorisation and test mappings. Baseline: `feature/wz38-knowledge-network` @ `375aa2f`
 (CI #103 success).
 
-**Counts: 98 routes — 46 GET, 52 POST** (the POST count is pinned by
+**API and admin route files (WZ-AZ-29 / BT6-03 adjudication):** `routes/admin.php`
+and `routes/auth.php` were REMOVED (0-byte, inert — the bootstrap loads only
+`routes/web.php` — and referenced by no code). `routes/api.php` is RETAINED as a
+0-byte placeholder by adjudication: its emptiness is the pinned no-API guard
+(PC-15 in `ProfileCompletionRegression`), and deleting it would remove that
+guard.
+
+**Counts: 101 routes — 49 GET, 52 POST** (the POST count is pinned by
 `SecurityCompositionRegression`: "Exactly 52 POST routes are registered"). One closure handler
-(`GET /dashboard`); the remaining 97 are array handlers. Re-verified with
-`scripts/audit/route-inventory.php` after the WZ-AZ-27 / BT4-01 follower-list routes.
+(`GET /dashboard`); the remaining 100 are array handlers. Re-verified with
+`scripts/audit/route-inventory.php` after the WZ-AZ-29 / BT6-01 analytics routes and
+BT6-10 community-analytics route.
 
 **Route names:** this codebase registers routes anonymously (no named-route mechanism exists),
 so the name column is structurally empty — recorded, not omitted.

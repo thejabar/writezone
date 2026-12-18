@@ -184,6 +184,8 @@ run_test "Bookmark Library Journey" tests/BookmarkLibraryJourneyRegression.php
 run_test "Profile Completion" tests/ProfileCompletionRegression.php
 run_test "Social Community Journey" tests/SocialCommunityJourneyRegression.php
 run_test "Knowledge Intelligence Journey" tests/KnowledgeIntelligenceJourneyRegression.php
+run_test "Capacity Baseline" tests/CapacityBaselineRegression.php
+run_test "Platform Operations Journey" tests/PlatformOperationsJourneyRegression.php
     run_test "Notification HTTP Semantics" tests/NotificationHttpSemanticsRegression.php
     run_test "Controller Integration" tests/ControllerIntegrationRegression.php
     run_test "RBAC Foundation" tests/RbacFoundationRegression.php

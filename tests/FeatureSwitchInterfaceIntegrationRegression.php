@@ -118,7 +118,16 @@ try {
                     'qa.enabled', 'search.enabled', 'notifications.enabled',
                     'moderation.enabled', 'reporting.enabled', 'social.follow',
                     'timelines.personal', 'timelines.community', 'reactions.enabled',
-                    'admin.enabled'];
+                    'admin.enabled',
+                    // WZ-AZ-29 / BT6-01: the creator-analytics surface is the interface
+                    // this switch's registered description anticipated ("Creator
+                    // performance surfaces. Off until analytics is delivered and
+                    // reviewed."). The pin moves under the same discipline as every
+                    // interface integration: the entry's switch and the controller's
+                    // gate are the same key (G5), the controller now enforces it
+                    // (FeatureGate::require in AnalyticsController::index), and G10
+                    // still names the switches that remain interface-less.
+                    'creator_analytics.enabled'];
     $unenforcedEntries = array_values(array_diff($entrySwitches, $controllers));
     record(
         $unenforcedEntries === [],

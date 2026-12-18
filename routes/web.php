@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Controllers\AccountController;
+use App\Controllers\AnalyticsController;
 use App\Controllers\AuthController;
 use App\Controllers\BookmarkController;
+use App\Controllers\HealthController;
 use App\Controllers\CommentController;
 use App\Controllers\CommentVoteController;
 use App\Controllers\CommunityController;
@@ -876,6 +878,59 @@ return static function (Router $router): void {
             TagController::class,
             'restore',
         ]);
+
+    /*
+    |--------------------------------------------------------------------------
+    | Health (WZ-AZ-29 / BT6-04)
+    |--------------------------------------------------------------------------
+    |
+    | A minimal liveness/readiness probe for local and staging operation. No
+    | middleware: a monitoring layer must be able to reach it unauthenticated,
+    | and the response reports component state only — never user data,
+    | configuration values or anything a probe consumer cannot already know.
+    | A failed component check degrades the status to 503 so a monitor can
+    | alert on it.
+    */
+
+    $router->get('/health', [
+        HealthController::class,
+        'health',
+    ]);
+
+    /*
+    |--------------------------------------------------------------------------
+    | Analytics (WZ-AZ-29 / BT6-01)
+    |--------------------------------------------------------------------------
+    |
+    | Two surfaces, two authorisation postures. The creator's own analytics is
+    | gated by the creator_analytics.enabled switch (fail-closed, default off —
+    | the switch finally gets its interface) and by authentication; the data is
+    | the signed-in user's own. Platform analytics is authorised by the
+    | platform.admin.access permission through the existing `admin` middleware
+    | (PlatformAdminMiddleware checks the permission and audits) — this is that
+    | middleware's first route attachment, and the data is aggregates only.
+    */
+
+    $router->middleware(['auth'])
+        ->get('/analytics', [
+        AnalyticsController::class,
+        'index',
+    ]);
+
+    $router->middleware(['admin'])
+        ->get('/analytics/platform', [
+        AnalyticsController::class,
+        'platform',
+    ]);
+
+    // BT6-10: community-level analytics for the community's managers. The
+    // community's own boundary (assertCanManage) decides access - the auth
+    // middleware establishes identity, the service decides authority.
+    $router->middleware(['auth'])
+        ->get('/communities/{id:[1-9][0-9]*}/analytics', [
+        AnalyticsController::class,
+        'community',
+    ]);
 
     /*
     |--------------------------------------------------------------------------

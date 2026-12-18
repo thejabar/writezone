@@ -13,8 +13,12 @@ declare(strict_types=1);
  *
  * Known limits, recorded: route NAMES do not exist in this codebase (routes
  * are registered anonymously), so that inventory column is structurally empty
- * and says so. api.php/admin.php/auth.php are empty placeholders - their
- * emptiness is an inventory finding, not a parsing gap.
+ * and says so. routes/api.php remains a 0-byte placeholder BY ADJUDICATION
+ * (WZ-AZ-29 / BT6-03): its emptiness is the pinned no-API guard (PC-15), not a
+ * parsing gap. routes/admin.php and routes/auth.php were REMOVED in the same
+ * adjudication (0-byte, inert - the bootstrap loads only web.php - and
+ * referenced by no code); their absence is recorded in the file inventory
+ * below.
  *
  * Usage: php scripts/audit/route-inventory.php
  */
@@ -109,9 +113,9 @@ echo json_encode([
     'source' => 'scripts/audit/route-inventory.php',
     'route_file' => 'routes/web.php',
     'other_route_files' => [
-        'routes/api.php' => 'empty placeholder (0 bytes)',
-        'routes/admin.php' => 'empty placeholder (0 bytes)',
-        'routes/auth.php' => 'empty placeholder (0 bytes)',
+        'routes/api.php' => '0-byte placeholder retained BY ADJUDICATION (WZ-AZ-29 / BT6-03): the pinned no-API guard (PC-15)',
+        'routes/admin.php' => 'REMOVED (WZ-AZ-29 / BT6-03: 0-byte, inert, referenced by no code)',
+        'routes/auth.php' => 'REMOVED (WZ-AZ-29 / BT6-03: 0-byte, inert, referenced by no code)',
     ],
     'total' => count($routes),
     'by_method' => array_map('count', $byMethod),

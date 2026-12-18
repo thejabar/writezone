@@ -132,6 +132,12 @@ $wzRequestId = (int) ($item['subject_id'] ?? $item['user_id'] ?? 0);
 
     <div class="writ-actions">
         <a class="btn" href="/communities/<?= (int) $community['id'] ?>/edit">Edit community</a>
+        <?php // WZ-AZ-29 / BT6-10: community analytics for managers. The
+              // community's own boundary (assertCanManage) decides access;
+              // the link is only rendered to managers, and the route refuses
+              // non-managers with the same redirect an invisible community
+              // produces. ?>
+        <a class="btn" href="/communities/<?= (int) $community['id'] ?>/analytics">Analytics</a>
     </div>
 
     <?php if (! empty($requests)): ?>

@@ -73,6 +73,14 @@ final class Navigation
         // WZ-AZ-20 / WP-13: the account surface (status, password, closure).
         // Auth-gated by its route; no switch governs it.
         $entries[] = ['label' => 'Account', 'href' => '/account', 'icon' => 'fa-user-gear', 'switch' => null];
+        // WZ-AZ-29 / BT6-01: the creator's own analytics. The entry carries the
+        // switch its controller enforces (G4/G5 discipline): with
+        // creator_analytics off (its registered default), the entry is absent
+        // AND the surface refuses. Platform analytics (/analytics/platform) is
+        // a separate, admin-authorised surface - the `admin` middleware is its
+        // gate, and no nav entry is offered for it here (authorisation, not
+        // availability, decides who reaches it).
+        $entries[] = ['label' => 'Analytics', 'href' => '/analytics', 'icon' => 'fa-chart-simple', 'switch' => 'creator_analytics.enabled'];
 
         if (FeatureSwitches::enabled('notifications.enabled')) {
             $entries[] = ['label' => 'Notifications', 'href' => '/notifications', 'icon' => 'fa-bell', 'switch' => 'notifications.enabled'];
